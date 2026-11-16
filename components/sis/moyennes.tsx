@@ -202,8 +202,8 @@ export function Moyennes() {
   );
 }
 
-/** `3/29` ; rien pour qui n'est pas classé. */
-const rangAffiche = (r: Rang | undefined) => (r ? `${r[0]}/${r[1]}` : "");
+/** La place seule : les effectifs sont connus et ne bougent pas de l'année (Sadik). Rien pour qui n'est pas classé. */
+const rangAffiche = (r: Rang | undefined) => (r ? String(r[0]) : "");
 
 /**
  * **Une grille : une classe, une matière, tous ses DS.**
