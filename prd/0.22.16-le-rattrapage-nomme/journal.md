@@ -155,3 +155,14 @@ transaction annulée : MP* + MP1, deux séances d'un créneau, une carte.
 
 **Relevé — les rattrapages du 16 et du 17 retirés par Sadik** (12 h 49 –
 12 h 52) : reste d'une migration précédente, fondée sur une requête erronée.
+
+## 16 nov. 2026
+
+**Relevé — les rattrapages de langues du 16 et du 17 reposés.** Sadik les
+avait supprimés le 15 avec les colles de la semaine de concentration, les
+croyant annulés ; ceux de langues sont maintenus. Reposés d'après le
+planning des rattrapages, un par créneau, de plusieurs classes (lot 4) :
+culture arabe et traduction, lundi 16, 12 h (MP*, MP2) et 13 h (MP*, MP1,
+MP2), M. El Hosainy ; anglais, mardi 17, 12 h et 13 h (MP1, MP2),
+Mme Bouchentouf ; quatre élèves chacun. Publiés sans courriel, calendriers
+republiés.
