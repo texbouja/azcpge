@@ -184,11 +184,11 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
             <ul className="divide-y divide-border rounded-md border border-border">
               {liste.map((p) => (
                 <li key={p.id}>
-                  <Link href={`${hrefBase}/p/${p.id}`} className={cn("flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40", p.retireeLe && "opacity-50")}>
-                    <span className={cn("w-2 h-2 rounded-full flex-shrink-0", p.nouveau ? "bg-primary" : "bg-transparent")} aria-hidden />
+                  <Link href={`${hrefBase}/p/${p.id}`} className={cn("flex items-start gap-3 px-3 py-2.5 hover:bg-muted/40", p.retireeLe && "opacity-50")}>
+                    <span className={cn("mt-2 w-2 h-2 rounded-full flex-shrink-0", p.nouveau ? "bg-primary" : "bg-transparent")} aria-hidden />
                     {categorieDe(p.categorieId) && <DisqueCategorie categorie={categorieDe(p.categorieId)!} petit />}
                     <div className="min-w-0 flex-1">
-                      <TexteEnLigne as="p" texte={p.titre} className={cn("text-sm truncate", p.nouveau && "font-semibold")} />
+                      <TexteEnLigne as="p" texte={p.titre} className="mt-0.5 text-sm font-semibold truncate" />
                       {p.description && <TexteEnLigne as="p" texte={p.description} className="max-w-[72ch] text-xs text-muted-foreground line-clamp-2 break-words" />}
                       <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
                         {p.publieeLeMurale ? (
@@ -203,7 +203,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
                         {p.echec && <AlertTriangle className="w-3 h-3 text-red-500" aria-label={t("echec_minuteur")} />}
                       </p>
                     </div>
-                    <span className="text-xs text-muted-foreground inline-flex items-center gap-1 flex-shrink-0">
+                    <span className="mt-1 text-xs text-muted-foreground inline-flex items-center gap-1 flex-shrink-0">
                       <Paperclip className="w-3 h-3" />
                       {p.pieces}
                     </span>
