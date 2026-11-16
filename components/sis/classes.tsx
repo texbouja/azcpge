@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, Loader2, Search, UserRound } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { blocTipe, Fiche } from "@/components/sis/fiche";
+import { blocTipe, Fiche, RangsAffiches } from "@/components/sis/fiche";
+import type { RangsDeLEleve } from "@/lib/sis/rangs-des-moyennes";
 import type { SectionTipe } from "@/lib/sis/tipe-suivi";
 import { cn } from "@/lib/utils";
 import { useEtatDeLEcran, useListeDeLEcran } from "@/hooks/use-etat-de-l-ecran";
@@ -45,6 +46,7 @@ interface MatiereDeFiche {
   matiere: string;
   devoirs: DevoirDeFiche[];
   moyenne: number | null;
+  rang?: RangsDeLEleve | null;
 }
 
 interface ChampDeFiche {
@@ -73,6 +75,8 @@ interface FicheEleve {
   absences: { justifiees: number; nonJustifiees: number };
   /** Le TIPE (0.90) : titre, matière, encadrant, prochaine échéance. */
   tipe: SectionTipe | null;
+  /** Les rangs de sa moyenne de toutes les matières, par grille de coefficients (`''` : sans). */
+  rangs: Record<string, RangsDeLEleve>;
 }
 
 /** Une grille de coefficients de la filière (*Paramètres › Coefficients*), qui pondère la moyenne indicative (0.04.5). */
@@ -85,6 +89,7 @@ interface Grille {
 
 interface Etat {
   classe: { id: string; nom: string };
+  niveau: string;
   carteEntiere: boolean;
   fiches: FicheEleve[];
   filiere: string | null;
@@ -325,7 +330,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
               ) : fiches.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{etat.fiches.length === 0 ? t("classes_vide") : t("filtre_sans_reponse")}</p>
               ) : (
-                fiches.map((f) => <CarteEleve key={f.personneId} fiche={f} grille={etat.filiere ? laGrille(etat.filiere, etat.grilles) : null} />)
+                fiches.map((f) => <CarteEleve key={f.personneId} fiche={f} niveau={etat.niveau} grille={etat.filiere ? laGrille(etat.filiere, etat.grilles) : null} />)
               )}
             </section>
           );
@@ -341,7 +346,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
  * servir (un professeur). Une seule source décide, et l'écran ne peut pas la
  * contredire.
  */
-function CarteEleve({ fiche, grille }: { fiche: FicheEleve; grille: Grille | null }) {
+function CarteEleve({ fiche, grille, niveau }: { fiche: FicheEleve; grille: Grille | null; niveau: string }) {
   const t = useTranslations("sis");
   const [ouverte, setOuverte] = useState(false);
 
@@ -393,6 +398,7 @@ function CarteEleve({ fiche, grille }: { fiche: FicheEleve; grille: Grille | nul
             {moyenne}
           </span>
         )}
+        {moyenne !== null && fiche.rangs[grille?.id ?? ""] && <RangsAffiches rang={fiche.rangs[grille?.id ?? ""]} niveau={niveau} />}
 
         <ChevronDown className={cn("w-4 h-4 flex-none text-muted-foreground transition-transform", ouverte && "rotate-180")} />
       </button>
@@ -426,7 +432,7 @@ function CarteEleve({ fiche, grille }: { fiche: FicheEleve; grille: Grille | nul
             ]}
             usage="joindre"
             statut={fiche.detail?.statut ?? null}
-            suivi={{ matieres: fiche.matieres, absences: fiche.absences }}
+            suivi={{ matieres: fiche.matieres, absences: fiche.absences, niveau }}
           />
         </div>
       )}

@@ -25,6 +25,7 @@ import { moyennesDeLaGrille, type Grille } from '@/lib/sis/moyennes';
 import { etatDeLAbsence } from '@/lib/sis/absences';
 import { jourDuCentre } from '@/lib/sis/horloge';
 import { collesDesEleves, type MatiereDeColles } from '@/lib/sis/colles-suivi';
+import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -47,6 +48,8 @@ export interface MatiereDeSuivi {
   devoirs: DevoirDeSuivi[];
   /** `null` : rien de noté — ce n'est pas zéro (règle 5). */
   moyenne: number | null;
+  /** Son rang dans la classe et dans le niveau (16 nov. 2026), quand l'appelant l'a lu. */
+  rang?: RangsDeLEleve | null;
 }
 
 export interface Suivi {

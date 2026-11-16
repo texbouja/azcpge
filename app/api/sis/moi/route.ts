@@ -14,6 +14,10 @@ import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { sectionsTipe, type SectionTipe } from '@/lib/sis/tipe-suivi';
 import { logger } from '@/lib/logger';
+import { grillesDuNiveau } from '@/lib/sis/classe-fiches';
+import { lireLesRangs } from '@/lib/sis/rangs-en-base';
+import { moyenneIndicative } from '@/lib/sis/moyennes';
+import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 
@@ -124,7 +128,7 @@ export async function GET(request: NextRequest) {
      * Rien pour qui n'en suit pas : un enseignant, l'administration. Rien non
      * plus sans classe — un candidat n'a pas encore de scolarité à suivre.
      */
-    let suivi: Suivi | null = null;
+    let suivi: (Suivi & { niveau?: string; generale?: { moyenne: number; rang: RangsDeLEleve | null } | null }) | null = null;
     // Le TIPE de l'élève (0.90) : titre, matière, encadrant, prochaine échéance.
     let tipe: SectionTipe | null = null;
 
@@ -151,6 +155,28 @@ export async function GET(request: NextRequest) {
       });
 
       suivi = suivis.get(personne.id) ?? null;
+
+      // **Ses rangs** (16 nov. 2026) : par matière, et de sa moyenne de toutes
+      // les matières, pondérée par la grille par défaut de sa filière — sur
+      // les épreuves rendues seules, comme ses moyennes.
+      if (suivi) {
+        const [{ niveau }] = await base.select({ niveau: classes.niveau }).from(classes).where(eq(classes.id, personne.classeId));
+        const ponderation = (await grillesDuNiveau(base, niveau)).grilles.find((g) => g.parDefaut) ?? null;
+        const rangs = await lireLesRangs(base, {
+          annee,
+          portee,
+          tableau: await liensDeLEcran(base, 'notes'),
+          rendusSeuls: true,
+          ponderations: [{ id: '', coefficients: ponderation?.coefficients ?? null }]
+        });
+        const moyenne = moyenneIndicative(suivi.matieres, ponderation?.coefficients ?? null);
+        suivi = {
+          ...suivi,
+          niveau,
+          matieres: suivi.matieres.map((m) => ({ ...m, rang: m.moyenne === null ? null : rangs.dansLaMatiere(personne.classeId!, m.matiereId, personne.id) })),
+          generale: moyenne === null ? null : { moyenne, rang: rangs.globaux(personne.id)[''] ?? null }
+        };
+      }
       tipe =
         (await sectionsTipe(base, annee, personne.classeId, [personne.id], heureMuraleDuCentre(new Date(), configuration.fuseau).replace('T', ' '))).get(personne.id) ??
         null;

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Check, Copy, Mail, Phone } from "lucide-react";
 import { toast } from "@/stores/toast-store";
 import { cn } from "@/lib/utils";
+import type { RangsDeLEleve } from "@/lib/sis/rangs-des-moyennes";
 
 /**
  * **La fiche d'une personne — ce que le centre sait d'elle** (chantier 0.12).
@@ -52,6 +53,8 @@ export interface MatiereDeSuivi {
   matiere: string;
   devoirs: DevoirDeSuivi[];
   moyenne: number | null;
+  /** Son rang dans la classe et dans le niveau (16 nov. 2026). */
+  rang?: RangsDeLEleve | null;
 }
 
 /** Une colle évaluée (0.22, lot 9) : la somme des rubriques, sur le barème de la grille. */
@@ -77,6 +80,10 @@ export interface CollesDeFiche {
 
 export interface SuiviDeFiche {
   matieres: MatiereDeSuivi[];
+  /** Le niveau de la classe (`MP`, `MPSI`…), qui nomme le second rang. */
+  niveau?: string;
+  /** La moyenne de toutes les matières et son rang — *Ma fiche* ; la carte de *Mes classes* la porte en tête. */
+  generale?: { moyenne: number; rang: RangsDeLEleve | null } | null;
   colles?: CollesDeFiche[];
   absences: { justifiees: number; nonJustifiees: number };
 }
@@ -96,6 +103,20 @@ export interface ContactDeFiche {
  * regarde soi — personne ne s'appelle lui-même, et les mêmes valeurs y
  * restent du texte inerte.
  */
+/**
+ * **Le rang, à côté de la note** (16 nov. 2026 : « en prépa, le rang compte
+ * plus que la note ») : dans la classe, puis dans le niveau. La place seule,
+ * les effectifs sont connus.
+ */
+export function RangsAffiches({ rang, niveau, className }: { rang: RangsDeLEleve; niveau?: string; className?: string }) {
+  const t = useTranslations("sis");
+  return (
+    <span className={cn("flex-none whitespace-nowrap text-sm font-semibold tabular-nums", className)} title={t("fiche_rangs_aide", { niveau: niveau ?? "" })}>
+      {t("fiche_rangs", { classe: rang.classe[0], niveau: rang.niveau[0], nom: niveau ?? "" })}
+    </span>
+  );
+}
+
 export type UsageDeFiche = "joindre" | "relire";
 
 export function Fiche({
@@ -263,8 +284,18 @@ export function Fiche({
                         {m.moyenne}
                       </span>
                     )}
+                    {m.rang && <RangsAffiches rang={m.rang} niveau={suivi.niveau} />}
                   </div>
                 ))}
+                {suivi.generale && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border-t border-border px-2 pt-2">
+                    <span className="flex-1 text-sm font-semibold">{t("fiche_moyenne_generale")}</span>
+                    <span className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary" title={t("fiche_moyenne_vivante_aide")}>
+                      {suivi.generale.moyenne}
+                    </span>
+                    {suivi.generale.rang && <RangsAffiches rang={suivi.generale.rang} niveau={suivi.niveau} />}
+                  </div>
+                )}
               </div>
             )}
           </Bloc>

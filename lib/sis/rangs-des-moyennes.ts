@@ -12,7 +12,7 @@
  * trimestre. Ex æquo : même rang (`rangs`). Pur.
  */
 import { rangs } from '@/lib/sis/calcul';
-import { moyennesDeLaGrille, type Grille } from '@/lib/sis/moyennes';
+import { moyenneIndicative, moyennesDeLaGrille, type Grille } from '@/lib/sis/moyennes';
 
 /** Un rang : sa place, et sur combien d'élèves classés. */
 export type Rang = [place: number, sur: number];
@@ -70,3 +70,49 @@ export function rangsDesMoyennes(toutes: Grille[], niveauDe: Map<string, string>
 }
 
 export { cleDeLaGrille };
+
+/**
+ * **Le rang de la moyenne de toutes les matières** (*Mes classes*, Sadik,
+ * 16 nov. 2026 : « en prépa, le rang compte plus que la note »). La moyenne
+ * est celle de la carte (`moyenneIndicative`) : les moyennes de matière de
+ * l'année, pondérées par une grille de coefficients de la filière, ou
+ * simples (`null`). Un rang par grille offerte, l'écran lit celle qu'on a
+ * choisie. Rend : élève → grille (`''` sans coefficients) → rangs.
+ */
+export function rangsDesMoyennesGlobales(
+  toutes: Grille[],
+  niveauDe: Map<string, string>,
+  ponderations: Array<{ id: string; coefficients: Readonly<Record<string, number>> | null }>
+): Map<string, Record<string, RangsDeLEleve>> {
+  // Les moyennes de matière de l'année, par élève, et sa classe.
+  const parEleve = new Map<string, { classeId: string; matieres: Array<{ matiereId: string; moyenne: number | null }> }>();
+  for (const g of toutes) {
+    for (const [personneId, m] of moyennesDeLaGrille(g, (d) => Number(d.coefficient))) {
+      const e = parEleve.get(personneId) ?? { classeId: g.classeId, matieres: [] };
+      e.matieres.push({ matiereId: g.matiereId, moyenne: m?.valeur ?? null });
+      parEleve.set(personneId, e);
+    }
+  }
+
+  const resultat = new Map<string, Record<string, RangsDeLEleve>>();
+  for (const { id, coefficients } of ponderations) {
+    const globales = [...parEleve].flatMap(([personneId, e]) => {
+      const valeur = moyenneIndicative(e.matieres, coefficients);
+      return valeur === null ? [] : [{ personneId, valeur, absent: false, classeId: e.classeId }];
+    });
+    const groupe = (cle: (c: (typeof globales)[number]) => string) => {
+      const groupes = new Map<string, typeof globales>();
+      for (const c of globales) groupes.set(cle(c), [...(groupes.get(cle(c)) ?? []), c]);
+      return new Map([...groupes].flatMap(([, copies]) => {
+        const places = rangs(copies);
+        return copies.map((c) => [c.personneId, [places.get(c.personneId)!, copies.length] as Rang] as const);
+      }));
+    };
+    const dansLaClasse = groupe((c) => c.classeId);
+    const dansLeNiveau = groupe((c) => niveauDe.get(c.classeId) ?? c.classeId);
+    for (const c of globales) {
+      resultat.set(c.personneId, { ...(resultat.get(c.personneId) ?? {}), [id]: { classe: dansLaClasse.get(c.personneId)!, niveau: dansLeNiveau.get(c.personneId)! } });
+    }
+  }
+  return resultat;
+}

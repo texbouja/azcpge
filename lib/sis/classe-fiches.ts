@@ -43,6 +43,8 @@ import { elevesEncadresPar } from '@/lib/sis/tipe-en-base';
 import { sectionsTipe, type SectionTipe } from '@/lib/sis/tipe-suivi';
 import { baremes, baremesLignes } from '@/db/schema';
 import { filiereDuNiveau } from '@/lib/sis/conseil';
+import { lireLesRangs } from '@/lib/sis/rangs-en-base';
+import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -101,6 +103,8 @@ export interface MatiereDeFiche {
   devoirs: DevoirDeFiche[];
   /** `null` : rien de noté cette année — ce n'est pas zéro. */
   moyenne: number | null;
+  /** Son rang dans la classe et dans le niveau, sur l'année ; `null` sans moyenne. */
+  rang?: RangsDeLEleve | null;
 }
 
 export interface FicheEleve {
@@ -113,6 +117,8 @@ export interface FicheEleve {
   absences: { justifiees: number; nonJustifiees: number };
   /** Le TIPE de l'élève (0.90) : à tout lecteur de la fiche, sans les pièces. */
   tipe: SectionTipe | null;
+  /** Les rangs de sa moyenne de toutes les matières, par grille de coefficients (`''` : sans). */
+  rangs: Record<string, RangsDeLEleve>;
 }
 
 /** Une grille de coefficients de la filière (*Paramètres › Coefficients*), qui peut pondérer la moyenne indicative des cartes (0.04.5). */
@@ -124,11 +130,11 @@ export interface GrilleDeCoefficients {
 }
 
 export type ChargementDesFiches =
-  | { ok: true; classe: { id: string; nom: string }; carteEntiere: boolean; fiches: FicheEleve[]; filiere: string | null; grilles: GrilleDeCoefficients[] }
+  | { ok: true; classe: { id: string; nom: string }; niveau: string; carteEntiere: boolean; fiches: FicheEleve[]; filiere: string | null; grilles: GrilleDeCoefficients[] }
   | { ok: false };
 
 /** **Les grilles de coefficients de la filière d'un niveau** (0.04.5) : la grille par défaut en tête. */
-async function grillesDuNiveau(base: Base, niveau: string): Promise<{ filiere: string | null; grilles: GrilleDeCoefficients[] }> {
+export async function grillesDuNiveau(base: Base, niveau: string): Promise<{ filiere: string | null; grilles: GrilleDeCoefficients[] }> {
   const filiere = filiereDuNiveau(niveau);
   if (!filiere) return { filiere: null, grilles: [] };
   const lues = await base
@@ -207,7 +213,7 @@ export async function chargerLesFichesDeClasse(
     .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
   if (eleves.length === 0) {
-    return { ok: true, classe, carteEntiere: portee.toutes, fiches: [], filiere, grilles };
+    return { ok: true, classe, niveau: lue.niveau, carteEntiere: portee.toutes, fiches: [], filiere, grilles };
   }
 
   const idsDesEleves = eleves.map((e) => e.personneId);
@@ -278,6 +284,9 @@ export async function chargerLesFichesDeClasse(
     }
   }
 
+  // Les rangs (16 nov. 2026) : par matière, et de la moyenne de la carte sous chaque grille offerte.
+  const rangs = await lireLesRangs(base, { annee, portee, tableau, ponderations: [{ id: '', coefficients: null }, ...grilles] });
+
   const tipes = await sectionsTipe(
     base,
     annee,
@@ -304,11 +313,12 @@ export async function chargerLesFichesDeClasse(
             entreeLe: e.entreeLe ? e.entreeLe.toISOString().slice(0, 10) : null
           }
         : null,
-      matieres: suivi.matieres,
+      matieres: suivi.matieres.map((m) => ({ ...m, rang: m.moyenne === null ? null : rangs.dansLaMatiere(classeId, m.matiereId, e.personneId) })),
       absences: suivi.absences,
-      tipe: tipes.get(e.personneId) ?? null
+      tipe: tipes.get(e.personneId) ?? null,
+      rangs: rangs.globaux(e.personneId)
     };
   });
 
-  return { ok: true, classe, carteEntiere: portee.toutes, fiches, filiere, grilles };
+  return { ok: true, classe, niveau: lue.niveau, carteEntiere: portee.toutes, fiches, filiere, grilles };
 }
