@@ -45,3 +45,22 @@ valeurs intactes. Essais déposés dans `~/releve/essais-export/` (hors dépôt)
 **Relevé — le calcul de *Par matière* sorti de sa route.** L'onglet et
 l'export lisent les grilles par `grillesDuReleve` (`releve-par-matiere.ts`) :
 un seul calcul, pas deux chiffres.
+
+**Question → réponse (Sadik, 17 nov.) — que devient le fichier exporté.**
+« Un menu de sauvegarde : *Télécharger* (le disque local, selon le
+navigateur) ; *Enregistrer dans Fichiers*, en choisissant où ; *Ouvrir dans
+OnlyOffice* (enregistré dans Fichiers d'abord). L'export ne se fait que sur le
+contenu filtré, et un nom explicite est proposé :
+`<type>_<classe>_<matière>_<trimestre>_<année>` ; une partie disparaît si
+l'export concerne plusieurs classes, matières ou trimestres. » —
+`MenuDExport` (`components/sis/menu-d-export.tsx`), commun aux deux relevés ;
+le nom (`nom-d-export.ts`) se calcule à la route, de ce qu'elle exporte
+vraiment ; l'année est le premier millésime de l'année scolaire (2026). Le
+filtre par nom de *Par élève* entre dans l'export.
+
+**Relevé — le choix du dossier.** Aucune fenêtre de *Fichiers* ne choisissait
+un dossier (le sélecteur existant choisit des fichiers) : la fenêtre
+d'enregistrement parcourt les dossiers de son propre espace. Un nom déjà pris
+reçoit un numéro (`getUniqueName`, rendu public dans `file-store.ts` plutôt
+que recopié une troisième fois). L'enregistrement se fait du navigateur, au
+nom de qui exporte — le socle n'écrit pas dans ses fichiers.

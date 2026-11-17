@@ -270,7 +270,7 @@ function resolvePathToId(nodes: FileNode[], path: string): string | null | undef
   return parentId;
 }
 
-function getUniqueName(name: string, existingNames: Set<string>): string {
+export function getUniqueName(name: string, existingNames: Set<string>): string {
   if (!existingNames.has(name)) return name;
   const dotIndex = name.lastIndexOf('.');
   const base = dotIndex > 0 ? name.substring(0, dotIndex) : name;

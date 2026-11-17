@@ -3,6 +3,7 @@ import writeExcelFile from 'write-excel-file/node';
 import readExcelFile from 'read-excel-file/node';
 import { feuillesParEleve, feuillesParMatiere, nomDeFeuille } from '@/lib/sis/export-releves';
 import type { GrilleRangee } from '@/lib/sis/releve-par-matiere';
+import { nomDuFichierExporte } from '@/lib/sis/nom-d-export';
 
 describe('nomDeFeuille', () => {
   it('écrit MP* MPETOILE, ôte ce qu’Excel refuse, coupe à 31 et numérote les doublons', () => {
@@ -76,5 +77,17 @@ describe('feuillesParEleve', () => {
     expect(relu[0]).toEqual(['Élève', 'Mathématiques', null, null, 'Physique', null, null, 'Moyenne générale', null, null]);
     expect(relu[1]).toEqual([null, 'Moyenne', 'Classe', 'MP', 'Moyenne', 'Classe', 'MP', 'Moyenne', 'Classe', 'MP']);
     expect(relu[2]).toEqual(['ADIB Sami', 16, 1, 3, 8, 2, 50, 14, 1, 4]);
+  });
+});
+
+
+describe('nomDuFichierExporte', () => {
+  it('<type>_<classe>_<matière>_<trimestre>_<année>, MP* en mpetoile, sans accents', () => {
+    expect(nomDuFichierExporte({ type: 'ecrit', classes: ['MP*'], matieres: ['Mathématiques'], trimestres: [1], annee: '2026-2027' })).toBe('ecrit_mpetoile_mathematiques_t1_2026.xlsx');
+  });
+  it('une partie tombe quand l’export en couvre plusieurs, ou aucune', () => {
+    expect(nomDuFichierExporte({ type: 'ecrit', classes: ['MP1', 'MP2'], matieres: ['Physique'], trimestres: [], annee: '2026-2027' })).toBe('ecrit_physique_2026.xlsx');
+    expect(nomDuFichierExporte({ type: 'colles', classes: ['MPSI3'], matieres: ['Culture arabe et traduction', 'Anglais'], trimestres: [2], annee: '2026-2027' })).toBe('colles_mpsi3_t2_2026.xlsx');
+    expect(nomDuFichierExporte({ type: 'ecrit', classes: ['MPSI1', 'MPSI1'], matieres: ['Culture arabe et traduction'], trimestres: [1, 2], annee: '2026-2027' })).toBe('ecrit_mpsi1_culture-arabe-et-traduction_2026.xlsx');
   });
 });

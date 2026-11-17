@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { Classes, grillesRetenues } from "@/components/sis/classes";
 import { Moyennes } from "@/components/sis/moyennes";
 import { NotesDuSuivi, type SuiviDeFiche } from "@/components/sis/fiche";
+import { MenuDExport, type ObtenuDExport } from "@/components/sis/menu-d-export";
 
 /**
  * **Relevés de l'écrit** (chantier 0.04.10) — *Mes classes* et *Moyennes* en
@@ -32,14 +33,11 @@ export function RelevesDeLEcrit({ classeId, onglet: demande }: { classeId: strin
 
   const [cochees, setCochees] = useState<string[]>([]);
   const suivreCochees = useCallback((ids: string[]) => setCochees(ids), []);
-  const [export_, setExport] = useState<"en_cours" | "rien" | "echec" | null>(null);
-
-  /** **Exporter** : ce que l'onglet montre, en classeur (0.04.11) — ses filtres, sa grille de coefficients. */
-  const exporter = async () => {
-    setExport("en_cours");
+  /** **Le fichier exporté** : ce que l'onglet montre, filtres compris (0.04.11) ; son nom vient de la route. */
+  const obtenir = async (): Promise<ObtenuDExport> => {
+    const adresse = new URLSearchParams(window.location.search);
     const q = new URLSearchParams({ vue: onglet });
     if (onglet === "matiere") {
-      const adresse = new URLSearchParams(window.location.search);
       for (const cle of ["classe", "matiere", "trimestre"]) {
         const v = adresse.get(cle);
         if (v) q.set(cle, v);
@@ -47,17 +45,13 @@ export function RelevesDeLEcrit({ classeId, onglet: demande }: { classeId: strin
     } else {
       q.set("classes", cochees.join(","));
       q.set("grilles", Object.entries(grillesRetenues()).map(([f, id]) => `${f}:${id}`).join(","));
+      // Le filtre par nom de *Par élève* : n'exporter que ce qui se voit.
+      if (adresse.get("q")?.trim()) q.set("q", adresse.get("q")!.trim());
     }
-    const r = await apiFetch(`/api/sis/releves/ecrit/export?${q}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
-    if (!r?.ok) return setExport(r?.status === 404 ? "rien" : "echec");
-    const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "releve-ecrit.xlsx";
-    const url = URL.createObjectURL(await r.blob());
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = nom;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    setExport(null);
+    const r = await apiFetch(`/api/sis/releves/ecrit/export?${q}`, { headers: getActiveAccountSlotHeaders() });
+    if (!r.ok) return r.status === 404 ? "rien" : "echec";
+    const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "ecrit.xlsx";
+    return { blob: await r.blob(), nom };
   };
 
   if (!parClasse) return <ReleveDeLEleve />;
@@ -83,19 +77,8 @@ export function RelevesDeLEcrit({ classeId, onglet: demande }: { classeId: strin
             </button>
           ))}
         </div>
-        <div className="ms-auto flex items-center gap-2 pb-2">
-          {export_ === "rien" && <span className="text-xs text-muted-foreground">{t("releves_export_rien")}</span>}
-          {export_ === "echec" && <span role="alert" className="text-xs text-destructive">{t("erreur_indisponible")}</span>}
-          <button
-            type="button"
-            onClick={() => void exporter()}
-            disabled={export_ === "en_cours" || (onglet === "eleve" && !cochees.length)}
-            title={t("releves_exporter_aide")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50"
-          >
-            {export_ === "en_cours" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-            {t("releves_exporter")}
-          </button>
+        <div className="ms-auto pb-2">
+          <MenuDExport obtenir={obtenir} desactive={onglet === "eleve" && !cochees.length} />
         </div>
       </div>
       <div className="min-h-0 flex-1">{onglet === "matiere" ? <Moyennes integre /> : <Classes classeId={classeId} integre onCochees={suivreCochees} />}</div>
