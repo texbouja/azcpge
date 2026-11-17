@@ -14,6 +14,7 @@ import { LmsEvaluation } from "@/components/lms/lms-evaluation";
 import { CollesDeLaSemaine, type ColleDeLEleve } from "@/components/sis/colles-de-la-semaine";
 import { LmsRapportsDeColle } from "@/components/lms/lms-rapports-de-colle";
 import { LmsFilDeColle } from "@/components/lms/lms-fil-de-colle";
+import { FenetreDeLEleve } from "@/components/sis/fenetre-de-l-eleve";
 import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
@@ -32,7 +33,7 @@ interface ColleDuColleur {
   matiere: string | null;
   salle: string | null;
   groupe: string | null;
-  eleves: string[];
+  eleves: Array<{ id: string; nom: string }>;
   planches: number;
   evaluees: number;
   close: boolean;
@@ -78,6 +79,8 @@ export function LmsColles({ titre, nature = "colle" }: { titre: string; nature?:
   const [etat, setEtat] = useState<Reponse | null>(null);
   const [erreur, setErreur] = useState(false);
   const [travail, setTravail] = useState<Travail | null>(null);
+  /** La carte d'un élève, ouverte sur son nom (0.04.10). */
+  const [carte, setCarte] = useState<string | null>(null);
   /** Les rapports de la semaine à rendre complets (0.22.2, lot 4) : le geste de fin de semaine. */
   const [aCompleter, setACompleter] = useState(0);
   const [completion, setCompletion] = useState<"en_cours" | { envoyes: number; echecs: number } | null>(null);
@@ -157,6 +160,7 @@ export function LmsColles({ titre, nature = "colle" }: { titre: string; nature?:
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-6">
+      {carte && <FenetreDeLEleve personneId={carte} onFerme={() => setCarte(null)} />}
       <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
       {etat.colleur && (
         <section className="space-y-3">
@@ -211,7 +215,18 @@ export function LmsColles({ titre, nature = "colle" }: { titre: string; nature?:
                           {c.salle && <span className="text-muted-foreground">{c.salle}</span>}
                           {c.nature === "simulation" && <span className="text-xs text-muted-foreground">{t("colles_simulation")}</span>}
                         </div>
-                        {c.eleves.length > 0 && <p className="mt-0.5 text-xs text-muted-foreground">{c.eleves.join(", ")}</p>}
+                        {c.eleves.length > 0 && (
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {c.eleves.map((e, i) => (
+                              <span key={e.id}>
+                                {i > 0 && ", "}
+                                <button type="button" onClick={() => setCarte(e.id)} title={t("colles_carte_de_l_eleve")} className="hover:text-foreground hover:underline">
+                                  {e.nom}
+                                </button>
+                              </span>
+                            ))}
+                          </p>
+                        )}
                       </div>
                       {c.creneauId && (() => {
                         const ouvrir = (vue: Vue) => setTravail({ creneauId: c.creneauId as string, semaine: lundiDe(jourDe(c.debut)), titre: titreDe(c), vue });

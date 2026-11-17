@@ -8,6 +8,7 @@ import { PlancheHtml, type DepotLisible } from "@/components/lms/planche-html";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { FenetreDeLEleve } from "@/components/sis/fenetre-de-l-eleve";
 import { Fil } from "@/components/fils/fil";
 
 /**
@@ -170,6 +171,8 @@ export function LmsEvaluation({
   const [etat, setEtat] = useState<Reponse | null>(null);
   const [fiches, setFiches] = useState<Record<string, Fiche>>({});
   const [rang, setRang] = useState(0);
+  /** La carte de l'élève, ouverte sur son nom (0.04.10). */
+  const [carte, setCarte] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState<{ envoyes: number; echecs: number } | null>(null);
@@ -520,7 +523,8 @@ export function LmsEvaluation({
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{eleve.nom}</p>
+                <button type="button" onClick={() => setCarte(eleve.id)} title={t("colles_carte_de_l_eleve")} className="block max-w-full truncate text-start text-2xl font-bold leading-tight tracking-tight hover:underline sm:text-3xl">{eleve.nom}</button>
+                {carte && <FenetreDeLEleve personneId={carte} onFerme={() => setCarte(null)} />}
                 <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">{etat.infos.matiere}</span>
               </div>
               <button type="button" onClick={() => aller(1)} disabled={rang === eleves.length - 1} aria-label={t("evaluation_suivant")} title={t("evaluation_suivant")} className="shrink-0 rounded-md p-1.5 hover:bg-muted disabled:opacity-30">

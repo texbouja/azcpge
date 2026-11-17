@@ -31,7 +31,8 @@ export interface ColleDuColleur {
   matiere: string | null;
   salle: string | null;
   groupe: string | null;
-  eleves: string[];
+  /** Ses élèves : leur carte s'ouvre d'un clic sur leur nom (0.04.10). */
+  eleves: Array<{ id: string; nom: string }>;
   /** Où en est la colle (0.22.5) : des données, que la liste montre à côté de ses gestes. */
   planches: number;
   evaluees: number;
@@ -108,7 +109,7 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
   const ids = [...new Set(lignes.map((l) => l.cohorteId).filter((x): x is string => !!x))];
   const membres = ids.length
     ? await base
-        .select({ cohorteId: cohortesMembres.cohorteId, nom: personnes.nom, prenom: personnes.prenom })
+        .select({ cohorteId: cohortesMembres.cohorteId, id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
         .from(cohortesMembres)
         .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
         .where(inArray(cohortesMembres.cohorteId, ids))
@@ -132,7 +133,7 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
 
   const cartes = lignes.map(({ cohorteId, ...l }) => ({
     ...l,
-    eleves: membres.filter((m) => m.cohorteId === cohorteId).map((m) => `${m.prenom} ${m.nom}`),
+    eleves: membres.filter((m) => m.cohorteId === cohorteId).map((m) => ({ id: m.id, nom: `${m.prenom} ${m.nom}` })),
     planches: planches.find(de(l))?.n ?? 0,
     evaluees: evaluees.find(de(l))?.n ?? 0,
     close: closes.some(de(l))
@@ -148,7 +149,7 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
     }
     meme.classe = [...new Set([...meme.classe.split(', '), c.classe])].join(', ');
     meme.groupe = [...new Set([meme.groupe, c.groupe].filter(Boolean))].join(', ') || null;
-    meme.eleves = [...new Set([...meme.eleves, ...c.eleves])];
+    meme.eleves = [...meme.eleves, ...c.eleves.filter((e) => !meme.eleves.some((x) => x.id === e.id))];
   }
   return reunies;
 }

@@ -66,7 +66,7 @@ interface DetailEleve {
   entreeLe: string | null;
 }
 
-interface FicheEleve {
+export interface FicheEleve {
   personneId: string;
   eleve: string;
   email: string;
@@ -80,7 +80,7 @@ interface FicheEleve {
 }
 
 /** Une grille de coefficients de la filière (*Paramètres › Coefficients*), qui pondère la moyenne indicative (0.04.5). */
-interface Grille {
+export interface Grille {
   id: string;
   libelle: string;
   parDefaut: boolean;
@@ -99,7 +99,7 @@ interface Etat {
 /** La grille choisie par filière — `""` : sans coefficients. Retenue par navigateur, un confort. */
 const CLE_GRILLES = "sis.mes-classes.grilles";
 
-function grillesRetenues(): Record<string, string> {
+export function grillesRetenues(): Record<string, string> {
   try {
     return JSON.parse(window.localStorage.getItem(CLE_GRILLES) ?? "{}") as Record<string, string>;
   } catch {
@@ -346,9 +346,9 @@ export function Classes({ classeId, integre = false }: { classeId: string | null
  * servir (un professeur). Une seule source décide, et l'écran ne peut pas la
  * contredire.
  */
-function CarteEleve({ fiche, grille, niveau }: { fiche: FicheEleve; grille: Grille | null; niveau: string }) {
+export function CarteEleve({ fiche, grille, niveau, ouverteParDefaut = false }: { fiche: FicheEleve; grille: Grille | null; niveau: string; /** Dans la fenêtre de *Mes colles* (0.04.10), dépliée d'emblée. */ ouverteParDefaut?: boolean }) {
   const t = useTranslations("sis");
-  const [ouverte, setOuverte] = useState(false);
+  const [ouverte, setOuverte] = useState(ouverteParDefaut);
 
   /**
    * **Le téléphone sort de la grille** pour rejoindre la ligne de contact :
