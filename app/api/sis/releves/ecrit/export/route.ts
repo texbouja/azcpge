@@ -2,8 +2,9 @@
  * GET /api/sis/releves/ecrit/export — **le relevé de l'écrit en classeur**
  * (chantier 0.04.11, lot 2) : ce que l'onglet montre, dans la même portée.
  *
- * - `vue=matiere` (*Par matière*) : `classe` (son nom), `matiere`,
- *   `trimestre` — les filtres de l'onglet ;
+ * - `vue=matiere` (*Par matière*) : `classes` et `matieres` (identifiants,
+ *   séparés par des virgules ; absents : toutes), `trimestre` — ce que
+ *   l'onglet montre ;
  * - `vue=eleve` (*Par élève*) : `classes` (identifiants, séparés par des
  *   virgules) et `grilles` — la grille de coefficients choisie par filière,
  *   `filiere:id`, vide pour la moyenne simple.
@@ -41,10 +42,12 @@ export async function GET(request: NextRequest) {
     let couvre: { classes: string[]; matieres: string[]; trimestres: number[] };
 
     if (vue === 'matiere') {
-      const classe = p.get('classe') ?? '';
-      const matiere = p.get('matiere') ?? '';
+      const classesVoulues = (p.get('classes') ?? '').split(',').filter(Boolean);
+      const matieresVoulues = (p.get('matieres') ?? '').split(',').filter(Boolean);
       const trimestre = /^[1-3]$/.test(p.get('trimestre') ?? '') ? Number(p.get('trimestre')) : null;
-      const grilles = (await grillesDuReleve(base, garde, annee)).filter((g) => (!classe || g.classe === classe) && (!matiere || g.matiereId === matiere));
+      const grilles = (await grillesDuReleve(base, garde, annee)).filter(
+        (g) => (!classesVoulues.length || classesVoulues.includes(g.classeId)) && (!matieresVoulues.length || matieresVoulues.includes(g.matiereId))
+      );
       feuilles = feuillesParMatiere(grilles, { trimestre });
       const exportees = grilles.filter((g) => trimestre === null || g.devoirs.some((d) => d.trimestre === trimestre));
       couvre = { classes: exportees.map((g) => g.classe), matieres: exportees.map((g) => g.matiere), trimestres: trimestre ? [trimestre] : [] };

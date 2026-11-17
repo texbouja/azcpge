@@ -5041,6 +5041,7 @@
     "ecran_releves_ecrit": "Written marks",
     "releves_onglet_eleve": "By student",
     "releves_onglet_matiere": "By subject",
+    "releves_matieres_n": "{n} subjects",
     "releves_exporter": "Export",
     "releves_exporter_aide": "What the tab shows, as an Excel workbook",
     "releves_export_rien": "Nothing to export",

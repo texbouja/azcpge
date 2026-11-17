@@ -9,7 +9,7 @@ import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { useSisStore } from "@/stores/sis-store";
 import { cn } from "@/lib/utils";
 import { Classes, grillesRetenues } from "@/components/sis/classes";
-import { Moyennes } from "@/components/sis/moyennes";
+import { Moyennes, type SelectionParMatiere } from "@/components/sis/moyennes";
 import { NotesDuSuivi, type SuiviDeFiche } from "@/components/sis/fiche";
 import { MenuDExport, type ObtenuDExport } from "@/components/sis/menu-d-export";
 
@@ -32,16 +32,17 @@ export function RelevesDeLEcrit({ classeId, onglet: demande }: { classeId: strin
   };
 
   const [cochees, setCochees] = useState<string[]>([]);
+  const [parMatiere, setParMatiere] = useState<SelectionParMatiere | null>(null);
+  const suivreParMatiere = useCallback((sel: SelectionParMatiere) => setParMatiere(sel), []);
   const suivreCochees = useCallback((ids: string[]) => setCochees(ids), []);
   /** **Le fichier exporté** : ce que l'onglet montre, filtres compris (0.04.11) ; son nom vient de la route. */
   const obtenir = async (): Promise<ObtenuDExport> => {
     const adresse = new URLSearchParams(window.location.search);
     const q = new URLSearchParams({ vue: onglet });
     if (onglet === "matiere") {
-      for (const cle of ["classe", "matiere", "trimestre"]) {
-        const v = adresse.get(cle);
-        if (v) q.set(cle, v);
-      }
+      q.set("classes", (parMatiere?.classes ?? []).join(","));
+      if (parMatiere?.matieres.length) q.set("matieres", parMatiere.matieres.join(","));
+      if (parMatiere?.trimestre) q.set("trimestre", parMatiere.trimestre);
     } else {
       q.set("classes", cochees.join(","));
       q.set("grilles", Object.entries(grillesRetenues()).map(([f, id]) => `${f}:${id}`).join(","));
@@ -81,7 +82,7 @@ export function RelevesDeLEcrit({ classeId, onglet: demande }: { classeId: strin
           <MenuDExport obtenir={obtenir} desactive={onglet === "eleve" && !cochees.length} />
         </div>
       </div>
-      <div className="min-h-0 flex-1">{onglet === "matiere" ? <Moyennes integre /> : <Classes classeId={classeId} integre onCochees={suivreCochees} />}</div>
+      <div className="min-h-0 flex-1">{onglet === "matiere" ? <Moyennes integre onSelection={suivreParMatiere} /> : <Classes classeId={classeId} integre onCochees={suivreCochees} />}</div>
     </div>
   );
 }

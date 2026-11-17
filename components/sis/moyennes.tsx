@@ -13,8 +13,9 @@ import {
   type Moyenne,
 } from "@/lib/sis/moyennes";
 import { cn } from "@/lib/utils";
+import { ChoixDesClasses, ChoixDesMatieres } from "@/components/sis/choix-des-releves";
 import type { Rang, RangsDeLaGrille } from "@/lib/sis/rangs-des-moyennes";
-import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { useEtatDeLEcran, useListeDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les moyennes — les notes rangées, et ce qu'elles pèsent.**
@@ -49,12 +50,28 @@ interface Etat {
 const coefficientsDe = (grilles: Grille[]): Record<string, string> =>
   Object.fromEntries(grilles.flatMap((g) => g.devoirs.map((d) => [d.id, d.coefficient])));
 
-export function Moyennes({ integre = false }: { /** Dans *Relevés de l'écrit*, qui porte le titre (0.04.10). */ integre?: boolean } = {}) {
+export interface SelectionParMatiere {
+  classes: string[];
+  matieres: string[];
+  trimestre: string;
+}
+
+export function Moyennes({
+  integre = false,
+  onSelection,
+}: {
+  /** Dans *Relevés de l'écrit*, qui porte le titre (0.04.10). */
+  integre?: boolean;
+  /** Ce qui est montré — l'export ne prend que cela (0.04.11). */
+  onSelection?: (s: SelectionParMatiere) => void;
+} = {}) {
   const t = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [classe, setClasse] = useEtatDeLEcran("classe");
-  const [matiere, setMatiere] = useEtatDeLEcran("matiere");
+  // Les mêmes choix que *Par élève* et *Relevés de colles* (0.04.11) : des
+  // classes à boutons, des matières à cases ; la sélection vit dans l'adresse.
+  const [classesCochees, cocherClasses] = useListeDeLEcran("classes");
+  const [matieresCochees, cocherMatieres] = useListeDeLEcran("matieres");
   const [trimestre, setTrimestre] = useEtatDeLEcran("trimestre");
 
   /** Ce qui est tapé dans les en-têtes, avant qu'on l'applique. */
@@ -87,18 +104,31 @@ export function Moyennes({ integre = false }: { /** Dans *Relevés de l'écrit*,
     charger();
   }, [charger]);
 
+  const lesClasses = useMemo(
+    () =>
+      [...new Map((etat?.grilles ?? []).map((g) => [g.classeId, { id: g.classeId, nom: g.classe, effectif: g.eleves.length }])).values()].sort((a, b) =>
+        a.nom.localeCompare(b.nom, "fr", { numeric: true })
+      ),
+    [etat]
+  );
+  // Sans classe cochée, la première — comme *Par élève*.
+  const classesVues = useMemo(() => (classesCochees.length ? classesCochees : lesClasses.slice(0, 1).map((c) => c.id)), [classesCochees, lesClasses]);
+
   const montrees = useMemo(() => {
     if (!etat) return [];
 
+    const classes = classesVues;
     return etat.grilles
-      .filter((g) => (!classe || g.classe === classe) && (!matiere || g.matiereId === matiere))
+      .filter((g) => classes.includes(g.classeId) && (!matieresCochees.length || matieresCochees.includes(g.matiereId)))
       .map((g) =>
         trimestre
           ? { ...g, devoirs: g.devoirs.filter((d) => String(d.trimestre) === trimestre) }
           : g
       )
       .filter((g) => g.devoirs.length > 0);
-  }, [etat, classe, matiere, trimestre]);
+  }, [etat, classesVues, matieresCochees, trimestre]);
+
+  useEffect(() => onSelection?.({ classes: classesVues, matieres: matieresCochees, trimestre }), [classesVues, matieresCochees, trimestre, onSelection]);
 
   if (erreur && !etat) {
     return (
@@ -116,10 +146,7 @@ export function Moyennes({ integre = false }: { /** Dans *Relevés de l'écrit*,
     );
   }
 
-  const lesClasses = [...new Set(etat.grilles.map((g) => g.classe))].sort();
-  const lesMatieres = [...new Map(etat.grilles.map((g) => [g.matiereId, g.matiere])).entries()].sort(
-    (a, b) => a[1].localeCompare(b[1])
-  );
+  const lesMatieres = [...new Map(etat.grilles.map((g) => [g.matiereId, { id: g.matiereId, nom: g.matiere }])).values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   const lesTrimestres = [...new Set(etat.grilles.flatMap((g) => g.devoirs.map((d) => d.trimestre)))]
     .filter((r): r is number => r !== null)
     .sort();
@@ -137,23 +164,8 @@ export function Moyennes({ integre = false }: { /** Dans *Relevés de l'écrit*,
             montrer qu'il existe autre chose. */}
         {etat.filtreOuvert && (
           <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
-            <select value={classe} onChange={(e) => setClasse(e.target.value)} className={filtre}>
-              <option value="">{t("filtre_toutes_classes")}</option>
-              {lesClasses.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-
-            <select value={matiere} onChange={(e) => setMatiere(e.target.value)} className={filtre}>
-              <option value="">{t("filtre_toutes_matieres")}</option>
-              {lesMatieres.map(([id, nom]) => (
-                <option key={id} value={id}>
-                  {nom}
-                </option>
-              ))}
-            </select>
+            <ChoixDesClasses classes={lesClasses} cochees={classesVues} onCocher={cocherClasses} />
+            <ChoixDesMatieres matieres={lesMatieres} cochees={matieresCochees} onCocher={cocherMatieres} />
 
             <select value={trimestre} onChange={(e) => setTrimestre(e.target.value)} className={filtre}>
               <option value="">{t("filtre_toute_annee")}</option>

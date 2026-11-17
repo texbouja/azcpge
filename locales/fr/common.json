@@ -5041,6 +5041,7 @@
     "ecran_releves_ecrit": "Relevés de l’écrit",
     "releves_onglet_eleve": "Par élève",
     "releves_onglet_matiere": "Par matière",
+    "releves_matieres_n": "{n} matières",
     "releves_exporter": "Exporter",
     "releves_exporter_aide": "Ce que l’onglet montre, en classeur Excel",
     "releves_export_rien": "Rien à exporter",

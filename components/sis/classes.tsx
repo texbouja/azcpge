@@ -9,6 +9,7 @@ import { blocTipe, Fiche, RangsAffiches } from "@/components/sis/fiche";
 import type { RangsDeLEleve } from "@/lib/sis/rangs-des-moyennes";
 import type { SectionTipe } from "@/lib/sis/tipe-suivi";
 import { cn } from "@/lib/utils";
+import { ChoixDesClasses } from "@/components/sis/choix-des-releves";
 import { useEtatDeLEcran, useListeDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { moyenneIndicative } from "@/lib/sis/moyennes";
 
@@ -221,7 +222,6 @@ export function Classes({ classeId, integre = false, onCochees }: { classeId: st
     if (voulue === "") return null;
     return grilles.find((g) => g.id === voulue) ?? grilles.find((g) => g.parDefaut) ?? null;
   };
-  const toutes = !!classes && classes.length > 1 && cochees.length === classes.length;
 
   if (!classes) {
     return (
@@ -244,39 +244,7 @@ export function Classes({ classeId, integre = false, onCochees }: { classeId: st
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         {/* Sur téléphone, la barre du haut porte déjà le titre. */}
         {!integre && <h2 className="hidden sm:block text-base font-semibold">{t("ecran_classes")}</h2>}
-        {classes.length > 1 && (
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              aria-pressed={toutes}
-              onClick={() => cocher(toutes ? classes.slice(0, 1).map((c) => c.id) : classes.map((c) => c.id))}
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs",
-                toutes ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"
-              )}
-            >
-              {t("classes_toutes")}
-            </button>
-            {classes.map((c) => {
-              const cochee = cochees.includes(c.id);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  aria-pressed={cochee}
-                  onClick={() => cocher(cochee ? cochees.filter((x) => x !== c.id) : [...cochees, c.id])}
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-xs tabular-nums",
-                    cochee ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"
-                  )}
-                >
-                  {c.nom}
-                  <span className="ms-1.5 opacity-70">{c.effectif}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <ChoixDesClasses classes={classes} cochees={cochees} onCocher={cocher} />
 
         {filieres.map(([filiere, grilles]) => (
           <select
