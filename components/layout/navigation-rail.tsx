@@ -630,7 +630,7 @@ export function NavigationRail({
         })}
 
         {/* Manage apps button */}
-        {sidebarAppsEnabled && onManageApps && (
+        {sidebarAppsEnabled && onManageApps && !fonction && (
           <button
             onClick={onManageApps}
             className={cn(
