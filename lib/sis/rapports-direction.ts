@@ -6,6 +6,7 @@ import { classes, cohortes, collesClotures, collesEvaluations, collesEvaluations
 import { grillesDesColles } from '@/lib/sis/grilles-de-colle';
 import { nomAffiche } from '@/lib/sis/noms';
 import { jourDecale } from '@/lib/sis/recurrence';
+import { dansLesPaires, type PaireDeRapport } from '@/lib/sis/rapports-portee';
 import type { NatureDeColloscope } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
@@ -90,7 +91,7 @@ export function retenu(valeursDe: (c: CritereDeRapport) => string[], filtres: Fi
  */
 export async function rapportsDeLaDirection(
   base: Base,
-  { du, au, nature, filtres, maintenant, limite }: { du: string; au: string; nature: NatureDeColloscope; filtres: FiltreDeRapport[]; maintenant: string; limite: number }
+  { du, au, nature, filtres, maintenant, limite, paires = null }: { du: string; au: string; nature: NatureDeColloscope; filtres: FiltreDeRapport[]; maintenant: string; limite: number; /** Le professeur : ses matières dans ses classes (0.04.10) ; `null` : tout. */ paires?: PaireDeRapport[] | null }
 ): Promise<{ valeurs: FiltreDeRapport[]; total: number; rapports: RapportDeDirection[] }> {
   const colleur = alias(personnes, 'colleur');
   const eleve = alias(personnes, 'eleve');
@@ -136,6 +137,7 @@ export async function rapportsDeLaDirection(
         gte(seances.debut, `${du}T00:00:00`),
         lt(seances.debut, `${jourDecale(au, 1)}T00:00:00`),
         eq(seances.type, nature),
+        dansLesPaires(paires),
         // La tenue validée : la clôture, ou le délai de 24 h passé (0.22, lot 7.1).
         sql`(${collesClotures.creneauId} IS NOT NULL OR ${seances.fin} + interval '24 hours' <= ${maintenant.replace('T', ' ')}::timestamp)`
       )

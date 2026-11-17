@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
+import { evaluationDansLesPaires, pairesDuLecteur } from '@/lib/sis/rapports-portee';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { compteLms } from '@/lib/lms/fichiers';
 import { droitsDesTaches, oublierLesDroits } from '@/lib/mur/droits-des-taches';
 import { enonceDeLEvaluation, enReponse, fichierRecu } from '@/lib/lms/extraits';
@@ -23,6 +26,9 @@ export async function GET(request: NextRequest) {
   if (!rapport || !nom) return INTROUVABLE();
   try {
     const base = baseSis();
+    // Le professeur ne lit que les rapports de ses matières dans ses classes (0.04.10).
+    const paires = await pairesDuLecteur(base, verdict.garde.adresse, verdict.garde.session.roles, anneeScolaire(jourDuCentre(new Date(), (await lireLaConfiguration(base)).fuseau)));
+    if (paires && !(await evaluationDansLesPaires(base, rapport, paires))) return INTROUVABLE();
     const enonce = await enonceDeLEvaluation(base, rapport);
     if (!enonce?.inclus.some((f) => f.nom === nom)) return INTROUVABLE();
     const creds = await droitsDesTaches(SUJET);

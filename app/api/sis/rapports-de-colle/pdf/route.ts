@@ -9,8 +9,9 @@ import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import { natureDeColloscope } from '@/lib/sis/natures';
 import { tracer } from '@/lib/sis/trace';
-import { heureMuraleDuCentre } from '@/lib/sis/horloge';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { pairesDuLecteur } from '@/lib/sis/rapports-portee';
 import { LIMITE_IMPRESSION, lireLesFiltres, rapportsDeLaDirection } from '@/lib/sis/rapports-direction';
 import { imprimerLesRapports } from '@/lib/sis/impression-rapports';
 import { CompositionRefusee } from '@/lib/sis/typst';
@@ -31,7 +32,11 @@ export async function GET(request: NextRequest) {
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
     const nature = natureDeColloscope(p.get('nature'));
+    // Le professeur : ses matières dans ses classes (0.04.10) ; le colleur sans classe, rien.
+    const paires = await pairesDuLecteur(base, verdict.garde.adresse, verdict.garde.session.roles, anneeScolaire(jourDuCentre(new Date(), fuseau)));
+    if (paires && !paires.length) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     const { total, rapports } = await rapportsDeLaDirection(base, {
+      paires,
       du,
       au,
       nature,

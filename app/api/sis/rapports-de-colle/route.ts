@@ -10,6 +10,7 @@ import { asc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { trimestres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { pairesDuLecteur } from '@/lib/sis/rapports-portee';
 import { natureDeColloscope } from '@/lib/sis/natures';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
@@ -37,7 +38,11 @@ export async function GET(request: NextRequest) {
     // Sans période : l'écran la calcule du jour du centre, puis demande.
     if (!JOUR.test(du) || !JOUR.test(au) || au < du) return NextResponse.json({ aujourdhui, trimestres: tri, lmsId: null, valeurs: [], total: 0, rapports: [] });
 
+    // Le professeur : ses matières dans ses classes (0.04.10) ; le colleur sans classe, rien.
+    const paires = await pairesDuLecteur(base, verdict.garde.adresse, verdict.garde.session.roles, anneeScolaire(aujourdhui));
+    if (paires && !paires.length) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     const { valeurs, total, rapports } = await rapportsDeLaDirection(base, {
+      paires,
       du,
       au,
       nature: natureDeColloscope(p.get('nature')),

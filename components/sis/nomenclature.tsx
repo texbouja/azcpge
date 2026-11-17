@@ -269,9 +269,10 @@ const COLLES: EcranSis = {
 };
 
 /**
- * **Rapports de colle, l'écran de la direction** (chantier 0.22.2, lot 6) —
- * tous les rapports, dès la validation, énoncés compris ; filtrés,
- * imprimables. Son droit à lui (0101) : la direction, et elle seule.
+ * **Rapports de colle** (chantier 0.22.2, lot 6) — les rapports, dès la
+ * validation, énoncés compris ; filtrés, imprimables. Son droit à lui
+ * (0101, 0185) : la direction, tout ; le professeur d'une classe, ses
+ * matières dans ses classes (0.04.10) — le colleur sans classe ne l'a pas.
  */
 const RAPPORTS_COLLES: EcranSis = {
   id: "rapports_colles",
