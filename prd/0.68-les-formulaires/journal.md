@@ -54,3 +54,15 @@ service SurveyJS.
 il ne se charge qu'à l'ouverture d'un formulaire, puis reste en cache (comme
 pdf.js), et il donne la validation, le minuteur, l'ordre aléatoire, le
 droite-à-gauche et l'accessibilité qu'il faudrait sinon écrire.
+
+**Relevé — le socle éprouvé sur la base, dans une transaction annulée.**
+Un quiz en MP* : invisible en brouillon et hors de son public ; publié, il
+arrive sans ses bonnes réponses ; une réponse est corrigée au serveur (une
+clé étrangère au formulaire, écartée), la correction rendue « aussitôt » ;
+une reprise de réponse la recorrige ; corriger la définition après des
+réponses pose une version 2. Un sondage anonyme : la copie sans nom, une
+seconde réponse refusée. Rien ne reste en base.
+
+**Contradiction — la réussite d'une question ajoutée.** Elle comptait 0 %
+sur les copies de la version d'avant, qui ne l'avaient pas reçue ; seules
+les copies qui ont reçu la question comptent désormais.

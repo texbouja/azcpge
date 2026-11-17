@@ -1,0 +1,53 @@
+/**
+ * **Les résultats d'un formulaire en classeur** (chantier 0.68) : une feuille
+ * des copies (une ligne par répondant, une colonne par question, la note d'un
+ * quiz), une feuille par question (les choix et leur compte, la réussite).
+ */
+import { nomDeFeuille, type Cellule, type Feuille } from '@/lib/sis/export-releves';
+import { questionsDe, type Definition } from '@/lib/formulaires/definition';
+import type { ResultatsDuFormulaire } from '@/lib/formulaires/en-base';
+
+const gras = (value: string): Cellule => ({ value, type: String, fontWeight: 'bold' });
+const texte = (v: unknown): Cellule | null => {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v === 'number') return { value: v, type: Number };
+  if (Array.isArray(v)) return { value: v.join(', '), type: String };
+  if (typeof v === 'boolean') return { value: v ? 'Oui' : 'Non', type: String };
+  return { value: String(v), type: String };
+};
+
+export function feuillesDesResultats(f: { nature: string; anonyme: boolean; definition: unknown }, r: ResultatsDuFormulaire): Feuille[] {
+  const questions = questionsDe(f.definition as Definition);
+  const quiz = f.nature === 'quiz';
+  const pris = new Set<string>();
+  const copies: Feuille = {
+    sheet: nomDeFeuille('Réponses', pris),
+    data: [
+      [...(f.anonyme ? [] : [gras('Répondant')]), ...questions.map((q) => gras(q.title ?? q.name)), ...(quiz ? [gras('Note /20')] : [])],
+      ...r.copies.map((c) => [
+        ...(f.anonyme ? [] : [texte(c.nom)]),
+        ...questions.map((q) => texte(c.donnees[q.name])),
+        ...(quiz ? [c.note === null ? null : ({ value: c.note, type: Number, format: '0.00' } as Cellule)] : [])
+      ])
+    ],
+    columns: [...(f.anonyme ? [] : [{ width: 28 }]), ...questions.map(() => ({ width: 22 })), ...(quiz ? [{ width: 10 }] : [])],
+    stickyRowsCount: 1,
+    stickyColumnsCount: f.anonyme ? 0 : 1
+  };
+  const synthese: Feuille = {
+    sheet: nomDeFeuille('Par question', pris),
+    data: [
+      [gras('Question'), gras('Réponses'), gras('Détail'), ...(quiz ? [gras('Réussite %')] : [])],
+      ...r.questions.map((q) => [
+        texte(q.titre),
+        { value: q.reponses, type: Number } as Cellule,
+        texte(q.choix ? Object.entries(q.choix).map(([k, n]) => `${k} : ${n}`).join(' · ') : ''),
+        ...(quiz ? [q.reussite === undefined || q.reussite === null ? null : ({ value: q.reussite, type: Number } as Cellule)] : [])
+      ])
+    ],
+    columns: [{ width: 40 }, { width: 10 }, { width: 50 }, ...(quiz ? [{ width: 12 }] : [])],
+    stickyRowsCount: 1,
+    stickyColumnsCount: 1
+  };
+  return [copies, synthese];
+}
