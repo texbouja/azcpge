@@ -561,6 +561,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
                 onSynchroniser={() => synchroniser([ligne.id])}
                 onModifiee={inscripteur(ligne.id)}
                 onEcrite={() => {}}
+                onSortie={() => setLignes((l) => l?.filter((x) => x.id !== ligne.id) ?? l)}
               />
             ))}
           </ul>

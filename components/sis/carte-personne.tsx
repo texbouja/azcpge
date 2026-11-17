@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, KeyRound, Loader2, Phone, RefreshCw, Send } from "lucide-react";
+import { ChevronDown, KeyRound, Loader2, Phone, RefreshCw, Send, UserMinus } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
+import { useSisStore } from "@/stores/sis-store";
+import { FenetreDeSortie } from "@/components/sis/fenetre-de-sortie";
 import { adresseProposee, domaineDe } from "@/lib/sis/adresse";
 import { STATUTS, seSaisit } from "@/lib/sis/cursus";
 import { cn } from "@/lib/utils";
@@ -101,6 +103,8 @@ export interface CartePersonneProps {
   onModifiee: (modifiee: CarteModifiee | null) => void;
   /** Une personne nouvelle, écrite : son identifiant. */
   onEcrite: (id: string | null) => void;
+  /** L'élève est sorti du centre (0.02.10) : sa carte s'en va. */
+  onSortie?: () => void;
 }
 
 /**
@@ -128,8 +132,12 @@ export function CartePersonne({
   onSynchroniser,
   onModifiee,
   onEcrite,
+  onSortie,
 }: CartePersonneProps) {
   const t = useTranslations("sis");
+  // La sortie d'un élève est un geste de la direction (0.02.10).
+  const deLaDirection = useSisStore((s) => !!s.session?.roles.some((r) => r === "superStaff" || r === "admin"));
+  const [sortie, setSortie] = useState(false);
   const username = useAuthStore((s) => s.username);
   const domaine = useMemo(() => domaineDe(username ?? "") ?? "", [username]);
   const personneId = ligne?.id ?? null;
@@ -579,6 +587,29 @@ export function CartePersonne({
               )}
 
               {erreur && <p role="alert" className="text-sm text-red-500">{t.has(`erreur_${erreur}`) ? t(`erreur_${erreur}`) : t("erreur_indisponible")}</p>}
+
+              {deLaDirection && personneId && ligne?.statut === "eleve" && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setSortie(true)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10"
+                  >
+                    <UserMinus className="h-4 w-4" />
+                    {t("desinscrire")}
+                  </button>
+                </div>
+              )}
+              {sortie && personneId && (
+                <FenetreDeSortie
+                  personneId={personneId}
+                  onFerme={() => setSortie(false)}
+                  onSortie={() => {
+                    setSortie(false);
+                    onSortie?.();
+                  }}
+                />
+              )}
             </>
           )}
         </div>
