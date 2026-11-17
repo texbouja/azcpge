@@ -9,6 +9,7 @@
 import { eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { user } from '@/db/schema/identite';
+import { estUnRoleDeFonction } from '@/lib/identite/fonctions';
 
 /** Le vocabulaire des rôles du centre — celui du RBAC d'écran. */
 export const ROLES_DU_CENTRE = ['eleve', 'tutor', 'staff', 'superStaff', 'admin'] as const;
@@ -16,9 +17,13 @@ export type RoleDuCentre = (typeof ROLES_DU_CENTRE)[number];
 
 const connus = new Set<string>(ROLES_DU_CENTRE);
 
-/** `"staff,superStaff"` → `["staff", "superStaff"]` ; hors vocabulaire, écarté. */
+/**
+ * `"staff,superStaff"` → `["staff", "superStaff"]` ; hors vocabulaire, écarté.
+ * Les rôles de fonction (`fonction-…`, 0.15.8) en sont : leurs droits sont
+ * ceux que `rbac_ecrans` leur donne.
+ */
 export function lireLeChampRole(champ: string | null | undefined): RoleDuCentre[] {
-  return [...new Set((champ ?? '').split(',').map((r) => r.trim()).filter((r) => connus.has(r)))] as RoleDuCentre[];
+  return [...new Set((champ ?? '').split(',').map((r) => r.trim()).filter((r) => connus.has(r) || estUnRoleDeFonction(r)))] as RoleDuCentre[];
 }
 
 /** Les rôles d'une adresse du centre ; un compte absent du socle n'en a aucun. */

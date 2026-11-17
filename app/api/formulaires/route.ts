@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { acteurDe } from '@/lib/lms/acces';
 import { publicDemande } from '@/lib/lms/mur-route';
 import { entrer, lireLesReglages } from '@/lib/formulaires/route';
-import { CATEGORIES_DU_MUR, ecritAuMur, poseUnQuiz } from '@/lib/formulaires/acces';
+import { CATEGORIES_DU_MUR, ecritAuMur, litLaCategorie, poseUnQuiz } from '@/lib/formulaires/acces';
 import { creerLeFormulaire, formulairesDeLEspace, type PublicDuFormulaire } from '@/lib/formulaires/en-base';
 import { tracer } from '@/lib/sis/trace';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
@@ -28,8 +28,9 @@ export async function GET(request: NextRequest) {
       const categorie = p.get('categorie') ?? '';
       if (!(CATEGORIES_DU_MUR as readonly string[]).includes(categorie)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
       const gerer = ecritAuMur(e.garde);
-      const liste = await formulairesDeLEspace(e.base, { espace: 'mur', annee: e.anneeCourante, categorie, personneId: e.personneId, gerer }, new Date());
-      return NextResponse.json({ formulaires: liste.map(muraliser(e.fuseau)), ecrire: gerer });
+      const lire = litLaCategorie(e.garde, categorie);
+      const liste = await formulairesDeLEspace(e.base, { espace: 'mur', annee: e.anneeCourante, categorie, personneId: e.personneId, gerer, lire }, new Date());
+      return NextResponse.json({ formulaires: liste.map(muraliser(e.fuseau)), ecrire: gerer, lire });
     }
     const acteur = await acteurDe(request, e.garde);
     if (!acteur) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });

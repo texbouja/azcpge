@@ -343,7 +343,7 @@ export interface FormulaireListe {
  */
 export async function formulairesDeLEspace(
   base: Base,
-  o: { espace: Espace; annee: string; categorie?: string; classeId?: string; matiereId?: string; cohorteId?: string; personneId: string | null; gerer: boolean },
+  o: { espace: Espace; annee: string; categorie?: string; classeId?: string; matiereId?: string; cohorteId?: string; personneId: string | null; gerer: boolean; lire?: boolean },
   maintenant: Date
 ): Promise<FormulaireListe[]> {
   const lignes = (await base.execute(sql`
@@ -369,7 +369,8 @@ export async function formulairesDeLEspace(
       fermeLe: l.ferme_le ? new Date(l.ferme_le as string) : null
     };
     const etat = etatDOuverture(f, maintenant);
-    if (!o.gerer && (etat === 'brouillon' || !o.personneId || !(await estDuPublic(base, f.id, o.personneId)))) continue;
+    // Qui lit la catégorie (0.15.8) voit tout ce qui est publié, sans en être le public.
+    if (!o.gerer && (etat === 'brouillon' || (!o.lire && (!o.personneId || !(await estDuPublic(base, f.id, o.personneId)))))) continue;
     let aRepondu = false;
     let note: number | null = null;
     if (o.personneId) {
@@ -399,7 +400,7 @@ export async function formulairesDeLEspace(
       anonyme: !!l.anonyme,
       aRepondu,
       note,
-      ...(o.gerer ? { reponses: l.reponses as number } : {})
+      ...(o.gerer || o.lire ? { reponses: l.reponses as number } : {})
     });
   }
   return sortie;

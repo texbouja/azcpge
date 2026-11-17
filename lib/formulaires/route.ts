@@ -5,15 +5,41 @@
 import type { NextRequest } from 'next/server';
 import { exigerLeMur } from '@/lib/lms/mur-route';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
-import { instantDeLHeureMurale } from '@/lib/sis/horloge';
+import { anneeScolaire, instantDeLHeureMurale, jourDuCentre } from '@/lib/sis/horloge';
+import { baseSis } from '@/db/client';
+import { exigerEcran } from '@/lib/sis/garde';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import type { Lecteur } from '@/lib/lms/annonces';
+import { CATEGORIES_DU_MUR } from '@/lib/formulaires/acces';
 import { verifierLaDefinition, type Definition } from '@/lib/formulaires/definition';
 import type { MomentDeCorrection, Reglages } from '@/lib/formulaires/en-base';
 
-/** L'entrée : quiconque lit le Mur ou le LMS. */
+/**
+ * L'entrée : quiconque lit le Mur ou le LMS ; ou une fonction (0.15.8), par
+ * une catégorie des formulaires du Mur qu'elle lit — sans fiche, sans public,
+ * sans rien annoncer.
+ */
 export async function entrer(request: NextRequest) {
   const mur = await exigerLeMur(request);
-  if (!mur.ok) return mur;
-  return { ...mur, personneId: await personneParAdresse(mur.base, mur.garde.adresse) };
+  if (mur.ok) return { ...mur, personneId: await personneParAdresse(mur.base, mur.garde.adresse) };
+  for (const categorie of CATEGORIES_DU_MUR) {
+    const v = await exigerEcran(request, 'mur_formulaires', categorie);
+    if (!v.ok) continue;
+    const base = baseSis();
+    const { fuseau } = await lireLaConfiguration(base);
+    const lecteur: Lecteur = { adresse: v.garde.adresse, tout: false, tenir: false, personneId: null, classes: new Set(), cohortes: new Set() };
+    return {
+      ok: true as const,
+      garde: v.garde,
+      base,
+      fuseau,
+      lecteur,
+      anneeCourante: anneeScolaire(jourDuCentre(new Date(), fuseau)),
+      annoncer: false,
+      personneId: null as string | null
+    };
+  }
+  return mur;
 }
 export type Entree = Extract<Awaited<ReturnType<typeof entrer>>, { ok: true }>;
 

@@ -1,6 +1,6 @@
 /**
  * GET /api/formulaires/[id]/resultats — **les résultats** (chantier 0.68),
- * pour qui gère le formulaire : les copies (sans nom s'il est anonyme), la
+ * pour qui gère le formulaire ou lit sa catégorie du Mur (0.15.8) : les copies (sans nom s'il est anonyme), la
  * réussite question par question. `?format=xlsx` : en classeur, le nom
  * proposé selon la règle des exports (0.04.11).
  */
@@ -9,7 +9,7 @@ import { eq } from 'drizzle-orm';
 import writeExcelFile from 'write-excel-file/node';
 import { formulaires } from '@/db/schema';
 import { entrer } from '@/lib/formulaires/route';
-import { gereLeFormulaire } from '@/lib/formulaires/acces';
+import { litLesResultats } from '@/lib/formulaires/acces';
 import { resultatsDuFormulaire } from '@/lib/formulaires/en-base';
 import { feuillesDesResultats } from '@/lib/formulaires/export';
 import { segment } from '@/lib/sis/nom-d-export';
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
   const { id } = await ctx.params;
   try {
     const [f] = await e.base.select().from(formulaires).where(eq(formulaires.id, id)).limit(1);
-    if (!f || !gereLeFormulaire(e.garde, f)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    if (!f || !litLesResultats(e.garde, f)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     const resultats = await resultatsDuFormulaire(e.base, id);
     if (!resultats) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     if (request.nextUrl.searchParams.get('format') !== 'xlsx') return NextResponse.json({ nature: f.nature, anonyme: f.anonyme, titre: f.titre, ...resultats });

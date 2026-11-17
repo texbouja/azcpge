@@ -19,6 +19,10 @@ import { user } from '@/db/schema/identite';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { stalwartInterne } from '@/lib/identite/mode';
 import { lireLeChampRole } from '@/lib/identite/roles';
+import { estUnCompteDeFonction, estUnRoleDeFonction } from '@/lib/identite/fonctions';
+
+/** Ce qui se recopie : les rôles de fonction (0.15.8) n'ont pas de boîte où vivre. */
+const copiables = (champ: string | null | undefined) => lireLeChampRole(champ).filter((r) => !estUnRoleDeFonction(r));
 import { logger } from '@/lib/logger';
 
 const X = ['urn:ietf:params:jmap:core', 'urn:stalwart:jmap'];
@@ -83,8 +87,9 @@ async function noterLaCopie(adresse: string, champ: string): Promise<void> {
 export async function copierLesRoles(adresse: string, { forcer = false } = {}): Promise<boolean> {
   const courriel = adresse.trim().toLowerCase();
   const [ligne] = await baseSis().select({ role: user.role, copie: user.rolesCopies }).from(user).where(eq(user.email, courriel)).limit(1);
-  if (!ligne) return false;
-  const voulus = lireLeChampRole(ligne.role);
+  // Un compte de fonction n'a pas de boîte : rien à chercher dans Stalwart.
+  if (!ligne || estUnCompteDeFonction(lireLeChampRole(ligne.role))) return false;
+  const voulus = copiables(ligne.role);
   const champ = voulus.join(',');
   if (!forcer && ligne.copie === champ) return false;
 
@@ -124,7 +129,7 @@ export async function reconcilier(journal: (ligne: string) => void, appliquer: b
   ]);
   const comptes = (g.list ?? []) as Array<{ id: string; '@type'?: string; emailAddress?: string; roles?: { '@type'?: string; roleIds?: Record<string, boolean> } }>;
   const socle = await baseSis().select({ email: user.email, role: user.role }).from(user).where(or(isNotNull(user.role), isNotNull(user.rolesCopies)));
-  const voulus = new Map(socle.map((u) => [u.email.toLowerCase(), lireLeChampRole(u.role)]));
+  const voulus = new Map(socle.map((u) => [u.email.toLowerCase(), copiables(u.role)]));
 
   let corriges = 0;
   for (const c of comptes) {

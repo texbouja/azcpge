@@ -7,9 +7,13 @@
  *   qu'il encadre (la règle des publications du LMS) ; il lit les résultats
  *   des siens, la direction ceux de tous.
  * - Répondre : qui est de son public, une fois publié.
+ * - Lire une catégorie du Mur (0.15.8) : une fonction (`mur_formulaires` /
+ *   la catégorie) voit ses formulaires publiés et leurs résultats, sans les
+ *   écrire.
  */
 import type { Garde } from '@/lib/sis/garde';
 import type { Acteur } from '@/lib/lms/acces';
+import type { EcransAutorises } from '@/lib/sis/rbac';
 
 export const CATEGORIES_DU_MUR = ['restauration'] as const;
 export type CategorieDuMur = (typeof CATEGORIES_DU_MUR)[number];
@@ -18,6 +22,22 @@ const estAdmin = (g: Garde) => g.session.roles.includes('admin');
 
 export function ecritAuMur(garde: Garde): boolean {
   return garde.peut('lms', 'tenir_le_mur') || estAdmin(garde);
+}
+
+/** Les catégories du Mur qu'une fonction lit (0.15.8) — lisible au navigateur. */
+export function categoriesLues(ecrans: EcransAutorises | null | undefined): CategorieDuMur[] {
+  return CATEGORIES_DU_MUR.filter((c) => !!ecrans?.mur_formulaires?.[c]);
+}
+
+/** Lit-il cette catégorie du Mur : formulaires publiés, résultats, export ? */
+export function litLaCategorie(garde: Garde, categorie: string | null): boolean {
+  if (!categorie) return false;
+  return ecritAuMur(garde) || (categoriesLues(garde.session.ecrans) as string[]).includes(categorie);
+}
+
+/** Lit-il les résultats de ce formulaire : qui le gère, ou qui lit sa catégorie. */
+export function litLesResultats(garde: Garde, f: { auteur: string; espace: string; categorie: string | null }): boolean {
+  return gereLeFormulaire(garde, f) || (f.espace === 'mur' && litLaCategorie(garde, f.categorie));
 }
 
 /** Le professeur peut-il poser un quiz dans ce cours, ou cette activité ? */

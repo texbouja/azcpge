@@ -38,6 +38,7 @@ import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { logger } from '@/lib/logger';
 import { identiteDuSocle } from '@/lib/identite/mode';
 import { rolesDuSocle } from '@/lib/identite/roles';
+import { estUnRoleDeFonction } from '@/lib/identite/fonctions';
 
 /** Les rôles qui lisent l'annuaire — le palier 1. */
 const PALIER_ANNUAIRE = new Set(['staff', 'superStaff', 'admin']);
@@ -49,8 +50,11 @@ const PALIER_ANNUAIRE = new Set(['staff', 'superStaff', 'admin']);
  */
 export async function rolesSelonLeSocle(roles: readonly string[], enseigne: () => Promise<boolean>): Promise<string[]> {
   if (roles.some((r) => PALIER_ANNUAIRE.has(r))) return [...roles];
-  if (roles.length > 0) return [(await enseigne()) ? 'tutor' : 'eleve'];
-  return [];
+  // Les rôles de fonction (0.15.8) passent tels quels : ils ne font ni un
+  // élève ni un professeur.
+  const fonctions = roles.filter(estUnRoleDeFonction);
+  if (roles.length > fonctions.length) return [(await enseigne()) ? 'tutor' : 'eleve', ...fonctions];
+  return fonctions;
 }
 
 /** Les rôles du compte courant, par leur nom de convention — bruts. */
