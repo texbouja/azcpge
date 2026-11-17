@@ -19,3 +19,38 @@ commerciale ; l'éditeur sera écrit au dépôt.
 
 **Question ouverte** — l'anonymat des sondages, qui crée quoi, ce que le
 professeur lit d'un quiz, ce qu'est *Restauration*.
+
+**Question → réponse (Sadik, 17 nov.) — les arbitrages.** « Tu as tous les
+accords ; pour les éventuels arbitrages qui restent, tu peux prendre les
+décisions qu'il faut. Je jugerai sur le livrable. » Tranchés ici :
+
+- **L'anonymat** est un choix du formulaire, et il est réel : une réponse
+  anonyme ne porte pas son auteur ; que la personne a répondu se garde à
+  part (pour ne pas répondre deux fois, et pour les rappels). Une réponse
+  anonyme ne se modifie pas.
+- **Qui crée** : les quiz, les professeurs, pour leurs classes et leurs
+  activités (le droit de publier au LMS) ; les formulaires du Mur, la
+  direction (et l'administration, qui voit pour corriger).
+- **Ce que le professeur lit d'un quiz** : chaque copie et sa note, et la
+  réussite question par question.
+- ***Restauration*** : un écran de *Mur › Formulaires* qui range les
+  formulaires de la direction sur la restauration (un avis sur les repas,
+  une inscription) ; d'autres catégories viendront en écrans voisins.
+
+**Relevé — l'épreuve de SurveyJS** (`lib/__tests__/formulaires-definition.test.ts`).
+Posés : `survey-core` et `survey-react-ui` 3.2.6, aucune autre dépendance.
+Vérification d'une définition (types admis, noms uniques, rien qui sorte),
+définition sans ses bonnes réponses pour l'élève, correction au serveur
+(choix, cases, vrai/faux, nombre à tolérance — propriété `tolerance`
+ajoutée au type `text`), formules rendues par `enLigneAvecFormules`.
+
+**Relevé — aucun appel extérieur.** Le seul code réseau des paquets est
+`ChoicesRestful` (des choix chargés d'une adresse, `choicesByUrl`) : la
+vérification le refuse, avec les redirections et les identifiants du
+service SurveyJS.
+
+**Contradiction — le poids.** `survey-core` pèse 459 Ko compressés
+(1,99 Mo minifié), `survey-react-ui` 59 Ko : bien plus que prévu. Gardé :
+il ne se charge qu'à l'ouverture d'un formulaire, puis reste en cache (comme
+pdf.js), et il donne la validation, le minuteur, l'ordre aléatoire, le
+droite-à-gauche et l'accessibilité qu'il faudrait sinon écrire.
