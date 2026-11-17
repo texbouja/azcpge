@@ -93,6 +93,7 @@
     "tailwind-merge": "^3.4.0",
     "web-push": "3.6.7",
     "webcrypto-liner": "^1.4.3",
+    "write-excel-file": "^4.1.1",
     "yaml": "2.9.1",
     "zustand": "^5.0.12"
   },
