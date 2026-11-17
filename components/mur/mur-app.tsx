@@ -135,17 +135,18 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
           { href: HREF_MUR_TUTORIELS, libelle: t("tutoriels") },
         ],
       },
+      // Ordre : annonces, blog, sujets, témoignages, formulaires (Sadik, 18 nov.).
+      ...(matieresDesSujets.length
+        ? [{ id: "sujets", titre: tLms("section_sujets"), entrees: matieresDesSujets.map((m) => ({ href: `${HREF_MUR_SUJETS}/${m.id}`, libelle: m.nom })) }]
+        : []),
+      ...(matieres.length
+        ? [{ id: "temoignages", titre: tLms("section_temoignages"), entrees: matieres.map((m) => ({ href: `${HREF_MUR_TEMOIGNAGES}/${m.id}`, libelle: m.nom })) }]
+        : []),
       {
         id: "formulaires",
         titre: t("section_formulaires"),
         entrees: CATEGORIES_DU_MUR.map((c) => ({ href: `${HREF_MUR_FORMULAIRES}/${c}`, libelle: t(`formulaires_${c}`) })),
       },
-      ...(matieres.length
-        ? [{ id: "temoignages", titre: tLms("section_temoignages"), entrees: matieres.map((m) => ({ href: `${HREF_MUR_TEMOIGNAGES}/${m.id}`, libelle: m.nom })) }]
-        : []),
-      ...(matieresDesSujets.length
-        ? [{ id: "sujets", titre: tLms("section_sujets"), entrees: matieresDesSujets.map((m) => ({ href: `${HREF_MUR_SUJETS}/${m.id}`, libelle: m.nom })) }]
-        : []),
     ],
     [t, tLms, matieres, matieresDesSujets, toutLeMur, lues]
   );
