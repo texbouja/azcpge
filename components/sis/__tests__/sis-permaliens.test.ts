@@ -61,11 +61,19 @@ describe('les permaliens du SIS se résolvent', () => {
     expect(ecranDemande(duProfesseur, 'ma-semaine')?.id).toBe('ma_semaine');
   });
 
-  it('Mes classes a son entrée, dans Scolarité', () => {
-    // Depuis 0.13.2, une seule entrée — plus une par classe.
-    const scolarite = THEMES.find((th) => th.id === 'scolarite');
+  it('Relevés de l’écrit a son entrée, dans Scolarité, à sa place', () => {
+    // 0.04.10 : *Mes classes* et *Moyennes* en un écran, deux onglets.
+    const scolarite = THEMES.find((th) => th.id === 'scolarite')?.ecrans.map((e) => e.id) ?? [];
 
-    expect(scolarite?.ecrans.map((e) => e.id)).toContain('classes');
+    expect(scolarite).not.toContain('classes');
+    expect(scolarite).not.toContain('moyennes');
+    expect(scolarite.slice(0, 4)).toEqual(['absences', 'saisie', 'releves_ecrit', 'colles']);
+  });
+
+  it('les adresses de Mes classes et de Moyennes mènent aux Relevés de l’écrit', () => {
+    const releves = ECRANS.find((e) => e.id === 'releves_ecrit')!;
+    expect(ecranDemande([ECRANS[0], releves], 'classes').id).toBe('releves_ecrit');
+    expect(ecranDemande([ECRANS[0], releves], 'moyennes').id).toBe('releves_ecrit');
   });
 
   it('barèmes et grille des colles vivent dans les Réglages, pas dans la barre', () => {
@@ -82,16 +90,16 @@ describe('les permaliens du SIS se résolvent', () => {
     expect(reglages).toContain('<GrilleColles />');
   });
 
-  it('l’écran des classes ne prend pas le droit de l’annuaire', () => {
+  it('l’écran des relevés ne prend pas le droit de l’annuaire', () => {
     // **La leçon du 23 sept. 2026.** `classes` avait d'abord emprunté
     // `inscriptions`, pour n'ajouter aucune ligne au RBAC. Donner ce droit au
     // professeur lui a ouvert du même coup tout l'annuaire : la liste de
     // n'importe quelle classe, avec téléphone et adresse personnelle, et la
     // fiche entière de n'importe qui. Une action RBAC ouvre **tout ce qui la
     // nomme**, pas seulement la route qu'on est en train d'écrire.
-    const classes = ECRANS.find((e) => e.id === 'classes');
+    const releves = ECRANS.find((e) => e.id === 'releves_ecrit');
 
-    expect(classes?.droit ?? classes?.id).toBe('classes');
-    expect(classes?.droit).not.toBe('inscriptions');
+    expect(releves?.droit).toBe('notes');
+    expect(releves?.droit).not.toBe('inscriptions');
   });
 });

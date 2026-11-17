@@ -14,9 +14,9 @@ import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
 import { BoutonDeRepli, useBarreRepliee } from "@/components/layout/barre-repliable";
-import { ECRANS, THEMES, type EcranSis, type ClasseSis, segmentDe, ecranDemande } from "@/components/sis/nomenclature";
+import { ECRANS, THEMES, type EcranSis, type ClasseSis, ecranDemande } from "@/components/sis/nomenclature";
 import { Grille } from "@/components/sis/grille";
-import { Classes } from "@/components/sis/classes";
+import { RelevesDeLEcrit } from "@/components/sis/releves-ecrit";
 import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
 import { Agenda } from "@/components/sis/agenda";
 import { Colloscope } from "@/components/sis/colloscope";
@@ -30,7 +30,6 @@ import { Audimat } from "@/components/sis/audimat";
 import { TipeEncadrement } from "@/components/sis/tipe-encadrement";
 import { TipeSuivi } from "@/components/sis/tipe-suivi";
 import { MonTipe } from "@/components/sis/mon-tipe";
-import { Moyennes } from "@/components/sis/moyennes";
 import { Colles } from "@/components/sis/colles";
 import { MesColles } from "@/components/sis/mes-colles";
 import { RapportsDeColle } from "@/components/sis/rapports-de-colle";
@@ -367,8 +366,10 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
                 statutImplicite={portee === "enseignants" ? "enseignant" : portee === "administration" || portee === "direction" ? portee : undefined}
                 classeImplicite={classeRegardee?.id ?? null}
               />
-            ) : actif.id === "classes" ? (
-              <Classes classeId={segmentDe(actif) === demande ? portee || null : null} />
+            ) : actif.id === "releves_ecrit" ? (
+              // *Mes classes* et *Moyennes*, onglets d'un même écran (0.04.10) ;
+              // leurs anciennes adresses ouvrent l'onglet qui leur répond.
+              <RelevesDeLEcrit classeId={demande === "classes" || demande === "releves-ecrit" ? portee || null : null} onglet={demande === "moyennes" ? "matiere" : demande === "classes" ? "eleve" : undefined} />
             ) : actif.id === "edt" ? (
               // Sans portée, « mes séances » ; avec, celles d'une classe.
               <EmploiDuTemps
@@ -393,8 +394,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               // Rien ne s'y crée : un devoir naît dans l'agenda, et cet écran
               // le lit pour le faire noter.
               <Devoirs />
-            ) : actif.id === "moyennes" ? (
-              <Moyennes />
+
             ) : actif.id === "colles" ? (
               <Colles />
             ) : actif.id === "mes_colles" ? (

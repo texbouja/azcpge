@@ -33,7 +33,8 @@ export const ECRANS_D_ACCUEIL = {
   publications: '/lms',
   /** Le Flux du mur (0.34), au Mur (0.60). */
   annonces: '/mur/annonces',
-  classes: '/sis/classes',
+  /** *Relevés de l'écrit* (0.04.10) ; la clé reste, les choix déjà faits aussi. */
+  classes: '/sis/releves-ecrit',
   fiche: '/sis/fiche',
   eleves: '/sis/inscriptions/eleves'
 } as const;

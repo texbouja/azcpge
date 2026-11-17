@@ -49,7 +49,7 @@ interface Etat {
 const coefficientsDe = (grilles: Grille[]): Record<string, string> =>
   Object.fromEntries(grilles.flatMap((g) => g.devoirs.map((d) => [d.id, d.coefficient])));
 
-export function Moyennes() {
+export function Moyennes({ integre = false }: { /** Dans *Relevés de l'écrit*, qui porte le titre (0.04.10). */ integre?: boolean } = {}) {
   const t = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -129,7 +129,7 @@ export function Moyennes() {
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
-        <span className="text-base font-semibold">{t("ecran_moyennes")}</span>
+        {!integre && <span className="text-base font-semibold">{t("ecran_moyennes")}</span>}
         <span className="text-xs text-muted-foreground tabular-nums">{etat.annee}</span>
 
         {/* **Masquée pour le professeur** : sa page ne lui propose que sa

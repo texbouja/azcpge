@@ -117,6 +117,96 @@ export function RangsAffiches({ rang, niveau, className }: { rang: RangsDeLEleve
   );
 }
 
+/**
+ * **Les notes du suivi** — par matière, ses devoirs, sa moyenne et ses rangs,
+ * puis la moyenne générale : le bloc *Notes* de la fiche, et tout le relevé
+ * de l'écrit d'un élève (0.04.10).
+ */
+export function NotesDuSuivi({
+  suivi,
+  reclamer,
+}: {
+  suivi: SuiviDeFiche;
+  reclamer?: (cible: { nature: "note" | "colle" | "absence"; objetId: string }) => void;
+}) {
+  const t = useTranslations("sis");
+  return (
+    <>
+      {suivi.matieres.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("classes_aucune_note")}</p>
+      ) : (
+        <div className="space-y-1">
+          {suivi.matieres.map((m) => (
+            <div
+              key={m.matiereId}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 odd:bg-muted/40"
+            >
+              <span className="w-full sm:w-36 flex-none truncate text-sm font-medium">{m.matiere}</span>
+
+              <div className="flex flex-1 flex-wrap items-center gap-1">
+                {m.devoirs.map((d) => {
+                  const classe = cn(
+                    "rounded border px-2 py-0.5 text-xs tabular-nums",
+                    d.note === null ? "border-dashed border-border text-muted-foreground" : "border-border bg-background"
+                  );
+                  return reclamer ? (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => reclamer({ nature: "note", objetId: d.id })}
+                      title={`${d.libelle} — ${d.jour} · ${t("reclamer")}`}
+                      className={cn(classe, "hover:border-primary")}
+                    >
+                      {d.note ?? "—"}
+                    </button>
+                  ) : (
+                    <span key={d.id} title={`${d.libelle} — ${d.jour}`} className={classe}>
+                      {d.note ?? "—"}
+                    </span>
+                  );
+                })}
+              </div>
+
+              {/* **Une note corrigée dit pourquoi** (0.04.4) — en clair, pas dans
+                  un `title` : le motif est ce que l'élève doit lire, sur
+                  téléphone aussi. */}
+              {m.devoirs
+                .filter((d) => d.correction)
+                .map((d) => (
+                  <p key={`c-${d.id}`} className="order-last w-full text-xs text-muted-foreground">
+                    {t("fiche_note_corrigee", { libelle: d.libelle, jour: d.correction!.le, motif: d.correction!.motif })}
+                  </p>
+                ))}
+
+              {/* **La moyenne ferme la ligne**, et son `title` dit ce
+                  qu'elle n'est pas : un chiffre vivant, pas celui d'un
+                  bulletin, qu'aucun conseil n'a arrêté (règles 16 et 20). */}
+              {m.moyenne !== null && (
+                <span
+                  className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary"
+                  title={t("fiche_moyenne_vivante_aide")}
+                >
+                  {m.moyenne}
+                </span>
+              )}
+              {m.rang && <RangsAffiches rang={m.rang} niveau={suivi.niveau} />}
+            </div>
+          ))}
+          {suivi.generale && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border-t border-border px-2 pt-2">
+              <span className="flex-1 text-sm font-semibold">{t("fiche_moyenne_generale")}</span>
+              <span className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary" title={t("fiche_moyenne_vivante_aide")}>
+                {suivi.generale.moyenne}
+              </span>
+              {suivi.generale.rang && <RangsAffiches rang={suivi.generale.rang} niveau={suivi.niveau} />}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
 export type UsageDeFiche = "joindre" | "relire";
 
 export function Fiche({
@@ -227,77 +317,7 @@ export function Fiche({
       {suivi && (
         <>
           <Bloc titre={t("classes_section_notes")}>
-            {suivi.matieres.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("classes_aucune_note")}</p>
-            ) : (
-              <div className="space-y-1">
-                {suivi.matieres.map((m) => (
-                  <div
-                    key={m.matiereId}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 odd:bg-muted/40"
-                  >
-                    <span className="w-full sm:w-36 flex-none truncate text-sm font-medium">{m.matiere}</span>
-
-                    <div className="flex flex-1 flex-wrap items-center gap-1">
-                      {m.devoirs.map((d) => {
-                        const classe = cn(
-                          "rounded border px-2 py-0.5 text-xs tabular-nums",
-                          d.note === null ? "border-dashed border-border text-muted-foreground" : "border-border bg-background"
-                        );
-                        return reclamer ? (
-                          <button
-                            key={d.id}
-                            type="button"
-                            onClick={() => reclamer({ nature: "note", objetId: d.id })}
-                            title={`${d.libelle} — ${d.jour} · ${t("reclamer")}`}
-                            className={cn(classe, "hover:border-primary")}
-                          >
-                            {d.note ?? "—"}
-                          </button>
-                        ) : (
-                          <span key={d.id} title={`${d.libelle} — ${d.jour}`} className={classe}>
-                            {d.note ?? "—"}
-                          </span>
-                        );
-                      })}
-                    </div>
-
-                    {/* **Une note corrigée dit pourquoi** (0.04.4) — en clair, pas dans
-                        un `title` : le motif est ce que l'élève doit lire, sur
-                        téléphone aussi. */}
-                    {m.devoirs
-                      .filter((d) => d.correction)
-                      .map((d) => (
-                        <p key={`c-${d.id}`} className="order-last w-full text-xs text-muted-foreground">
-                          {t("fiche_note_corrigee", { libelle: d.libelle, jour: d.correction!.le, motif: d.correction!.motif })}
-                        </p>
-                      ))}
-
-                    {/* **La moyenne ferme la ligne**, et son `title` dit ce
-                        qu'elle n'est pas : un chiffre vivant, pas celui d'un
-                        bulletin, qu'aucun conseil n'a arrêté (règles 16 et 20). */}
-                    {m.moyenne !== null && (
-                      <span
-                        className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary"
-                        title={t("fiche_moyenne_vivante_aide")}
-                      >
-                        {m.moyenne}
-                      </span>
-                    )}
-                    {m.rang && <RangsAffiches rang={m.rang} niveau={suivi.niveau} />}
-                  </div>
-                ))}
-                {suivi.generale && (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border-t border-border px-2 pt-2">
-                    <span className="flex-1 text-sm font-semibold">{t("fiche_moyenne_generale")}</span>
-                    <span className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary" title={t("fiche_moyenne_vivante_aide")}>
-                      {suivi.generale.moyenne}
-                    </span>
-                    {suivi.generale.rang && <RangsAffiches rang={suivi.generale.rang} niveau={suivi.niveau} />}
-                  </div>
-                )}
-              </div>
-            )}
+            <NotesDuSuivi suivi={suivi} reclamer={reclamer} />
           </Bloc>
 
           {/* **Les colles, à côté des DS** (0.22, lot 9) : même forme de ligne,

@@ -254,25 +254,6 @@ const SAISIE: EcranSis = {
 };
 
 /**
- * **Les moyennes — les notes rangées, et ce qu'elles pèsent.**
- *
- * Une grille par matière et par classe, dont l'en-tête porte les coefficients
- * des devoirs (règle 27). La dernière colonne **se calcule dans la page** :
- * une moyenne n'est pas une donnée de la base tant qu'on ne l'a pas gelée
- * (règle 28).
- *
- * Le professeur la lit ; il ne touche pas aux coefficients.
- */
-const MOYENNES: EcranSis = {
-  id: "moyennes",
-  href: "/sis/moyennes",
-  icone: Sigma,
-  droit: "notes",
-  action: "consulter",
-  vide: "moyennes_vide",
-};
-
-/**
  * **Les colles — leurs moyennes, comme *Moyennes* pour les DS** (0.22, lot 9).
  *
  * Son droit à lui (0081) : l'écran est celui de la classe, et l'élève, qui
@@ -416,16 +397,19 @@ const FICHE: EcranSis = {
 };
 
 /**
- * **Mes classes** (chantiers 0.11, 0.13.2) — une carte par élève, les
- * classes cochées en tête d'écran. Une seule entrée, dans *Scolarité* : une
- * entrée par classe encombrait la barre de neuf lignes. Le permalien
- * `/sis/classes/<id>` ouvre l'écran, cette classe cochée.
+ * **Relevés de l'écrit** (chantier 0.04.10) — *Mes classes* et *Moyennes* en un
+ * écran, deux onglets : *Par élève* (une carte par élève, les classes cochées
+ * en tête ; `/sis/releves-ecrit/<id>` ouvre cette classe cochée), *Par
+ * matière* (les grilles). Le droit des notes l'ouvre ; l'élève n'y lit que
+ * son relevé.
  */
-const CLASSES: EcranSis = {
-  id: "classes",
-  href: "/sis/classes",
-  icone: Users,
-  vide: "classes_vide",
+const RELEVES_ECRIT: EcranSis = {
+  id: "releves_ecrit",
+  href: "/sis/releves-ecrit",
+  icone: Sigma,
+  droit: "notes",
+  action: "consulter",
+  vide: "moyennes_vide",
 };
 
 /** Tous les écrans du périmètre, à plat — pour résoudre un permalien. */
@@ -448,12 +432,18 @@ export function segmentDe(ecran: EcranSis): string {
  * celui dont l'adresse porte ce segment, sinon le premier permis.
  */
 export function ecranDemande(visibles: EcranSis[], demande: string | undefined): EcranSis {
-  return visibles.find((ecran) => segmentDe(ecran) === demande) ?? visibles[0];
+  const voulu = demande && ANCIENNES_ADRESSES[demande] ? ANCIENNES_ADRESSES[demande] : demande;
+  return visibles.find((ecran) => segmentDe(ecran) === voulu) ?? visibles[0];
 }
+
+/**
+ * **Les adresses d'avant** (0.04.10) : *Mes classes* et *Moyennes* sont les
+ * deux onglets de *Relevés de l'écrit* ; leurs liens y mènent encore.
+ */
+export const ANCIENNES_ADRESSES: Record<string, string> = { classes: "releves-ecrit", moyennes: "releves-ecrit" };
 
 export const ECRANS: EcranSis[] = [
   INSCRIPTIONS,
-  CLASSES,
   MA_SEMAINE,
   TACHES,
   EDT,
@@ -462,7 +452,7 @@ export const ECRANS: EcranSis[] = [
   COHORTES,
   ABSENCES,
   SAISIE,
-  MOYENNES,
+  RELEVES_ECRIT,
   COLLES,
   RAPPORTS_COLLES,
   MES_COLLES,
@@ -496,7 +486,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, RAPPORTS_COLLES, MES_COLLES, APPRECIATIONS, CONSEILS] },
+  { id: "scolarite", ecrans: [ABSENCES, SAISIE, RELEVES_ECRIT, COLLES, MES_COLLES, RAPPORTS_COLLES, APPRECIATIONS, CONSEILS] },
   /**
    * **La gestion de la plateforme** (0.80) : ce qu'on traite et ce qu'on
    * observe, hors de la vie des classes.

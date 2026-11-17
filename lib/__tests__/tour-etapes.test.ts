@@ -85,7 +85,7 @@ describe('la visite du SIS', () => {
 
   it('l’élève : sa fiche, son temps, ses absences, ses notes — ni appel, ni saisie, ni Groupes', () => {
     const v = visite(eleveReel);
-    expect(v).toEqual(expect.arrayContaining(['sis-rail', 'sis-barre', 'sis-edt', 'sis-agenda', 'sis-absences', 'sis-moyennes', 'sis-appreciations', 'sis-fiche']));
+    expect(v).toEqual(expect.arrayContaining(['sis-rail', 'sis-barre', 'sis-edt', 'sis-agenda', 'sis-absences', 'sis-releves_ecrit', 'sis-appreciations', 'sis-fiche']));
     for (const absent of ['sis-appel', 'sis-saisie', 'sis-groupes', 'sis-eleves', 'sis-colloscope']) expect(v).not.toContain(absent);
   });
 

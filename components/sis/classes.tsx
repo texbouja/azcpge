@@ -134,7 +134,7 @@ function retenir(ids: string[]) {
  * portée — toutes pour la scolarité, les siennes pour un professeur —, et une
  * section par classe cochée porte ses cartes.
  */
-export function Classes({ classeId }: { classeId: string | null }) {
+export function Classes({ classeId, integre = false }: { classeId: string | null; /** Dans *Relevés de l'écrit*, qui porte le titre (0.04.10). */ integre?: boolean }) {
   const t = useTranslations("sis");
   const [classes, setClasses] = useState<Array<{ id: string; nom: string; effectif: number }> | null>(null);
   const [cochees, setCochees] = useState<string[]>([]);
@@ -242,7 +242,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
     <div className="flex flex-col h-full min-h-0">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         {/* Sur téléphone, la barre du haut porte déjà le titre. */}
-        <h2 className="hidden sm:block text-base font-semibold">{t("ecran_classes")}</h2>
+        {!integre && <h2 className="hidden sm:block text-base font-semibold">{t("ecran_classes")}</h2>}
         {classes.length > 1 && (
           <div className="flex flex-wrap gap-1.5">
             <button
