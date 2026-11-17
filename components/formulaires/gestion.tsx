@@ -13,6 +13,8 @@ import { EditeurDeFormulaire, questionsEditables, type Reglages } from "@/compon
 import type { Question } from "@/lib/formulaires/questions";
 import type { PublicPossible } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
+import { garderBrouillon, lireBrouillon, oublierBrouillon } from "@/lib/lms/brouillons";
 
 /**
  * **Gérer un formulaire** (chantier 0.68) — l'écrire, le publier, le retirer,
@@ -50,6 +52,35 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
   const [aRetirer, setARetirer] = useState(false);
   const auMur = ou.espace === "mur";
 
+  /**
+   * **Le brouillon de l'appareil** (18 nov. 2026) : un rechargement perdait
+   * tout ce qui n'était pas enregistré. L'état en cours se garde à chaque
+   * changement, se rétablit au retour, s'oublie une fois enregistré.
+   */
+  const compte = useAuthStore((st) => st.username) ?? "";
+  const cleDuBrouillon = `formulaire:${id ?? `nouveau:${JSON.stringify(ou)}`}`;
+  const [pret, setPret] = useState(!id);
+  useEffect(() => {
+    if (!pret) return;
+    const lu = lireBrouillon(compte, cleDuBrouillon);
+    if (!lu) return;
+    try {
+      const b = JSON.parse(lu) as { questions: Question[]; reglages: Reglages; classes: string[]; professeurs: boolean };
+      setQuestions(b.questions);
+      setReglages(b.reglages);
+      setClasses(b.classes);
+      setProfesseurs(b.professeurs);
+    } catch {
+      oublierBrouillon(compte, cleDuBrouillon);
+    }
+    // Une fois, quand la version enregistrée est lue.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pret]);
+  const [touche, setTouche] = useState(false);
+  useEffect(() => {
+    if (pret && touche) garderBrouillon(compte, cleDuBrouillon, JSON.stringify({ questions, reglages, classes, professeurs }));
+  }, [pret, touche, compte, cleDuBrouillon, questions, reglages, classes, professeurs]);
+
   useEffect(() => {
     if (!id) return;
     void apiFetch(`/api/formulaires/${id}`, { headers: getActiveAccountSlotHeaders() }).then(async (r) => {
@@ -60,6 +91,7 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
       setReglages({ titre: f.titre, anonyme: f.anonyme, modifiable: f.modifiable, correction: f.correction, ouvreLe: f.ouvreLe ?? "", fermeLe: f.fermeLe ?? "" });
       setClasses(f.public.classes);
       setProfesseurs(f.public.personnes.length > 0);
+      setPret(true);
     });
   }, [id]);
 
@@ -99,6 +131,7 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
         setErreur(c.error ?? "indisponible");
         return null;
       }
+      oublierBrouillon(compte, cleDuBrouillon);
       return id ?? c.id ?? null;
     } finally {
       setEnCours(false);
@@ -138,14 +171,14 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
           {auMur && possible && (
             <section className="space-y-1.5">
               <span className="block text-xs text-muted-foreground">{t("public")}</span>
-              <ChoixDesClasses classes={possible.classes} cochees={classes} onCocher={setClasses} />
+              <ChoixDesClasses classes={possible.classes} cochees={classes} onCocher={(x) => { setTouche(true); setClasses(x); }} />
               <label className="inline-flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={professeurs} onChange={(e) => setProfesseurs(e.target.checked)} />
+                <input type="checkbox" checked={professeurs} onChange={(e) => { setTouche(true); setProfesseurs(e.target.checked); }} />
                 {t("public_professeurs")}
               </label>
             </section>
           )}
-          <EditeurDeFormulaire quiz={nature === "quiz"} questions={questions} onQuestions={setQuestions} reglages={reglages} onReglages={setReglages} />
+          <EditeurDeFormulaire quiz={nature === "quiz"} questions={questions} onQuestions={(x) => { setTouche(true); setQuestions(x); }} reglages={reglages} onReglages={(x) => { setTouche(true); setReglages(x); }} />
           {erreur && <p role="alert" className="text-sm text-destructive">{t.has(`erreur_${erreur}`) ? t(`erreur_${erreur}`) : t("erreur_indisponible")}</p>}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {publie && (

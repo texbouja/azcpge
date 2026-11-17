@@ -105,3 +105,22 @@ si tous ses élèves sont cochés avec elle (`publicRetenu`). L'écran des
 formulaires n'envoyait que les classes : toutes tombaient. Il envoie
 désormais leurs élèves avec elles — vérifié : 0 classe retenue avant, 9
 sur 9 après.
+
+**Contradiction — un rechargement perdait le formulaire en cours** (Sadik).
+L'éditeur ne gardait rien avant *Enregistrer*. L'écran de gestion garde
+désormais son état (questions, réglages, public) sur l'appareil à chaque
+changement, le rétablit au retour, l'oublie une fois enregistré.
+
+**Chemin écarté — la grille à cocher.** Pour reproduire le formulaire Google
+de la restauration (jours en lignes, repas en colonnes), une grille
+(`matrixdropdown` à cases) a été écrite et éprouvée ; Sadik : « la mise en
+forme n'est pas stricte, choix multiple convient ». Retirée avant d'être
+commitée : un choix multiple par jour suffit.
+
+**Relevé — les deux formulaires de la restauration** (Sadik, 18 nov.), posés
+au nom de sisadmin@ et publiés : « Besoins de restauration du 19 au 21
+novembre » (fermeture le 19 à 8 h) et « … du 23 au 28 novembre » (le 22 à
+20 h) ; un choix multiple par jour (petit-déjeuner, déjeuner, dîner), non
+obligatoire ; la consigne du formulaire Google en description ; public : les
+élèves des neuf classes ; réponse nominative, modifiable jusqu'à la fermeture.
+Nom, prénom et classe ne se demandent plus : la plateforme sait qui répond.
