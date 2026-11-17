@@ -7,7 +7,7 @@
  * notre police ; les énoncés par notre markdown et KaTeX.
  */
 import { useEffect, useMemo } from "react";
-import { Model } from "survey-core";
+import { ItemValue, Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 import "survey-core/survey-core.fontless.min.css";
 import "survey-core/i18n/french";
@@ -15,7 +15,10 @@ import "survey-core/i18n/arabic";
 import PlainLight from "survey-core/themes/plain-light-panelless";
 import PlainDark from "survey-core/themes/plain-dark-panelless";
 import { rendreLeTexte } from "@/lib/formulaires/rendu";
-import type { Definition } from "@/lib/formulaires/questions";
+import { SEPARATEUR_DE_SURVEYJS, type Definition } from "@/lib/formulaires/questions";
+
+// Un choix se garde entier, barres comprises (un module, une norme).
+ItemValue.Separator = SEPARATEUR_DE_SURVEYJS;
 
 export interface SurfaceProps {
   definition: Definition;

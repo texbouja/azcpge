@@ -6,13 +6,15 @@
  * Les formules et le texte riche passent par le rendu de la plateforme
  * (markdown-it + KaTeX) : SurveyJS le demande à `onTextMarkdown`.
  */
-import { Model, Serializer } from 'survey-core';
-import { REFUSEES, TYPES_ADMIS, questionsDe, type Definition } from '@/lib/formulaires/questions';
+import { ItemValue, Model, Serializer } from 'survey-core';
+import { REFUSEES, SEPARATEUR_DE_SURVEYJS, TYPES_ADMIS, questionsDe, type Definition } from '@/lib/formulaires/questions';
 
 export { TYPES_ADMIS, questionsDe, type Definition, type Question, type TypeDeQuestion } from '@/lib/formulaires/questions';
 
 // La tolérance d'une réponse numérique : |réponse − attendue| ≤ tolérance.
 if (!Serializer.findProperty('text', 'tolerance')) Serializer.addProperty('text', { name: 'tolerance:number', default: 0 });
+// Un choix se garde entier, barres comprises.
+ItemValue.Separator = SEPARATEUR_DE_SURVEYJS;
 
 export type Verdict = { ok: true } | { ok: false; erreur: 'type_refuse' | 'propriete_refusee' | 'nom_double' | 'vide'; detail: string };
 

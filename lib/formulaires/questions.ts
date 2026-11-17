@@ -38,3 +38,11 @@ export function questionsDe(d: Definition): Question[] {
   const plat = (l: Question[] = []): Question[] => l.flatMap((q) => (q.type === 'panel' ? plat(q.elements) : [q]));
   return [...plat(d.elements), ...(d.pages ?? []).flatMap((p) => plat(p.elements))];
 }
+
+/**
+ * **Le séparateur de SurveyJS, hors d'atteinte** : il lit `valeur|texte` dans
+ * un choix, et coupait donc un module ou une norme (`$|z|$`, `\|x\|`). Un
+ * caractère de contrôle, que personne n'écrit, le remplace — au serveur comme
+ * au navigateur (`ItemValue.Separator`).
+ */
+export const SEPARATEUR_DE_SURVEYJS = '\u001f';

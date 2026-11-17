@@ -56,4 +56,13 @@ describe('SurveyJS, avant les formulaires', () => {
     expect(titre).toContain('katex');
     expect(titre).not.toContain('$u_3$');
   });
+
+  it('garde entier un choix qui porte une barre (module, norme)', () => {
+    const module = '$z \\mapsto \\rho\\,|z|$';
+    const norme = '$\\max(0, \\|x - a\\| - r)$';
+    const d: Definition = { elements: [{ type: 'radiogroup', name: 'q', choices: [module, norme, 'rien'], correctAnswer: norme }] };
+    expect(corriger(d, { q: norme })).toMatchObject({ total: 1, bonnes: 1, note: 20 });
+    const vus = new Model(sansCorrection(d)).getQuestionByName('q') as unknown as { choices: Array<{ value: unknown; text: string }> };
+    expect(vus.choices.map((c) => [c.value, c.text])).toEqual([[module, module], [norme, norme], ['rien', 'rien']]);
+  });
 });
