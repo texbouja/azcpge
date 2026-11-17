@@ -12,6 +12,7 @@
 import { moyenneIndicative, moyennesDeLaGrille } from '@/lib/sis/moyennes';
 import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
 import type { GrilleRangee } from '@/lib/sis/releve-par-matiere';
+import type { TableauDeColles } from '@/lib/sis/tableau-de-colles';
 
 /** Une cellule de `write-excel-file` : ce que nous en employons. */
 export interface Cellule {
@@ -149,4 +150,37 @@ export function feuillesParEleve(classes: ClasseParEleve[]): Feuille[] {
       stickyColumnsCount: 1
     };
   });
+}
+
+/**
+ * *Relevés de colles* : une feuille par (classe, matière) — une colonne par
+ * semaine de colle (son numéro, son lundi), la moyenne de la période.
+ */
+export function feuillesDeColles(tableaux: Array<{ classe: string; matiere: string; tableau: TableauDeColles }>): Feuille[] {
+  const pris = new Set<string>();
+  return tableaux
+    .filter((x) => x.tableau.semaines.length > 0)
+    .map(({ classe, matiere, tableau }) => {
+      const entete1: Array<Cellule | null> = [gras('Élève', { rowSpan: 2 }), ...tableau.semaines.map((s) => gras(s.rang ? `S${s.rang}` : '·', { align: 'center' })), gras('Moyenne', { rowSpan: 2, align: 'center' })];
+      const entete2: Array<Cellule | null> = [null, ...tableau.semaines.map((s) => ({ value: jjmm(s.lundi), type: String, align: 'center' as const })), null];
+      const lignes = tableau.lignes.map((l) => [
+        { value: l.eleve, type: String },
+        ...tableau.semaines.map((s): Cellule | null => {
+          const colles = l.parSemaine.get(s.lundi) ?? [];
+          if (!colles.length) return null;
+          // Deux colles la même semaine (un rattrapage) : les deux, côte à côte.
+          if (colles.length > 1) return { value: colles.map((c) => (c.absent ? 'abs' : String(c.note ?? ''))).join(' / '), type: String, align: 'center' };
+          const c = colles[0];
+          return c.absent ? { value: 'abs', type: String, align: 'center' } : note(c.note);
+        }),
+        note(l.moyenne)
+      ]);
+      return {
+        sheet: nomDeFeuille(`${classe} ${matiere}`, pris),
+        data: [entete1, entete2, ...lignes],
+        columns: [{ width: 28 }, ...tableau.semaines.map(() => ({ width: 8 })), { width: 10 }],
+        stickyRowsCount: 2,
+        stickyColumnsCount: 1
+      };
+    });
 }

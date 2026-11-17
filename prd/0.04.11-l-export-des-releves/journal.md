@@ -64,3 +64,20 @@ d'enregistrement parcourt les dossiers de son propre espace. Un nom déjà pris
 reçoit un numéro (`getUniqueName`, rendu public dans `file-store.ts` plutôt
 que recopié une troisième fois). L'enregistrement se fait du navigateur, au
 nom de qui exporte — le socle n'écrit pas dans ses fichiers.
+
+**Question → réponse (Sadik, 17 nov.) — aligner avant d'exporter.**
+« *Relevés de colles* doit aussi permettre d'exporter. Mais avant il doit
+s'aligner avec la présentation de *Relevés de l'écrit / Par matière*. Les
+deux doivent présenter les classes comme *Par élève* (boutons cliquables
+pour ajouter à la sélection) ; les matières peuvent rester dans une liste
+déroulante, avec des cases pour en cumuler plusieurs. » — `ChoixDesClasses`
+et `ChoixDesMatieres` (`choix-des-releves.tsx`), communs aux trois vues ;
+la sélection vit dans l'adresse (`classes`, `matieres`) et se partage d'un
+onglet à l'autre. Sans classe cochée, la première, comme *Par élève*.
+*Relevés de colles* montre un tableau par classe et matière retenues.
+
+**Relevé — les calculs sortis de leurs écrans.** *Relevés de colles* lit
+`relevesDeColles` (`releve-de-colles.ts`, sorti de sa route) et
+`tableauDeColles` (`tableau-de-colles.ts`, sorti de l'écran) ; l'export les
+lit aussi. Essai sur MP*, maths et physique, T1 :
+`colles_mpetoile_t1_2026.xlsx`, deux feuilles, 0,4 s, relu intact.

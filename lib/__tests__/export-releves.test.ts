@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import writeExcelFile from 'write-excel-file/node';
 import readExcelFile from 'read-excel-file/node';
-import { feuillesParEleve, feuillesParMatiere, nomDeFeuille } from '@/lib/sis/export-releves';
+import { feuillesDeColles, feuillesParEleve, feuillesParMatiere, nomDeFeuille } from '@/lib/sis/export-releves';
+import { tableauDeColles } from '@/lib/sis/tableau-de-colles';
 import type { GrilleRangee } from '@/lib/sis/releve-par-matiere';
 import { nomDuFichierExporte } from '@/lib/sis/nom-d-export';
 
@@ -89,5 +90,34 @@ describe('nomDuFichierExporte', () => {
     expect(nomDuFichierExporte({ type: 'ecrit', classes: ['MP1', 'MP2'], matieres: ['Physique'], trimestres: [], annee: '2026-2027' })).toBe('ecrit_physique_2026.xlsx');
     expect(nomDuFichierExporte({ type: 'colles', classes: ['MPSI3'], matieres: ['Culture arabe et traduction', 'Anglais'], trimestres: [2], annee: '2026-2027' })).toBe('colles_mpsi3_t2_2026.xlsx');
     expect(nomDuFichierExporte({ type: 'ecrit', classes: ['MPSI1', 'MPSI1'], matieres: ['Culture arabe et traduction'], trimestres: [1, 2], annee: '2026-2027' })).toBe('ecrit_mpsi1_culture-arabe-et-traduction_2026.xlsx');
+  });
+});
+
+describe('feuillesDeColles', () => {
+  it('une feuille par classe et matière : les semaines, les notes, abs, deux colles d’une semaine, la moyenne', async () => {
+    const colle = (id: string, jour: string, note: number | null, absent = false) => ({ id, jour, colleur: 'X', colleurNom: 'X', colleurId: null, seanceId: id, absent, note, bareme: 20, observations: null });
+    const tableau = tableauDeColles(
+      {
+        id: 'c',
+        nom: 'MP*',
+        matieres: [{ id: 'maths', nom: 'Mathématiques' }],
+        semaines: ['2026-09-07', '2026-09-14', '2026-09-21'],
+        eleves: [
+          { personneId: 'a', eleve: 'ADIB Sami', matieres: [{ matiereId: 'maths', matiere: 'Mathématiques', moyenne: null, colles: [colle('1', '2026-09-08', 14), colle('2', '2026-09-22', 12), colle('3', '2026-09-24', null, true)] }] }
+        ]
+      },
+      'maths',
+      null,
+      '2026-09-30'
+    );
+    const [f] = feuillesDeColles([{ classe: 'MP*', matiere: 'Mathématiques', tableau }]);
+    expect(f.sheet).toBe('MPETOILE Mathématiques');
+    const relu = (await readExcelFile(await writeExcelFile([f] as never).toBuffer()))[0].data;
+    expect(relu[0]).toEqual(['Élève', 'S1', 'S2', 'S3', 'Moyenne']);
+    expect(relu[1]).toEqual([null, '07/09', '14/09', '21/09', null]);
+    expect(relu[2][0]).toBe('ADIB Sami');
+    expect(relu[2][1]).toBe(14);
+    expect(relu[2][2]).toBeNull();
+    expect(relu[2][3]).toBe('12 / abs');
   });
 });
