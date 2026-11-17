@@ -44,6 +44,7 @@ import { sectionsTipe, type SectionTipe } from '@/lib/sis/tipe-suivi';
 import { baremes, baremesLignes } from '@/db/schema';
 import { filiereDuNiveau } from '@/lib/sis/conseil';
 import { lireLesRangs } from '@/lib/sis/rangs-en-base';
+import { dansLesReleves, porteeDesReleves } from '@/lib/sis/portee-des-releves';
 import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
 
 type Base = ReturnType<typeof baseSis>;
@@ -175,7 +176,12 @@ export async function chargerLesFichesDeClasse(
   // **Sauf ce qu'une cohorte ouvre** (0.14, lot 3) : un colleur voit les
   // élèves de ses groupes, et eux seuls.
   let parCohorte: Set<string> | null = null;
-  if (!dansLaPortee(portee, classeId)) {
+  // La portée des relevés (0.04.10) : une classe où l'on intervient — cours,
+  // colles, simulations — s'ouvre entière ; un colleur sans classe n'y lit que
+  // ses matières.
+  const releve = portee.toutes ? undefined : dansLesReleves(await porteeDesReleves(base, garde.adresse, false, annee), classeId);
+  const parReleve = !!releve && !dansLaPortee(portee, classeId);
+  if (!dansLaPortee(portee, classeId) && !releve) {
     const [tenues, tableauCohortes] = await Promise.all([
       cohortesDuCompte(base, garde.adresse, annee),
       lireLeTableauDesCohortes(base, 'classes')
@@ -227,7 +233,8 @@ export async function chargerLesFichesDeClasse(
   const suivis = await suiviDesEleves(base, {
     classeId,
     annee,
-    portee,
+    // Une classe ouverte par les colles se lit entière, comme une classe tenue.
+    portee: parReleve ? { ...portee, toutes: true } : portee,
     tableau,
     fuseau: configuration.fuseau,
     delaiHeures: configuration.delaiJustificationHeures,
@@ -313,10 +320,13 @@ export async function chargerLesFichesDeClasse(
             entreeLe: e.entreeLe ? e.entreeLe.toISOString().slice(0, 10) : null
           }
         : null,
-      matieres: suivi.matieres.map((m) => ({ ...m, rang: m.moyenne === null ? null : rangs.dansLaMatiere(classeId, m.matiereId, e.personneId) })),
+      matieres: suivi.matieres
+        .filter((m) => !releve?.matieres || releve.matieres.includes(m.matiereId))
+        .map((m) => ({ ...m, rang: m.moyenne === null ? null : rangs.dansLaMatiere(classeId, m.matiereId, e.personneId) })),
       absences: suivi.absences,
       tipe: tipes.get(e.personneId) ?? null,
-      rangs: rangs.globaux(e.personneId)
+      // Le rang global pèse toutes les matières : pas pour qui n'en lit que les siennes.
+      rangs: releve?.matieres ? {} : rangs.globaux(e.personneId)
     };
   });
 

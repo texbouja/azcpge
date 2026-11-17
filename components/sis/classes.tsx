@@ -159,7 +159,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
     let vivant = true;
     (async () => {
       try {
-        const r = await apiFetch("/api/sis/classes?enseignees=1", { headers: getActiveAccountSlotHeaders() });
+        const r = await apiFetch("/api/sis/releves/classes", { headers: getActiveAccountSlotHeaders() });
         if (!vivant) return;
         const liste = r.ok ? (((await r.json()) as { classes?: Array<{ id: string; nom: string; effectif: number }> }).classes ?? []) : [];
         setClasses(liste);
