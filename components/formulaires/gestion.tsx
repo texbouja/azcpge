@@ -212,7 +212,7 @@ interface LesResultats {
 }
 
 /** **Les résultats** : la participation, chaque question, les copies ; l'export. */
-function Resultats({ id }: { id: string }) {
+export function Resultats({ id }: { id: string }) {
   const t = useTranslations("formulaires");
   const [r, setR] = useState<LesResultats | null | "erreur">(null);
   const charger = useCallback(async () => {

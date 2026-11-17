@@ -69,6 +69,9 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
   const logout = useAuthStore((s) => s.logout);
   const removeAccount = useAuthStore((s) => s.removeAccount);
   const logoutAll = useAuthStore((s) => s.logoutAll);
+  // **Un compte de fonction** (0.15.8) : ni réglages, ni visite, ni assistance — son adresse et la sortie.
+  const fonction = useAuthStore((s) => s.compteDeFonction);
+  const adresseDeFonction = useAuthStore((s) => s.username);
 
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
@@ -248,7 +251,7 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
             "rounded-full bg-muted flex items-center justify-center text-muted-foreground",
             variant === "expanded" ? "w-9 h-9 text-sm" : "w-8 h-8 text-xs"
           )}>
-            ?
+            {fonction && adresseDeFonction ? adresseDeFonction[0].toUpperCase() : "?"}
           </div>
         )}
       </button>
@@ -263,6 +266,7 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
           aria-label={t("switch_account")}
           onKeyDown={handleMenuKeyDown}
         >
+          {fonction && adresseDeFonction && <p className="truncate px-3 py-2 text-sm text-muted-foreground">{adresseDeFonction}</p>}
           {/* Account List */}
           <div className="py-1 max-h-64 overflow-y-auto">
             {displayAccounts.map((account) => {
@@ -381,7 +385,7 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
               bureau — donc le réglage se trouve au même endroit des deux
               côtés. Un réglage qu'on cherche à deux places selon l'écran est
               un réglage qu'on ne trouve nulle part. */}
-          <div className="border-t border-border">
+          {!fonction && <div className="border-t border-border">
             <button
               onClick={() => {
                 setOpen(false);
@@ -406,10 +410,10 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
                 {t("visite")}
               </button>
             )}
-          </div>
+          </div>}
 
           {/* **L'accord d'assistance** (0.16) : la personne l'ouvre elle-même. */}
-          <MenuAssistance />
+          {!fonction && <MenuAssistance />}
 
           {/* Separator + Actions */}
           <div className="border-t border-border">

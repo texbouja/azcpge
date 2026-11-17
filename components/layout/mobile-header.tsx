@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { Cloche } from "@/components/layout/cloche";
+import { useAuthStore } from "@/stores/auth-store";
 
 interface MobileHeaderProps {
   title: string;
@@ -57,6 +58,8 @@ export function MobileHeader({
 }: MobileHeaderProps) {
   const t = useTranslations('sidebar');
   const { toggleSidebar, goBack, sidebarOpen } = useUIStore();
+  // Un compte de fonction (0.15.8) n'a pas de cloche.
+  const fonction = useAuthStore((s) => s.compteDeFonction);
   // Pane-aware: in Pro split mode the viewport is desktop-wide while the
   // pane is narrow. The Tailwind `lg:hidden` variant alone would never fire
   // there, so we additionally hide via JS when the surrounding pane is
@@ -172,15 +175,15 @@ export function MobileHeader({
             edge — opposite the menu button, and mirrored under RTL because
             the header is laid out with flex rather than fixed sides. */}
         {/* L'accueil (0.08) : le rail, qui porte le logo, n'est pas au téléphone. */}
-        <Link
+        {!fonction && <Link
           href="/accueil"
           title={t('accueil')}
           aria-label={t('accueil')}
           className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <Home className="h-5 w-5" />
-        </Link>
-        <Cloche variant="header" />
+        </Link>}
+        {!fonction && <Cloche variant="header" />}
         <AccountSwitcher variant="header" />
       </div>
     </header>

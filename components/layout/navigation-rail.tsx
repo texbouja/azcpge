@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { useEmailStore } from "@/stores/email-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import { categoriesLues } from "@/lib/formulaires/acces";
 import { usePolicyStore } from "@/stores/policy-store";
 import { useSisStore } from "@/stores/sis-store";
 import { useResolvedSidebarApps } from "@/hooks/use-resolved-sidebar-apps";
@@ -340,15 +341,17 @@ export function NavigationRail({
   // **Voir comme** (0.16) : le courrier, l'agenda, les contacts et les fichiers
   // de qui l'on regarde ne s'offrent pas — le relais les refuse de toute façon.
   const enVue = useEnVue();
+  // **Un compte de fonction** (0.15.8) : le Mur seul.
+  const fonction = useAuthStore((s) => s.compteDeFonction);
   const navItems: NavItem[] = [
     // **Le Mur d'abord** (0.60) : le mur du centre, à qui consulte le LMS ou y
     // annonce ; puis le LMS, à qui le consulte — le staff n'y avait que le mur.
-    { id: "mur", icon: Megaphone, labelKey: "mur", href: "/mur", hidden: !lmsEnabled || !(sisSession?.ecrans?.lms?.consulter || sisSession?.ecrans?.lms?.annoncer) || !!onNavigate },
+    { id: "mur", icon: Megaphone, labelKey: "mur", href: "/mur", hidden: !lmsEnabled || !(sisSession?.ecrans?.lms?.consulter || sisSession?.ecrans?.lms?.annoncer || categoriesLues(sisSession?.ecrans).length) || !!onNavigate },
     { id: "lms", icon: Library, labelKey: "lms", href: "/lms", hidden: !lmsEnabled || !sisSession?.ecrans?.lms?.consulter || !!onNavigate },
-    { id: "sis", icon: GraduationCap, labelKey: "sis", href: "/sis", hidden: !sisEnabled || !sisSession || sisSession.roles.length === 0 || !!onNavigate },
+    { id: "sis", icon: GraduationCap, labelKey: "sis", href: "/sis", hidden: !sisEnabled || !sisSession || sisSession.roles.length === 0 || fonction || !!onNavigate },
     { id: "files", icon: HardDrive, labelKey: "files", href: "/files", hidden: !supportsFiles || !filesEnabled || enVue },
-    { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread, hidden: enVue },
-    { id: "calendar", icon: Calendar, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled || enVue },
+    { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread, hidden: enVue || fonction },
+    { id: "calendar", icon: Calendar, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled || enVue || fonction },
     // Contacts quitte le rail (0.60) : sous-employé, et le téléphone est trop
     // étroit pour toutes les icônes. Son écran reste, à son adresse.
   ];
@@ -803,7 +806,7 @@ export function NavigationRail({
           </>
         )}
 
-        <Cloche variant="rail" />
+        {!fonction && <Cloche variant="rail" />}
 
         {onLogout && !showRailAccountList && (
           <AccountSwitcher variant="rail" />

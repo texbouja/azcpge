@@ -8,7 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 import { Remplir, dateCourte } from "@/components/formulaires/remplir";
-import { Gestion, type OuDuFormulaire } from "@/components/formulaires/gestion";
+import { Gestion, Resultats, type OuDuFormulaire } from "@/components/formulaires/gestion";
 import type { FormulaireListe } from "@/lib/formulaires/en-base";
 import { cn } from "@/lib/utils";
 
@@ -21,12 +21,12 @@ import { cn } from "@/lib/utils";
 export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire; nature: "sondage" | "quiz"; titre?: string }) {
   const t = useTranslations("formulaires");
   const [ouvert, ouvrir] = useEtatFacultatifDeLEcran("formulaire");
-  const [etat, setEtat] = useState<{ formulaires: FormulaireListe[]; ecrire: boolean } | "erreur" | null>(null);
+  const [etat, setEtat] = useState<{ formulaires: FormulaireListe[]; ecrire: boolean; lire?: boolean } | "erreur" | null>(null);
 
   const requete = ou.espace === "mur" ? `espace=mur&categorie=${ou.categorie}` : "cohorteId" in ou ? `espace=lms&cohorte=${ou.cohorteId}` : `espace=lms&classe=${ou.classeId}&matiere=${ou.matiereId}`;
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/formulaires?${requete}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
-    setEtat(r?.ok ? ((await r.json()) as { formulaires: FormulaireListe[]; ecrire: boolean }) : "erreur");
+    setEtat(r?.ok ? ((await r.json()) as { formulaires: FormulaireListe[]; ecrire: boolean; lire?: boolean }) : "erreur");
   }, [requete]);
   useEffect(() => {
     void charger();
@@ -42,15 +42,22 @@ export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire;
 
   if (ouvert) {
     const f = etat.formulaires.find((x) => x.id === ouvert);
-    // Qui gère le voit en gestion ; les autres y répondent.
-    const gerer = (etat.ecrire && ouvert === "nouveau") || f?.reponses !== undefined;
+    // Qui gère le voit en gestion ; qui lit sa catégorie sans l'écrire (une
+    // fonction, 0.15.8), ses résultats ; les autres y répondent.
+    const lecture = !!etat.lire && !etat.ecrire && !!f;
+    const gerer = !lecture && ((etat.ecrire && ouvert === "nouveau") || f?.reponses !== undefined);
     return (
       <div className="mx-auto max-w-3xl space-y-3 px-4 py-4">
         <button type="button" onClick={revenir} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />
           {titre ?? t(nature === "quiz" ? "les_quiz" : "les_formulaires")}
         </button>
-        {gerer ? (
+        {lecture && f ? (
+          <div className="space-y-3">
+            <TexteEnLigne texte={f.titre} className="block text-base font-semibold" />
+            <Resultats id={f.id} />
+          </div>
+        ) : gerer ? (
           <Gestion id={ouvert === "nouveau" ? null : ouvert} ou={ou} nature={nature} onFait={(id) => (id ? ouvrir(id) : revenir())} />
         ) : (
           <Remplir id={ouvert} onRepondu={() => void charger()} />

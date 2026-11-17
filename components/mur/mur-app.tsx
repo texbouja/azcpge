@@ -25,7 +25,7 @@ import { useSisStore } from "@/stores/sis-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { HREF_MUR, HREF_MUR_ANNONCES, HREF_MUR_ARTICLES, HREF_MUR_FORMULAIRES, HREF_MUR_PROGRAMMES, HREF_MUR_SUJETS, HREF_MUR_TEMOIGNAGES, HREF_MUR_TUTORIELS, categorieDesFormulaires, lireLeCheminDuMur, matiereDesSujets, matiereDesTemoignages } from "@/lib/mur/adresses";
-import { CATEGORIES_DU_MUR } from "@/lib/formulaires/acces";
+import { CATEGORIES_DU_MUR, categoriesLues } from "@/lib/formulaires/acces";
 import { EspaceDeFormulaires } from "@/components/formulaires/espace-de-formulaires";
 import { cn } from "@/lib/utils";
 
@@ -81,7 +81,11 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
     if (verifie && isAuthenticated && !session && !enCours) void charger();
   }, [verifie, isAuthenticated, session, enCours, charger]);
   const lms = session?.ecrans?.lms;
-  const entre = !!(lms?.consulter || lms?.annoncer);
+  /** Le Mur entier : qui consulte le LMS ou y annonce. */
+  const toutLeMur = !!(lms?.consulter || lms?.annoncer);
+  /** Les catégories de formulaires qu'une fonction lit (0.15.8) — et elles seules. */
+  const lues = useMemo(() => categoriesLues(session?.ecrans), [session?.ecrans]);
+  const entre = toutLeMur || lues.length > 0;
   const annoncer = !!lms?.annoncer;
 
   // **Les matières des témoignages** (0.39, 0.60 lot 3) : les entrées de leur
@@ -89,7 +93,7 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
   // sans quoi la section disparaît et revient à chaque écran.
   const [matieres, setMatieres] = useState<Matiere[]>(() => matieresLues ?? []);
   useEffect(() => {
-    if (!entre || matieresLues) return;
+    if (!toutLeMur || matieresLues) return;
     void apiFetch("/api/lms/temoignages", { headers: getActiveAccountSlotHeaders() })
       .then(async (r) => {
         if (!r.ok) return;
@@ -97,11 +101,11 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
         setMatieres(matieresLues);
       })
       .catch(() => undefined);
-  }, [entre]);
+  }, [toutLeMur]);
 
   const [matieresDesSujets, setMatieresDesSujets] = useState<Matiere[]>(() => matieresDesSujetsLues ?? []);
   useEffect(() => {
-    if (!entre || matieresDesSujetsLues) return;
+    if (!toutLeMur || matieresDesSujetsLues) return;
     void apiFetch("/api/lms/sujets", { headers: getActiveAccountSlotHeaders() })
       .then(async (r) => {
         if (!r.ok) return;
@@ -109,10 +113,12 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
         setMatieresDesSujets(matieresDesSujetsLues);
       })
       .catch(() => undefined);
-  }, [entre]);
+  }, [toutLeMur]);
 
   const sections = useMemo(
-    () => [
+    () => !toutLeMur
+      ? [{ id: "formulaires", titre: t("section_formulaires"), entrees: lues.map((c) => ({ href: `${HREF_MUR_FORMULAIRES}/${c}`, libelle: t(`formulaires_${c}`) })) }]
+      : [
       {
         id: "infos",
         titre: t("section_infos"),
@@ -141,12 +147,15 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
         ? [{ id: "sujets", titre: tLms("section_sujets"), entrees: matieresDesSujets.map((m) => ({ href: `${HREF_MUR_SUJETS}/${m.id}`, libelle: m.nom })) }]
         : []),
     ],
-    [t, tLms, matieres, matieresDesSujets]
+    [t, tLms, matieres, matieresDesSujets, toutLeMur, lues]
   );
 
   const chemin = lireLeCheminDuMur(linkSegments);
   // `/mur` seul, ou un chemin inconnu : les annonces (Sadik, 17 oct.).
-  const base = chemin.base || HREF_MUR_ANNONCES;
+  // Une fonction n'a que ses catégories : toute autre adresse du Mur mène à la première.
+  const parDefaut = toutLeMur || !lues.length ? HREF_MUR_ANNONCES : `${HREF_MUR_FORMULAIRES}/${lues[0]}`;
+  const demande = chemin.base || HREF_MUR_ANNONCES;
+  const base = toutLeMur || (lues as string[]).includes(categorieDesFormulaires(demande) ?? "") ? demande : parDefaut;
   const matiere = matiereDesTemoignages(base);
   const matiereSujets = matiereDesSujets(base);
   const categorie = categorieDesFormulaires(base);

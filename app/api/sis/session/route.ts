@@ -55,5 +55,6 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ roles: session.roles, ecrans });
+  // L'adresse : un compte de fonction (0.15.8) n'a pas de client JMAP pour la dire.
+  return NextResponse.json({ roles: session.roles, ecrans, adresse: creds.username });
 }

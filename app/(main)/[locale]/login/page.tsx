@@ -124,6 +124,8 @@ const MOBILE_REDIRECT_SCHEME = "bulwarkmobile://";
  * elle mènerait au courrier, et la porte est la fiche (lib/accueil.ts).
  */
 function oMenerApresConnexion(retenu: string | null): string {
+  // Un compte de fonction (0.15.8) n'a que le Mur.
+  if (useAuthStore.getState().compteDeFonction) return retenu && sansLaLangue(toRouterPath(retenu)).startsWith("/mur") ? sansLaLangue(toRouterPath(retenu)) : "/mur";
   // La page d'accueil choisie, ou la porte du socle (lib/accueil.ts).
   const accueil = accueilDe(useSettingsStore.getState().pageDAccueil);
   if (!retenu) return accueil;

@@ -22,6 +22,7 @@ import { emplacementsAvecSession } from '@/lib/auth/session-slots';
 import { diffuserSession } from '@/lib/auth/session-channel';
 import { clearAllPluginStorage, clearPluginStorageForAccount } from '@/lib/plugin-sandbox/storage-scope';
 import { broadcastSignOut, onSignedOutElsewhere, purgeSignedOutData } from '@/lib/sign-out-cleanup';
+import { estUnCompteDeFonction } from '@/lib/identite/fonctions';
 import { useSearchHistoryStore } from './search-history-store';
 import { useCalendarNotificationStore } from './calendar-notification-store';
 import { usePolicyStore } from './policy-store';
@@ -46,6 +47,11 @@ interface AuthState {
   connectionLost: boolean;
   activeAccountId: string | null;
   isDemoMode: boolean;
+  /**
+   * **Un compte de fonction** (0.15.8) : attesté par le socle, sans boîte —
+   * aucun client JMAP, le Mur seul.
+   */
+  compteDeFonction: boolean;
   /**
    * Bumped when background account restoration finishes connecting clients
    * after the UI already unblocked, so effects that bind per-client handlers
@@ -704,6 +710,7 @@ function performFullLogout(set: (state: Partial<AuthState>) => void): void {
     error: null,
     activeAccountId: null,
     isDemoMode: false,
+    compteDeFonction: false,
   });
 
   clearAllStores();
@@ -725,6 +732,39 @@ function performFullLogout(set: (state: Partial<AuthState>) => void): void {
   purgeSignedOutData();
   // Other tabs still hold the accounts' mail in memory.
   broadcastSignOut();
+}
+
+/**
+ * **Un compte de fonction ?** (0.15.8) — la session SIS le dit par ses rôles.
+ * Rend son adresse, ou rien : pas de session, ou un compte qui a une boîte.
+ */
+async function sonderLaFonction(): Promise<string | null> {
+  try {
+    const r = await apiFetch('/api/sis/session', { cache: 'no-store' });
+    if (!r.ok) return null;
+    const s = (await r.json()) as { roles?: string[]; adresse?: string };
+    return estUnCompteDeFonction(s.roles) && s.adresse ? s.adresse : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ouvre la session d'un compte de fonction : attesté, sans client. `oauth`,
+ * pour que la déconnexion ferme la session du socle (`DELETE /api/auth/token`).
+ */
+function ouvrirLaFonction(set: (partial: Partial<AuthState>) => void, adresse: string): void {
+  set({
+    isAuthenticated: true,
+    isLoading: false,
+    client: null,
+    serverUrl: null,
+    username: adresse,
+    authMode: 'oauth',
+    compteDeFonction: true,
+    error: null,
+    connectionLost: false,
+  });
 }
 
 /**
@@ -835,6 +875,7 @@ export const useAuthStore = create<AuthState>()(
       connectionLost: false,
       activeAccountId: null,
       isDemoMode: false,
+      compteDeFonction: false,
       connectedAccountsRevision: 0,
 
       login: async (serverUrl, username, password, totp, rememberMe) => {
@@ -1356,6 +1397,12 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null, isRateLimited: false, rateLimitUntil: null });
 
         try {
+          // Un compte de fonction n'a pas de boîte où ouvrir un client (0.15.8).
+          const fonction = await sonderLaFonction();
+          if (fonction) {
+            ouvrirLaFonction(set, fonction);
+            return true;
+          }
           const accountStore = useAccountStore.getState();
           const slot = accountStore.getNextCookieSlot();
           const [res, config] = await Promise.all([
@@ -1904,8 +1951,19 @@ export const useAuthStore = create<AuthState>()(
       },
 
       checkAuth: async () => {
+        if (get().compteDeFonction && get().isAuthenticated) return;
         const accountStore = useAccountStore.getState();
         let accounts = accountStore.accounts;
+
+        // **Un compte de fonction** (0.15.8) n'est jamais au registre des
+        // comptes : sans compte, on demande au socle avant toute adoption.
+        if (accounts.length === 0) {
+          const fonction = await sonderLaFonction();
+          if (fonction) {
+            ouvrirLaFonction(set, fonction);
+            return;
+          }
+        }
 
         // If the only account is the demo account, re-initialize demo mode
         // instead of trying to restore a server session (which doesn't exist).
