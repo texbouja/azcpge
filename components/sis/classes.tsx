@@ -134,10 +134,11 @@ function retenir(ids: string[]) {
  * portée — toutes pour la scolarité, les siennes pour un professeur —, et une
  * section par classe cochée porte ses cartes.
  */
-export function Classes({ classeId, integre = false }: { classeId: string | null; /** Dans *Relevés de l'écrit*, qui porte le titre (0.04.10). */ integre?: boolean }) {
+export function Classes({ classeId, integre = false, onCochees }: { classeId: string | null; /** Dans *Relevés de l'écrit*, qui porte le titre (0.04.10). */ integre?: boolean; /** Les classes cochées, pour l'export (0.04.11). */ onCochees?: (ids: string[]) => void }) {
   const t = useTranslations("sis");
   const [classes, setClasses] = useState<Array<{ id: string; nom: string; effectif: number }> | null>(null);
   const [cochees, setCochees] = useState<string[]>([]);
+  useEffect(() => onCochees?.(cochees), [cochees, onCochees]);
   const [etats, setEtats] = useState<Record<string, Etat | "erreur">>({});
   // Dans l'adresse : précédent et suivant rouvrent les mêmes classes, la même recherche (0.11.1).
   const [dansLAdresse, poserDansLAdresse] = useListeDeLEcran("classes");

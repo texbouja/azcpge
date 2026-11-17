@@ -33,3 +33,15 @@ valeurs et nombres intacts ; en-tête fusionné (`A1:A2`, `B1:C1`), volets figé
 `[]/\:*?` dans un nom de feuille, et la bibliothèque le refuse. L'export
 nommera la feuille de MP* autrement (le colloscope du centre écrivait
 « MPETOILE ») : à trancher au lot 2.
+
+**Question → réponse (Sadik, 17 nov.) — le nom de la feuille de MP*.**
+« MPETOILE. » `nomDeFeuille` l'écrit ainsi, ôte ce qu'Excel refuse, coupe à
+31 signes et numérote les doublons.
+
+**Relevé — le lot 2 éprouvé sur les notes du centre.** *Par matière*, MP :
+24 feuilles, 49 Ko, 0,2 s ; *Par élève*, 7 classes : 37 Ko, 1,5 s — relus,
+valeurs intactes. Essais déposés dans `~/releve/essais-export/` (hors dépôt).
+
+**Relevé — le calcul de *Par matière* sorti de sa route.** L'onglet et
+l'export lisent les grilles par `grillesDuReleve` (`releve-par-matiere.ts`) :
+un seul calcul, pas deux chiffres.
