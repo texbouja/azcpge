@@ -32,3 +32,11 @@ aucune erreur JS. Les sessions d'essai ont été effacées.
 
 **Contradiction** — les résultats à l'écran nomment les répondants sans
 leurs choix ; le détail par élève n'est que dans l'export.
+
+**Contradiction** — l'invitation (envoyée depuis `sisadmin@`, le 17 nov.,
+21 h 21) est refusée par Gmail : `550 5.1.1`, l'adresse
+`jouadmazouz9@gmail.com` n'existe pas. Le mot de passe provisoire est
+effacé par `lienDInvitation` ; le compte n'a plus de mot de passe, un lien
+vivant (7 jours) qu'il n'a pas reçu. **Question** posée à Sadik : la bonne
+adresse. La corriger, c'est changer l'adresse du compte du socle, puis
+réinviter.
