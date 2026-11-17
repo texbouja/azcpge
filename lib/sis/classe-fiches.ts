@@ -44,6 +44,7 @@ import { sectionsTipe, type SectionTipe } from '@/lib/sis/tipe-suivi';
 import { baremes, baremesLignes } from '@/db/schema';
 import { filiereDuNiveau } from '@/lib/sis/conseil';
 import { lireLesRangs } from '@/lib/sis/rangs-en-base';
+import { quizDesEleves, type QuizDeFiche } from '@/lib/formulaires/notes-des-quiz';
 import { dansLesReleves, porteeDesReleves } from '@/lib/sis/portee-des-releves';
 import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
 
@@ -120,6 +121,8 @@ export interface FicheEleve {
   tipe: SectionTipe | null;
   /** Les rangs de sa moyenne de toutes les matières, par grille de coefficients (`''` : sans). */
   rangs: Record<string, RangsDeLEleve>;
+  /** Ses quiz (0.68) : à part, ni moyenne ni bulletin. */
+  quiz: QuizDeFiche[];
 }
 
 /** Une grille de coefficients de la filière (*Paramètres › Coefficients*), qui peut pondérer la moyenne indicative des cartes (0.04.5). */
@@ -294,6 +297,8 @@ export async function chargerLesFichesDeClasse(
   // Les rangs (16 nov. 2026) : par matière, et de la moyenne de la carte sous chaque grille offerte.
   const rangs = await lireLesRangs(base, { annee, portee, tableau, ponderations: [{ id: '', coefficients: null }, ...grilles] });
 
+  const lesQuiz = await quizDesEleves(base, { annee, eleveIds: idsDesEleves, pourLEleve: false }, new Date());
+
   const tipes = await sectionsTipe(
     base,
     annee,
@@ -326,7 +331,9 @@ export async function chargerLesFichesDeClasse(
       absences: suivi.absences,
       tipe: tipes.get(e.personneId) ?? null,
       // Le rang global pèse toutes les matières : pas pour qui n'en lit que les siennes.
-      rangs: releve?.matieres ? {} : rangs.globaux(e.personneId)
+      rangs: releve?.matieres ? {} : rangs.globaux(e.personneId),
+      // Un colleur sans classe n'en lit que ses matières.
+      quiz: (lesQuiz.get(e.personneId) ?? []).filter((q) => !releve?.matieres || (q.matiereId !== null && releve.matieres.includes(q.matiereId)))
     };
   });
 

@@ -52,3 +52,20 @@ appel extérieur, l'habillage aux couleurs de la plateforme, le téléphone.
 4. Les sondages : *Mur › Formulaires › Restauration*.
 5. Les quiz : au LMS ; les notes recueillies au SIS, hors bulletins ;
    l'export des résultats (0.04.11), les rappels dans *Mes tâches*.
+
+## Livré (17 nov. 2026)
+
+1. L'épreuve de SurveyJS (`lib/__tests__/formulaires-definition.test.ts`).
+2. Le socle : migration 0186, `lib/formulaires/` (définition, questions,
+   en base, accès, routes, export, rendu), `/api/formulaires`.
+3. L'éditeur, le remplissage (SurveyJS chargé à la demande), la gestion
+   (édition, publication, retrait, résultats, export).
+4. *Mur › Formulaires › Restauration* — la direction écrit, son public répond.
+5. L'onglet *Quiz* de chaque cours et activité du LMS ; les notes sur la
+   fiche (*Ma fiche*, *Relevés de l'écrit › Par élève*), à part des
+   moyennes et des bulletins.
+
+Ce qui viendra si l'usage le demande : d'autres écrans de *Formulaires*
+(une catégorie de plus suffit : `CATEGORIES_DU_MUR`), les rappels dans
+*Mes tâches*, l'annonce d'un formulaire au Flux, des types de question de
+plus (images, matrices).

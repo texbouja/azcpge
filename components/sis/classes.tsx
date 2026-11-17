@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { blocTipe, Fiche, RangsAffiches } from "@/components/sis/fiche";
 import type { RangsDeLEleve } from "@/lib/sis/rangs-des-moyennes";
+import type { QuizDeFiche } from "@/lib/formulaires/notes-des-quiz";
 import type { SectionTipe } from "@/lib/sis/tipe-suivi";
 import { cn } from "@/lib/utils";
 import { ChoixDesClasses } from "@/components/sis/choix-des-releves";
@@ -78,6 +79,7 @@ export interface FicheEleve {
   tipe: SectionTipe | null;
   /** Les rangs de sa moyenne de toutes les matières, par grille de coefficients (`''` : sans). */
   rangs: Record<string, RangsDeLEleve>;
+  quiz?: QuizDeFiche[];
 }
 
 /** Une grille de coefficients de la filière (*Paramètres › Coefficients*), qui pondère la moyenne indicative (0.04.5). */
@@ -401,7 +403,7 @@ export function CarteEleve({ fiche, grille, niveau, ouverteParDefaut = false }: 
             ]}
             usage="joindre"
             statut={fiche.detail?.statut ?? null}
-            suivi={{ matieres: fiche.matieres, absences: fiche.absences, niveau }}
+            suivi={{ matieres: fiche.matieres, absences: fiche.absences, niveau, quiz: fiche.quiz }}
           />
         </div>
       )}

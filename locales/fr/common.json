@@ -4714,6 +4714,7 @@
     "colles_absent_court": "abs.",
     "colles_case_titre": "{jour} — {colleur}",
     "fiche_section_colles": "Colles",
+    "fiche_section_quiz": "Quiz",
     "fiche_colle_absent": "Absent",
     "fiche_colle_abs": "abs.",
     "fiche_moyenne_colles_aide": "Moyenne des colles, sur 20",

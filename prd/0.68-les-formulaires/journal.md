@@ -92,3 +92,7 @@ direction) ; le professeur y écrit, l'élève y répond.
 **Arbitrage — la suppression dans l'éditeur.** Retirer une question, ou un
 choix déjà rempli, se confirme (règle de la maison) ; un choix vide part
 sans question.
+
+**Relevé — les notes de quiz sur la fiche**, éprouvées dans une transaction
+annulée : un quiz corrigé « à la fermeture » se lit aussitôt par la classe,
+par l'élève seulement après la fermeture.

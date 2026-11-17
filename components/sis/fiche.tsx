@@ -8,6 +8,7 @@ import { Check, Copy, Mail, Phone } from "lucide-react";
 import { toast } from "@/stores/toast-store";
 import { cn } from "@/lib/utils";
 import type { RangsDeLEleve } from "@/lib/sis/rangs-des-moyennes";
+import type { QuizDeFiche } from "@/lib/formulaires/notes-des-quiz";
 
 /**
  * **La fiche d'une personne — ce que le centre sait d'elle** (chantier 0.12).
@@ -85,6 +86,8 @@ export interface SuiviDeFiche {
   /** La moyenne de toutes les matières et son rang — *Ma fiche* ; la carte de *Mes classes* la porte en tête. */
   generale?: { moyenne: number; rang: RangsDeLEleve | null } | null;
   colles?: CollesDeFiche[];
+  /** Les notes des quiz (0.68) : à part, ni moyenne ni bulletin. */
+  quiz?: QuizDeFiche[];
   absences: { justifiees: number; nonJustifiees: number };
 }
 
@@ -361,6 +364,21 @@ export function Fiche({
                         {m.moyenne}
                       </span>
                     )}
+                  </div>
+                ))}
+              </div>
+            </Bloc>
+          )}
+
+          {/* **Les quiz** (0.68) : leurs notes, à part — ni moyenne ni bulletin. */}
+          {!!suivi.quiz?.length && (
+            <Bloc titre={t("fiche_section_quiz")}>
+              <div className="space-y-1">
+                {suivi.quiz.map((q) => (
+                  <div key={q.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 odd:bg-muted/40">
+                    <span className="w-full sm:w-36 flex-none truncate text-sm font-medium">{q.matiere ?? "—"}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm" title={q.le}>{q.titre}</span>
+                    {q.note !== null && <span className="flex-none rounded border border-border bg-background px-2 py-0.5 text-xs tabular-nums">{q.note}</span>}
                   </div>
                 ))}
               </div>

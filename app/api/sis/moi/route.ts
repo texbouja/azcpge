@@ -18,6 +18,7 @@ import { grillesDuNiveau } from '@/lib/sis/classe-fiches';
 import { lireLesRangs } from '@/lib/sis/rangs-en-base';
 import { moyenneIndicative } from '@/lib/sis/moyennes';
 import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
+import { quizDesEleves, type QuizDeFiche } from '@/lib/formulaires/notes-des-quiz';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 
@@ -128,7 +129,7 @@ export async function GET(request: NextRequest) {
      * Rien pour qui n'en suit pas : un enseignant, l'administration. Rien non
      * plus sans classe — un candidat n'a pas encore de scolarité à suivre.
      */
-    let suivi: (Suivi & { niveau?: string; generale?: { moyenne: number; rang: RangsDeLEleve | null } | null }) | null = null;
+    let suivi: (Suivi & { niveau?: string; generale?: { moyenne: number; rang: RangsDeLEleve | null } | null; quiz?: QuizDeFiche[] }) | null = null;
     // Le TIPE de l'élève (0.90) : titre, matière, encadrant, prochaine échéance.
     let tipe: SectionTipe | null = null;
 
@@ -183,6 +184,8 @@ export async function GET(request: NextRequest) {
       // Les observations du colleur sont du rapport, qu'il publie : l'élève
       // les lit dans ses rapports, pas sur sa fiche (0.22.2, lot 4).
       if (suivi) suivi = { ...suivi, colles: suivi.colles.map((m) => ({ ...m, colles: m.colles.map((c) => ({ ...c, observations: null })) })) };
+      // Ses quiz (0.68) : ceux dont la correction lui est due.
+      if (suivi) suivi = { ...suivi, quiz: (await quizDesEleves(base, { annee, eleveIds: [personne.id], pourLEleve: true }, new Date())).get(personne.id) ?? [] };
     }
 
     return NextResponse.json({
