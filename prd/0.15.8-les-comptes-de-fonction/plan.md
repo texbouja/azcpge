@@ -52,3 +52,17 @@ membre de l'équipe pédagogique : la restauration, l'internat, l'accueil…
   pose par une migration (ses lignes de droits), un compte par un script.
   À reprendre si les fonctions se multiplient.
 - Pas de boîte Stalwart, pas de copie des rôles vers Stalwart.
+
+## Livré (17 nov. 2026)
+
+1. **Le rôle de fonction** : `fonction-…` reconnu par le socle, gardé tel
+   quel, jamais recopié dans Stalwart ; migration 0187 (écran
+   `mur_formulaires`, `fonction-restauration` lit `restauration`).
+2. **L'entrée réduite** : connexion sans courrier, arrivée au Mur, la seule
+   section *Formulaires › Restauration* ; un formulaire s'y ouvre sur ses
+   résultats et l'export (*Télécharger*). Rail : le Mur seul ; menu du
+   compte : son adresse et la déconnexion. Toute autre adresse ramène au
+   Mur. Vérifié au navigateur, bureau et téléphone.
+3. **Le contrôle** : Jouad Mazouz porte `fonction-restauration` et un mot de
+   passe provisoire, remis à Sadik. Reste : son accord, puis l'invitation
+   (qui efface ce mot de passe).

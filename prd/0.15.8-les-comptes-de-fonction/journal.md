@@ -22,3 +22,13 @@ sur la fiche SIS). Remplacé par un mot de passe provisoire, effacé par
 
 Compte posé dans `identite.user` sans rôle (champ `aucun`), sans `account`
 credential, aucune session.
+
+**Relevé** — vérifié après bascule, sous le compte : `/api/sis/session` rend
+`fonction-restauration` et le seul écran `mur_formulaires` ; liste des deux
+formulaires Restauration (`lire`, pas `ecrire`), export 200 ; `lms/mur`,
+`lms/temoignages`, `sis/classes`, lecture d'un formulaire et `PATCH` : 404.
+Navigateur (bureau, iPhone 13) : `/accueil`, `/sis`, `/` ramènent à `/mur`,
+aucune erreur JS. Les sessions d'essai ont été effacées.
+
+**Contradiction** — les résultats à l'écran nomment les répondants sans
+leurs choix ; le détail par élève n'est que dans l'export.
