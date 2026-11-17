@@ -24,7 +24,9 @@ import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/
 import { useSisStore } from "@/stores/sis-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_MUR, HREF_MUR_ANNONCES, HREF_MUR_ARTICLES, HREF_MUR_PROGRAMMES, HREF_MUR_SUJETS, HREF_MUR_TEMOIGNAGES, HREF_MUR_TUTORIELS, lireLeCheminDuMur, matiereDesSujets, matiereDesTemoignages } from "@/lib/mur/adresses";
+import { HREF_MUR, HREF_MUR_ANNONCES, HREF_MUR_ARTICLES, HREF_MUR_FORMULAIRES, HREF_MUR_PROGRAMMES, HREF_MUR_SUJETS, HREF_MUR_TEMOIGNAGES, HREF_MUR_TUTORIELS, categorieDesFormulaires, lireLeCheminDuMur, matiereDesSujets, matiereDesTemoignages } from "@/lib/mur/adresses";
+import { CATEGORIES_DU_MUR } from "@/lib/formulaires/acces";
+import { EspaceDeFormulaires } from "@/components/formulaires/espace-de-formulaires";
 import { cn } from "@/lib/utils";
 
 /**
@@ -127,6 +129,11 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
           { href: HREF_MUR_TUTORIELS, libelle: t("tutoriels") },
         ],
       },
+      {
+        id: "formulaires",
+        titre: t("section_formulaires"),
+        entrees: CATEGORIES_DU_MUR.map((c) => ({ href: `${HREF_MUR_FORMULAIRES}/${c}`, libelle: t(`formulaires_${c}`) })),
+      },
       ...(matieres.length
         ? [{ id: "temoignages", titre: tLms("section_temoignages"), entrees: matieres.map((m) => ({ href: `${HREF_MUR_TEMOIGNAGES}/${m.id}`, libelle: m.nom })) }]
         : []),
@@ -142,6 +149,8 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
   const base = chemin.base || HREF_MUR_ANNONCES;
   const matiere = matiereDesTemoignages(base);
   const matiereSujets = matiereDesSujets(base);
+  const categorie = categorieDesFormulaires(base);
+  const categorieConnue = categorie && (CATEGORIES_DU_MUR as readonly string[]).includes(categorie) ? categorie : null;
   const titre =
     base === HREF_MUR_ANNONCES ? tLms("annonces")
       : base === HREF_MUR_PROGRAMMES ? tLms("programmes_officiels")
@@ -149,6 +158,7 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
           : base === HREF_MUR_TUTORIELS ? t("tutoriels")
           : matiere ? (matieres.find((m) => m.id === matiere)?.nom ?? tLms("section_temoignages"))
             : matiereSujets ? (matieresDesSujets.find((m) => m.id === matiereSujets)?.nom ?? tLms("section_sujets"))
+            : categorieConnue ? t(`formulaires_${categorieConnue}`)
             : t("title");
 
   const rail = (
@@ -216,6 +226,8 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
               <LmsBlog key="article" rubrique="article" titre={titre} articleId={chemin.id} />
             ) : base === HREF_MUR_TUTORIELS ? (
               <LmsBlog key="tutoriel" rubrique="tutoriel" titre={titre} articleId={chemin.id} />
+            ) : categorieConnue ? (
+              <EspaceDeFormulaires key={categorieConnue} ou={{ espace: "mur", categorie: categorieConnue }} nature="sondage" titre={titre} />
             ) : matiereSujets ? (
               <LmsSujets matiere={matiereSujets} accueil={base} sujetId={chemin.id} />
             ) : matiere ? (

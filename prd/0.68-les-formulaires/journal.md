@@ -66,3 +66,29 @@ seconde réponse refusée. Rien ne reste en base.
 **Contradiction — la réussite d'une question ajoutée.** Elle comptait 0 %
 sur les copies de la version d'avant, qui ne l'avaient pas reçue ; seules
 les copies qui ont reçu la question comptent désormais.
+
+**Relevé — SurveyJS hors du chargement commun.** `definition.ts` importe
+`survey-core` : les types et lectures pures sont passés dans `questions.ts`,
+que l'éditeur et l'écran importent ; la bibliothèque ne vient que par
+`surface-surveyjs.tsx`, ouverte par `next/dynamic`.
+
+**Relevé — le markdown des énoncés.** `enLigneAvecFormules` ne rend que les
+formules ; les énoncés et les choix passent par `rendreMarkdown`
+(markdown-it, KaTeX, le nettoyage de la plateforme), sans le paragraphe
+englobant quand ils tiennent sur une ligne.
+
+**Contradiction — l'heure côté navigateur.** Le premier écran formatait les
+dates avec le fuseau du centre dans le navigateur ; la règle de la maison
+est que le serveur rend l'heure murale, que l'écran affiche telle quelle :
+les routes la posent désormais.
+
+**Arbitrage — qui écrit un quiz.** La direction lit les quiz de tous (leurs
+résultats) ; seuls leur auteur et l'administration les modifient.
+
+**Arbitrage — la place des quiz au LMS.** Un onglet *Quiz* dans chaque cours
+et chaque activité, à côté de *Publications* (et du *Cahier* pour la
+direction) ; le professeur y écrit, l'élève y répond.
+
+**Arbitrage — la suppression dans l'éditeur.** Retirer une question, ou un
+choix déjà rempli, se confirme (règle de la maison) ; un choix vide part
+sans question.

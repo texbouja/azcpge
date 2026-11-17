@@ -10,6 +10,8 @@ export const HREF_MUR_ARTICLES = '/mur/articles';
 export const HREF_MUR_TUTORIELS = '/mur/tutoriels';
 export const HREF_MUR_TEMOIGNAGES = '/mur/temoignages';
 export const HREF_MUR_SUJETS = '/mur/sujets';
+/** *Formulaires* (0.68) : un écran par catégorie, `/mur/formulaires/restauration`. */
+export const HREF_MUR_FORMULAIRES = '/mur/formulaires';
 
 const MATIERE = /^[a-z][a-z0-9_-]{0,40}$/;
 
@@ -22,6 +24,7 @@ export function lireLeCheminDuMur(segments: readonly string[]): { base: string; 
   if (ecran === 'articles') return { base: HREF_MUR_ARTICLES, id, entre: false };
   if (ecran === 'tutoriels') return { base: HREF_MUR_TUTORIELS, id, entre: false };
   if (ecran === 'sujets' && a && MATIERE.test(a)) return { base: `${HREF_MUR_SUJETS}/${a}`, id: b ? decodeURIComponent(b) : null, entre: false };
+  if (ecran === 'formulaires' && a && MATIERE.test(a)) return { base: `${HREF_MUR_FORMULAIRES}/${a}`, id: null, entre: false };
   if (ecran === 'temoignages' && a && MATIERE.test(a)) return { base: `${HREF_MUR_TEMOIGNAGES}/${a}`, id: null, entre: b === 'planches' };
   return { base: '', id: null, entre: false };
 }
@@ -29,6 +32,11 @@ export function lireLeCheminDuMur(segments: readonly string[]): { base: string; 
 /** La matière d'un écran des sujets de concours (0.64) ; nulle pour un autre écran. */
 export function matiereDesSujets(base: string): string | null {
   return base.startsWith(`${HREF_MUR_SUJETS}/`) ? base.slice(HREF_MUR_SUJETS.length + 1) : null;
+}
+
+/** La catégorie d'un écran de *Formulaires* (0.68) ; nulle pour un autre écran. */
+export function categorieDesFormulaires(base: string): string | null {
+  return base.startsWith(`${HREF_MUR_FORMULAIRES}/`) ? base.slice(HREF_MUR_FORMULAIRES.length + 1) : null;
 }
 
 /** La matière d'un écran des témoignages ; nulle pour un autre écran. */

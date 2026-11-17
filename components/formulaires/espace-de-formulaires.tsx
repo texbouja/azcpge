@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { ArrowLeft, Check, ClipboardList, Loader2, Plus } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -18,9 +18,8 @@ import { cn } from "@/lib/utils";
  * un formulaire s'ouvre pour y répondre, ou, pour qui le gère, pour l'écrire
  * et en lire les résultats. Le formulaire ouvert vit dans l'adresse.
  */
-export function EspaceDeFormulaires({ ou, nature, titre, fuseau }: { ou: OuDuFormulaire; nature: "sondage" | "quiz"; titre?: string; fuseau: string }) {
+export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire; nature: "sondage" | "quiz"; titre?: string }) {
   const t = useTranslations("formulaires");
-  const locale = useLocale();
   const [ouvert, ouvrir] = useEtatFacultatifDeLEcran("formulaire");
   const [etat, setEtat] = useState<{ formulaires: FormulaireListe[]; ecrire: boolean } | "erreur" | null>(null);
 
@@ -54,7 +53,7 @@ export function EspaceDeFormulaires({ ou, nature, titre, fuseau }: { ou: OuDuFor
         {gerer ? (
           <Gestion id={ouvert === "nouveau" ? null : ouvert} ou={ou} nature={nature} onFait={(id) => (id ? ouvrir(id) : revenir())} />
         ) : (
-          <Remplir id={ouvert} fuseau={fuseau} onRepondu={() => void charger()} />
+          <Remplir id={ouvert} onRepondu={() => void charger()} />
         )}
       </div>
     );
@@ -84,7 +83,7 @@ export function EspaceDeFormulaires({ ou, nature, titre, fuseau }: { ou: OuDuFor
                   <span className="block text-xs text-muted-foreground">
                     {[
                       t(`etat_${f.etat}`),
-                      f.etat === "a_venir" && f.ouvreLe ? dateCourte(f.ouvreLe, fuseau, locale) : f.fermeLe ? t("jusqua", { date: dateCourte(f.fermeLe, fuseau, locale) }) : null,
+                      f.etat === "a_venir" && f.ouvreLe ? dateCourte(f.ouvreLe) : f.fermeLe ? t("jusqua", { date: dateCourte(f.fermeLe) }) : null,
                       f.reponses !== undefined ? t("reponses_n", { n: f.reponses }) : null,
                     ]
                       .filter(Boolean)

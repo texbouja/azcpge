@@ -4097,6 +4097,8 @@
     "title": "Centre wall",
     "section_infos": "News",
     "section_blog": "Blog",
+    "section_formulaires": "Forms",
+    "formulaires_restauration": "Catering",
     "articles": "Articles",
     "tutoriels": "Tutorials"
   },
@@ -4145,6 +4147,7 @@
     "cahier_ajouter_piece": "Add",
     "cahier": "Logbook",
     "onglet_publications": "Publications",
+    "onglet_quiz": "Quizzes",
     "cahiers_de_texte": "Lesson logs",
     "cahier_seances": "{n, plural, one {# session held} other {# sessions held}}",
     "cahier_sans_entree": "{n} without entry",

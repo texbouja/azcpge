@@ -4097,6 +4097,8 @@
     "title": "Mur du centre",
     "section_infos": "Infos",
     "section_blog": "Blog",
+    "section_formulaires": "Formulaires",
+    "formulaires_restauration": "Restauration",
     "articles": "Articles",
     "tutoriels": "Tutoriels"
   },
@@ -4145,6 +4147,7 @@
     "cahier_ajouter_piece": "Ajouter",
     "cahier": "Cahier",
     "onglet_publications": "Publications",
+    "onglet_quiz": "Quiz",
     "cahiers_de_texte": "Cahiers de texte",
     "cahier_seances": "{n, plural, one {# séance faite} other {# séances faites}}",
     "cahier_sans_entree": "{n} sans entrée",

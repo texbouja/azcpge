@@ -16,6 +16,7 @@ import { entrer, lireLesReglages } from '@/lib/formulaires/route';
 import { CATEGORIES_DU_MUR, ecritAuMur, poseUnQuiz } from '@/lib/formulaires/acces';
 import { creerLeFormulaire, formulairesDeLEspace, type PublicDuFormulaire } from '@/lib/formulaires/en-base';
 import { tracer } from '@/lib/sis/trace';
+import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
       if (!(CATEGORIES_DU_MUR as readonly string[]).includes(categorie)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
       const gerer = ecritAuMur(e.garde);
       const liste = await formulairesDeLEspace(e.base, { espace: 'mur', annee: e.anneeCourante, categorie, personneId: e.personneId, gerer }, new Date());
-      return NextResponse.json({ formulaires: liste, ecrire: gerer });
+      return NextResponse.json({ formulaires: liste.map(muraliser(e.fuseau)), ecrire: gerer });
     }
     const acteur = await acteurDe(request, e.garde);
     if (!acteur) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
     const pose = poseUnQuiz(acteur, ou);
     const gerer = pose || acteur.tout;
     const liste = await formulairesDeLEspace(e.base, { espace: 'lms', annee: e.anneeCourante, ...(cohorteId ? { cohorteId } : { classeId, matiereId }), personneId: e.personneId, gerer }, new Date());
-    return NextResponse.json({ formulaires: liste, ecrire: pose });
+    return NextResponse.json({ formulaires: liste.map(muraliser(e.fuseau)), ecrire: pose });
   } catch (error) {
     logger.error('Formulaires : la liste ne s’est pas lue', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
@@ -86,4 +87,10 @@ export async function POST(request: NextRequest) {
     logger.error('Formulaires : l’écriture a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
   }
+}
+
+/** Les heures à l'heure murale du centre : l'écran les lit telles quelles. */
+function muraliser(fuseau: string) {
+  const m = (iso: string | null) => (iso ? heureMuraleDuCentre(new Date(iso), fuseau) : null);
+  return <T extends { ouvreLe: string | null; fermeLe: string | null }>(f: T): T => ({ ...f, ouvreLe: m(f.ouvreLe), fermeLe: m(f.fermeLe) });
 }

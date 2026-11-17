@@ -49,7 +49,10 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
     }
     if (!e.personneId) return INTROUVABLE();
     const vu = await formulaireDuRepondant(e.base, id, e.personneId, new Date());
-    return vu ? NextResponse.json({ gerer: false, formulaire: vu }) : INTROUVABLE();
+    if (!vu) return INTROUVABLE();
+    // Les heures à l'heure murale du centre : l'écran les lit telles quelles.
+    const m = (iso: string | null) => (iso ? heureMuraleDuCentre(new Date(iso), e.fuseau) : null);
+    return NextResponse.json({ gerer: false, formulaire: { ...vu, ouvreLe: m(vu.ouvreLe), fermeLe: m(vu.fermeLe) } });
   } catch (error) {
     logger.error('Formulaires : la lecture a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });

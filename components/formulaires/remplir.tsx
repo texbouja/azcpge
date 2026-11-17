@@ -18,15 +18,14 @@ const Surface = dynamic(() => import("@/components/formulaires/surface-surveyjs"
   loading: () => <Loader2 className="mx-auto my-8 h-5 w-5 animate-spin text-muted-foreground" />,
 });
 
-/** `AAAA-MM-JJ HH:MM`, à l'heure du centre que la route a déjà posée. */
-export const dateCourte = (iso: string | null, fuseau: string, locale: string) =>
-  iso ? new Intl.DateTimeFormat(locale, { timeZone: fuseau, dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : "";
+/** `18/11 12:00` — l'heure murale du centre, telle que la route l'a posée ; aucun fuseau ici. */
+export const dateCourte = (mural: string | null) => (mural ? `${mural.slice(8, 10)}/${mural.slice(5, 7)} ${mural.slice(11, 16)}` : "");
 
 /**
  * **Remplir un formulaire** (chantier 0.68) — ce qu'en voit qui répond : le
  * formulaire, sa réponse, et la correction d'un quiz quand elle lui est due.
  */
-export function Remplir({ id, fuseau, onRepondu }: { id: string; fuseau: string; onRepondu?: () => void }) {
+export function Remplir({ id, onRepondu }: { id: string; onRepondu?: () => void }) {
   const t = useTranslations("formulaires");
   const locale = useLocale();
   const macros = usePreambule();
@@ -73,7 +72,7 @@ export function Remplir({ id, fuseau, onRepondu }: { id: string; fuseau: string;
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <TexteEnLigne as="h2" texte={f.titre} className="text-lg font-semibold" />
         <span className="text-xs text-muted-foreground">
-          {f.etat === "a_venir" ? t("ouvre_le_date", { date: dateCourte(f.ouvreLe, fuseau, locale) }) : f.fermeLe ? t(f.etat === "ferme" ? "ferme_date" : "ferme_le_date", { date: dateCourte(f.fermeLe, fuseau, locale) }) : ""}
+          {f.etat === "a_venir" ? t("ouvre_le_date", { date: dateCourte(f.ouvreLe) }) : f.fermeLe ? t(f.etat === "ferme" ? "ferme_date" : "ferme_le_date", { date: dateCourte(f.fermeLe) }) : ""}
         </span>
         {f.anonyme && <span className="text-xs text-muted-foreground">{t("anonyme")}</span>}
         {f.aRepondu && <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400"><Check className="h-3.5 w-3.5" />{t("repondu")}</span>}
