@@ -27,9 +27,13 @@ export function poseUnQuiz(acteur: Acteur, ou: { classeId: string; matiereId: st
   return acteur.enseignes.some((c) => c.annee === acteur.anneeCourante && c.classeId === ou.classeId && c.matiereId === ou.matiereId);
 }
 
-/** Gère ce formulaire : son auteur ; au Mur, la direction ; et l'administration, partout. */
-export function gereLeFormulaire(garde: Garde, f: { auteur: string; espace: string }): boolean {
+/**
+ * Gère ce formulaire : son auteur ; au Mur, la direction ; et
+ * l'administration, partout. Un quiz se **lit** aussi par la direction (ses
+ * résultats), mais ne s'**écrit** que par son auteur.
+ */
+export function gereLeFormulaire(garde: Garde, f: { auteur: string; espace: string }, { ecrire = false }: { ecrire?: boolean } = {}): boolean {
   if (f.auteur.toLowerCase() === garde.adresse.toLowerCase() || estAdmin(garde)) return true;
   if (f.espace === 'mur') return garde.peut('lms', 'tenir_le_mur');
-  return !!garde.session.ecrans.lms?.consulter_tout;
+  return !ecrire && !!garde.session.ecrans.lms?.consulter_tout;
 }

@@ -7,44 +7,12 @@
  * (markdown-it + KaTeX) : SurveyJS le demande à `onTextMarkdown`.
  */
 import { Model, Serializer } from 'survey-core';
+import { REFUSEES, TYPES_ADMIS, questionsDe, type Definition } from '@/lib/formulaires/questions';
 
-/**
- * **Les types de question admis** : choix unique, choix multiple, vrai/faux,
- * réponse courte (texte ou nombre), réponse longue, échelle, classement.
- * Pas de `html` (du balisage brut), pas de fichier, pas de matrice pour
- * l'instant.
- */
-export const TYPES_ADMIS = ['radiogroup', 'checkbox', 'boolean', 'text', 'comment', 'rating', 'ranking'] as const;
-export type TypeDeQuestion = (typeof TYPES_ADMIS)[number];
-
-/** **Les propriétés refusées** : ce qui irait chercher ailleurs, ou exécuterait. */
-const REFUSEES = ['choicesByUrl', 'completedHtml', 'completedHtmlOnCondition', 'loadingHtml', 'navigateToUrl', 'navigateToUrlOnCondition', 'surveyId', 'surveyPostId', 'clientId'];
+export { TYPES_ADMIS, questionsDe, type Definition, type Question, type TypeDeQuestion } from '@/lib/formulaires/questions';
 
 // La tolérance d'une réponse numérique : |réponse − attendue| ≤ tolérance.
 if (!Serializer.findProperty('text', 'tolerance')) Serializer.addProperty('text', { name: 'tolerance:number', default: 0 });
-
-export interface Definition {
-  title?: string;
-  description?: string;
-  pages?: Array<{ name?: string; elements?: Question[] }>;
-  elements?: Question[];
-  [cle: string]: unknown;
-}
-export interface Question {
-  type: string;
-  name: string;
-  title?: string;
-  correctAnswer?: unknown;
-  tolerance?: number;
-  elements?: Question[];
-  [cle: string]: unknown;
-}
-
-/** Les questions, toutes pages et panneaux compris. */
-export function questionsDe(d: Definition): Question[] {
-  const plat = (l: Question[] = []): Question[] => l.flatMap((q) => (q.type === 'panel' ? plat(q.elements) : [q]));
-  return [...plat(d.elements), ...(d.pages ?? []).flatMap((p) => plat(p.elements))];
-}
 
 export type Verdict = { ok: true } | { ok: false; erreur: 'type_refuse' | 'propriete_refusee' | 'nom_double' | 'vide'; detail: string };
 

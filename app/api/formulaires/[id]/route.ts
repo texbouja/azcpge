@@ -63,7 +63,7 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
   const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   try {
     const [f] = await e.base.select().from(formulaires).where(eq(formulaires.id, id)).limit(1);
-    if (!f || !gereLeFormulaire(e.garde, f)) return INTROUVABLE();
+    if (!f || !gereLeFormulaire(e.garde, f, { ecrire: true })) return INTROUVABLE();
     const trace = (detail: string) => tracer({ sujet: e.garde.adresse, role: e.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'formulaire', objetId: id, detail });
     if (corps.action === 'publier' || corps.action === 'retirer') {
       await publierLeFormulaire(e.base, id, corps.action === 'publier');
