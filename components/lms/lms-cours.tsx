@@ -12,6 +12,7 @@ import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LmsAnnonce } from "@/components/lms/lms-annonce";
 import { LmsPublication } from "@/components/lms/lms-publication";
 import { LmsCahier } from "@/components/lms/lms-cahier";
+import { EspaceDeFormulaires } from "@/components/formulaires/espace-de-formulaires";
 import { useSearchParams } from "next/navigation";
 import { DisqueCategorie, MenuCategories } from "@/components/lms/lms-categorie";
 import type { DonneesCours, Portee, Resume } from "@/components/lms/types";
@@ -51,7 +52,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
   // `?vue=cahier` : la carte d'une classe ouvre la frise directement.
   const parametres = useSearchParams();
   const [vueLue, setVue] = useEtatDeLEcran("vue", "publications");
-  const vue = vueLue === "cahier" ? "cahier" : "publications";
+  const vue = vueLue === "cahier" ? "cahier" : vueLue === "quiz" ? "quiz" : "publications";
   const demandee = vue === "cahier";
 
   useEffect(() => {
@@ -145,17 +146,24 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
         )}
       </div>
 
-      {cahier && (
+      {/* Les quiz d'un cours ou d'une activité (0.68) ; le cahier, pour la direction. */}
+      {(portee.genre === "cours" || portee.genre === "cohorte") && (
         <div role="tablist" className="flex gap-4 border-b border-border text-sm">
-          {(["publications", "cahier"] as const).map((v) => (
+          {(["publications", "quiz", ...(cahier ? (["cahier"] as const) : [])] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={cn("-mb-px border-b-2 px-1 pb-2", vue === v ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
-              {t(v === "cahier" ? "cahier" : "onglet_publications")}
+              {t(v === "cahier" ? "cahier" : v === "quiz" ? "onglet_quiz" : "onglet_publications")}
             </button>
           ))}
         </div>
       )}
 
-      {vue === "cahier" && cahier && portee.genre === "cours" ? (
+      {vue === "quiz" && (portee.genre === "cours" || portee.genre === "cohorte") ? (
+        <EspaceDeFormulaires
+          key={portee.genre === "cours" ? `${portee.classeId}-${portee.matiereId}` : portee.id}
+          ou={portee.genre === "cours" ? { espace: "lms", classeId: portee.classeId, matiereId: portee.matiereId } : { espace: "lms", cohorteId: portee.id }}
+          nature="quiz"
+        />
+      ) : vue === "cahier" && cahier && portee.genre === "cours" ? (
         <LmsCahier classeId={portee.classeId} matiereId={portee.matiereId} />
       ) : (
         <>
