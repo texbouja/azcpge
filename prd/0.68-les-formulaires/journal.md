@@ -96,3 +96,12 @@ sans question.
 **Relevé — les notes de quiz sur la fiche**, éprouvées dans une transaction
 annulée : un quiz corrigé « à la fermeture » se lit aussitôt par la classe,
 par l'élève seulement après la fermeture.
+
+## 18 nov. 2026
+
+**Contradiction — « Public manquant », toutes les classes cochées** (Sadik).
+Le public du Mur se lit comme celui des annonces : une classe ne compte que
+si tous ses élèves sont cochés avec elle (`publicRetenu`). L'écran des
+formulaires n'envoyait que les classes : toutes tombaient. Il envoie
+désormais leurs élèves avec elles — vérifié : 0 classe retenue avant, 9
+sur 9 après.

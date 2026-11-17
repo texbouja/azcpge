@@ -74,7 +74,14 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
     fermeLe: reglages.fermeLe || null,
     nature,
     definition: { elements: questions },
-    ...(auMur ? { classeIds: classes, professeurs: professeurs ? (possible?.professeurs ?? []).map((p) => p.id) : [] } : {}),
+    // Le public des annonces : une classe compte quand tous ses élèves sont cochés avec elle.
+    ...(auMur
+      ? {
+          classeIds: classes,
+          eleves: (possible?.eleves ?? []).filter((e) => e.classeIds.some((c) => classes.includes(c))).map((e) => e.id),
+          professeurs: professeurs ? (possible?.professeurs ?? []).map((p) => p.id) : [],
+        }
+      : {}),
     ...ou,
   });
 
