@@ -5859,6 +5859,8 @@
     "repondant": "Répondant",
     "repondu": "Répondu",
     "reponses_n": "{n} réponse(s)",
+    "dupliquer": "Dupliquer",
+    "dupliquer_aide": "Copie en brouillon, ouverture et fermeture une semaine plus tard",
     "retirer": "Retirer",
     "retirer_message": "Le formulaire disparaît pour son public ; ses réponses restent.",
     "retirer_choix": "Retirer le choix",

@@ -5859,6 +5859,8 @@
     "repondant": "Respondent",
     "repondu": "Answered",
     "reponses_n": "{n} answer(s)",
+    "dupliquer": "Duplicate",
+    "dupliquer_aide": "Draft copy, opening and closing one week later",
     "retirer": "Withdraw",
     "retirer_message": "The form disappears for its audience; its answers remain.",
     "retirer_choix": "Remove the choice",

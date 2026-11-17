@@ -13,6 +13,7 @@ import { EditeurDeFormulaire, questionsEditables, type Reglages } from "@/compon
 import type { Question } from "@/lib/formulaires/questions";
 import type { PublicPossible } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
+import { plusUneSemaine } from "@/lib/formulaires/semaine";
 import { useAuthStore } from "@/stores/auth-store";
 import { garderBrouillon, lireBrouillon, oublierBrouillon } from "@/lib/lms/brouillons";
 
@@ -138,6 +139,30 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
     }
   };
 
+  /**
+   * **Dupliquer** (Sadik, 17 nov. 2026 : « un même formulaire doit être
+   * publié chaque semaine ») : la copie naît en brouillon, même public, mêmes
+   * questions, ouverture et fermeture une semaine plus tard ; elle s'ouvre
+   * pour qu'on y corrige les jours.
+   */
+  const dupliquer = async () => {
+    setEnCours(true);
+    setErreur(null);
+    try {
+      const c = corps();
+      const r = await apiFetch("/api/formulaires", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ ...c, ouvreLe: plusUneSemaine(c.ouvreLe), fermeLe: plusUneSemaine(c.fermeLe) }),
+      });
+      const x = (await r.json().catch(() => ({}))) as { id?: string; error?: string };
+      if (!r.ok || !x.id) return setErreur(x.error ?? "indisponible");
+      onFait(x.id);
+    } finally {
+      setEnCours(false);
+    }
+  };
+
   const geste = async (action: "publier" | "retirer") => {
     const ecrit = action === "publier" ? await enregistrer() : id;
     if (!ecrit) return;
@@ -184,6 +209,11 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
             {publie && (
               <button type="button" onClick={() => setARetirer(true)} className="rounded-md border border-destructive/40 px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10">
                 {t("retirer")}
+              </button>
+            )}
+            {id && (
+              <button type="button" disabled={enCours} onClick={() => void dupliquer()} title={t("dupliquer_aide")} className="me-auto rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50">
+                {t("dupliquer")}
               </button>
             )}
             <button type="button" disabled={enCours} onClick={() => void enregistrer().then((x) => x && onFait(x))} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50">

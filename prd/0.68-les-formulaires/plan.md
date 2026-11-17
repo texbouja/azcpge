@@ -69,3 +69,10 @@ Ce qui viendra si l'usage le demande : d'autres écrans de *Formulaires*
 (une catégorie de plus suffit : `CATEGORIES_DU_MUR`), les rappels dans
 *Mes tâches*, l'annonce d'un formulaire au Flux, des types de question de
 plus (images, matrices).
+
+## Ajouté le 17 nov. 2026
+
+- **Dupliquer** (gestion d'un formulaire enregistré) : la copie naît en
+  brouillon, même public et mêmes questions, ouverture et fermeture une
+  semaine plus tard ; elle s'ouvre pour qu'on corrige les jours. Réponse à
+  « un même formulaire doit être publié chaque semaine » (Restauration).
