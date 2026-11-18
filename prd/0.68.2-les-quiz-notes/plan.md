@@ -137,3 +137,8 @@ Intention : `draft.md` (Sadik, 18 nov. 2026).
   lecture (`fieldset` désactivé, ni gestes de structure ni ajout), la
   barre ne garde que les vues (*Édition*, *Essayer*, *Résultats*) et la
   mention *Lecture seule* ; ni raccourci, ni brouillon de l'appareil.
+- Recette au navigateur (direction, quiz jetable d'un autre auteur) : la
+  barre ne montre que *Édition | Essayer | Résultats* et *Lecture seule* ;
+  l'éditeur est figé, sans gestes de structure ; l'essai s'ouvre
+  (*Commencer*) ; les résultats se lisent (0/29) ; un `PATCH` de retrait
+  envoyé de la page est refusé (404) et le quiz reste en place.
