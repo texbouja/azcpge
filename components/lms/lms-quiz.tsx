@@ -55,12 +55,12 @@ export function LmsQuiz({ titre, donnees, cible }: { titre: string; donnees: Don
 
   // L'adresse d'abord, puis le dernier choisi, puis le premier.
   const choisie = cible ? fixee : cibles.find((c) => c.cle === pour);
-  // Une adresse à sélecteur d'avant, hors de la direction : l'écran du cours.
+  // Une adresse à sélecteur d'avant : l'écran du cours, pour tous (0.68.2).
   useEffect(() => {
-    if (cible || donnees.tout || !choisie) return;
+    if (cible || !choisie) return;
     const href = "cohorteId" in choisie ? hrefDesQuizDeLActivite(choisie.cohorteId) : hrefDesQuizDuCours(choisie);
     router.replace(`${href}${ouvert ? `?formulaire=${encodeURIComponent(ouvert)}` : ""}` as never);
-  }, [cible, donnees.tout, choisie, ouvert, router]);
+  }, [cible, choisie, ouvert, router]);
   useEffect(() => {
     if (cible || choisie || !cibles.length) return;
     let retenue: string | null = null;

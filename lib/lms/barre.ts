@@ -31,8 +31,6 @@ export interface Libelles {
   cahier?: string;
   /** La corbeille des publications du professeur (0.42, lot 8). */
   corbeille?: string;
-  /** Les quiz, un écran à eux (0.68.1) : sans libellé, pas d'entrée. */
-  quiz?: string;
   espaces: string;
   profs: string;
 }
@@ -56,8 +54,9 @@ export const HREF_CORBEILLE = '/lms/corbeille';
 /**
  * **Les quiz** (0.68.1). Leur section à eux, une entrée par cours ou
  * activité (Sadik, 18 nov. : « Quiz a besoin d'une section à part dans LMS,
- * les écrans deviennent ceux des matières »). La direction, qui voit tous
- * les cours, garde un écran où le cours se choisit en tête (`HREF_QUIZ`).
+ * les écrans deviennent ceux des matières »). Pour tous, direction comprise :
+ * les cours que leur professeur a ouverts (0.68.2). `HREF_QUIZ` seul, l'écran
+ * à sélecteur d'hier, ne sert plus qu'à mener une adresse d'avant à son cours.
  */
 export const HREF_QUIZ = '/lms/quiz';
 export const hrefDesQuizDuCours = (c: Pick<Cours, 'classeId' | 'matiereId'>) => `${HREF_QUIZ}/cours/${c.classeId}/${c.matiereId}`;
@@ -82,20 +81,21 @@ export interface ActiviteDesQuiz {
 }
 
 /**
- * **La section *Quiz*** : les cours de l'année (« MP2 · Maths » pour qui
- * publie, la matière seule pour l'élève, comme dans sa classe), puis les
- * activités vivantes. Rien pour la direction (son écran est dans *Cours*),
- * rien sans cours ni activité. Pur.
+ * **La section *Quiz*** : les cours de l'année ouverts aux quiz par leur
+ * professeur (« MP2 · Maths » pour qui publie et pour la direction, la
+ * matière seule pour l'élève, comme dans sa classe), puis les activités
+ * vivantes qui portent la case. Rien sans cours ni activité ouverts. Pur.
+ * La direction suit la même règle (Sadik, 18 nov. 2026 : « la rubrique du
+ * cours s'ajoute à Quiz si le prof l'active dans ses paramètres »).
  */
 export function sectionDesQuiz(donnees: DonneesLms & { cohortes?: ActiviteDesQuiz[]; aujourdhui?: string; quizCours?: string[] }, titre: string): Section | null {
-  if (donnees.tout) return null;
   const annee = donnees.anneeCourante;
   // Seuls les cours que leur professeur a ouverts, et les activités qui portent la case (0.68.2).
   const ouverts = new Set(donnees.quizCours ?? []);
   const cours = donnees.cours.filter((c) => c.annee === annee && ouverts.has(`${c.classeId}|${c.matiereId}`));
   const activites = (donnees.cohortes ?? []).filter((k) => k.quiz && k.annee === annee && k.finLe >= (donnees.aujourdhui ?? ''));
   const entrees = [
-    ...cours.map((c) => ({ href: hrefDesQuizDuCours(c), libelle: donnees.publier ? `${c.classe} · ${c.matiere}` : c.matiere })),
+    ...cours.map((c) => ({ href: hrefDesQuizDuCours(c), libelle: donnees.publier || donnees.tout ? `${c.classe} · ${c.matiere}` : c.matiere })),
     ...activites.map((k) => ({ href: hrefDesQuizDeLActivite(k.id), libelle: k.nom })),
   ];
   return entrees.length ? { id: 'quiz', titre, entrees } : null;
@@ -121,7 +121,6 @@ export function monterLaBarre(donnees: DonneesLms, anneeVue: string, libelles: L
         titre,
         entrees: [
           { href: HREF_PUBLICATIONS, libelle: libelles.publications ?? HREF_PUBLICATIONS },
-          ...(libelles.quiz ? [{ href: HREF_QUIZ, libelle: libelles.quiz }] : []),
           { href: HREF_CAHIERS, libelle: libelles.cahiers ?? HREF_CAHIERS }
         ]
       }

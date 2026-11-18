@@ -28,3 +28,8 @@ cours au professeur et à l'élève. La direction voit tous les cours du
 centre : une entrée par cours ferait plusieurs dizaines de lignes. Elle
 garde donc, en attendant, l'écran où le cours se choisit en tête, dans
 *Cours*. Faut-il lui donner la liste entière, ou une entrée par classe ?
+
+**Réponse** (Sadik, 18 nov.) à la question de la direction : « la question
+ouverte est résolue par la proposition Paramètres/LMS : la rubrique du
+cours s'ajoute à Quiz si le prof l'active dans ses paramètres ». La
+direction suit la règle commune (0.68.2).

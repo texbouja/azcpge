@@ -104,3 +104,15 @@ Intention : `draft.md` (Sadik, 18 nov. 2026).
   Ne se recettent pas avec le compte de recette, qui n'a ni fiche ni cours :
   *Paramètres › LMS › Quiz*, et la section *Quiz* du professeur et de
   l'élève à sa nouvelle place (tenues par les tests de la barre).
+
+### 18 nov. 2026 — amendement de Sadik : la direction suit la règle commune
+
+> « la question ouverte est résolue par la proposition Paramètres/LMS : la
+> rubrique du cours s'ajoute à Quiz si le prof l'active dans ses
+> paramètres »
+
+- La direction a la section *Quiz*, comme tous : une entrée par cours
+  ouvert par son professeur (« MP2 · Maths »), puis les activités qui
+  portent la case. L'entrée *Quiz* à sélecteur quitte la section *Cours*.
+- `/lms/quiz` et `?vue=quiz` (adresses d'avant) mènent, pour tous, à
+  l'écran du cours ou de l'activité.

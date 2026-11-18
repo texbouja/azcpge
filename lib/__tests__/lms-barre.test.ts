@@ -73,7 +73,6 @@ describe('les espaces communs d’un professeur', () => {
   });
 
   it('les quiz ont leur section (0.68.1) : une entrée par cours, puis par activité vivante', () => {
-    const avecQuiz = { ...libelles, quiz: 'Quiz' };
     const cours = [c('2026-2027', 'MP2', 'MP', 'Maths'), c('2026-2027', 'MP2', 'MP', 'Physique'), c('2025-2026', 'MPSI1', 'MPSI', 'Maths')];
     const cohortes = [
       { id: 'k1', nom: 'Renforcement', annee: '2026-2027', finLe: '2026-12-20', quiz: true },
@@ -94,11 +93,13 @@ describe('les espaces communs d’un professeur', () => {
     // Un cours fermé n'a pas de rubrique ; rien d'ouvert, pas de section.
     expect(sectionDesQuiz({ ...base, cours, cohortes: [], aujourdhui: '2026-11-18', quizCours: ['MP2-2026-2027|maths'] }, 'Quiz')?.entrees.map((e) => e.libelle)).toEqual(['Maths']);
     expect(sectionDesQuiz({ ...base, cours, cohortes: [cohortes[2]], aujourdhui: '2026-11-18', quizCours: [] }, 'Quiz')).toBeNull();
+    // La direction suit la règle commune (0.68.2) : les cours ouverts, nommés avec leur classe.
+    expect(sectionDesQuiz({ ...base, tout: true, cours, quizCours: ['MP2-2026-2027|maths'] }, 'Quiz')?.entrees.map((e) => e.libelle)).toEqual(['MP2 · Maths']);
     expect(sectionDesQuiz({ ...base, tout: true, cours }, 'Quiz')).toBeNull();
     expect(sectionDesQuiz({ ...base, cours: [] }, 'Quiz')).toBeNull();
-    // Mes cours et la classe n'ont plus d'entrée Quiz ; la direction garde la sienne, dans Cours.
-    expect(monterLaBarre({ ...base, publier: true, cours }, '2026-2027', avecQuiz)[0].entrees.map((e) => e.libelle)).not.toContain('Quiz');
-    expect(monterLaBarre({ ...base, tout: true, cours }, '2026-2027', avecQuiz)[0].entrees.map((e) => e.libelle)).toEqual(['Publications', 'Quiz', 'Cahiers de texte']);
+    // Ni Mes cours, ni la classe, ni Cours (la direction) n'ont plus d'entrée Quiz.
+    expect(monterLaBarre({ ...base, publier: true, cours }, '2026-2027', libelles)[0].entrees.map((e) => e.libelle)).not.toContain('Quiz');
+    expect(monterLaBarre({ ...base, tout: true, cours }, '2026-2027', libelles)[0].entrees.map((e) => e.libelle)).toEqual(['Publications', 'Cahiers de texte']);
   });
 
   it('l’adresse d’un écran de quiz dit son cours ou son activité', () => {

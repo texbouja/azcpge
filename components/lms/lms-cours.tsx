@@ -99,11 +99,10 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
     const q = new URLSearchParams();
     const ouvert = parametres?.get("formulaire");
     if (ouvert) q.set("formulaire", ouvert);
-    // La direction n'a qu'un écran, au cours choisi en tête ; les autres, celui du cours ou de l'activité.
-    if (donnees.tout) q.set("pour", portee.genre === "cours" ? `${portee.classeId}|${portee.matiereId}` : portee.genre === "cohorte" ? `activite:${portee.id}` : "");
-    const ou = donnees.tout ? HREF_QUIZ : portee.genre === "cours" ? hrefDesQuizDuCours(portee) : portee.genre === "cohorte" ? hrefDesQuizDeLActivite(portee.id) : HREF_QUIZ;
+    // L'écran des quiz du cours ou de l'activité, pour tous, direction comprise (0.68.2).
+    const ou = portee.genre === "cours" ? hrefDesQuizDuCours(portee) : portee.genre === "cohorte" ? hrefDesQuizDeLActivite(portee.id) : HREF_QUIZ;
     router.replace(`${ou}${q.size ? `?${q}` : ""}` as never);
-  }, [versLesQuiz, portee, parametres, router, donnees.tout]);
+  }, [versLesQuiz, portee, parametres, router]);
 
   // Une ancienne adresse `?vue=cahier` d'un professeur mène à son écran.
   const versLeCahier = demandee && portee.genre === "cours" && !donnees.tout;

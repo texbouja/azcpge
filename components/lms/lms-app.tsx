@@ -139,7 +139,6 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
       cahiers: t("cahiers_de_texte"),
       cahier: t("cahier_de_textes"),
       corbeille: t("corbeille"),
-      quiz: t("onglet_quiz"),
       espaces: t("section_espaces"),
       profs: t("espace_profs"),
     }).map((s) => ({
