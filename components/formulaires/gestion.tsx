@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Plus, Redo2, Save, Undo2 } from "lucide-react";
+import { Copy, Loader2, Plus, Redo2, Save, Undo2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -253,7 +253,7 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
 
   if (id && !lu && !erreur) return <Loader2 className="mx-auto my-8 h-5 w-5 animate-spin text-muted-foreground" />;
   const publie = lu && lu.etat !== "brouillon";
-  const bouton = "inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-50";
+  const bouton = "inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-sm hover:bg-muted disabled:opacity-50 sm:px-2.5";
   const icone = "rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent";
 
   return (
@@ -263,15 +263,17 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
           <div role="tablist" className="flex gap-0.5">
             {(["edition", "essai", ...(id ? (["resultats"] as const) : [])] as const).map((v) => (
-              <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={cn("rounded-md px-2.5 py-1 text-sm", vue === v ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+              <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={cn("rounded-md px-2 py-1 text-sm sm:px-2.5", vue === v ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
                 {t(`vue_${v}`)}
               </button>
             ))}
           </div>
           {vue !== "resultats" && (
             <div className="ms-auto flex flex-wrap items-center gap-x-1.5 gap-y-1">
-              <span className={cn("me-1 text-xs tabular-nums", modifie ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")} title={t("questions_n", { n: questions.length })}>
-                {t(modifie ? "non_enregistre" : "enregistre")}
+              {/* L'état : en toutes lettres au bureau, une pastille au téléphone. */}
+              <span role="status" className={cn("me-1 inline-flex items-center gap-1.5 text-xs", modifie ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")} title={`${t(modifie ? "non_enregistre" : "enregistre")} · ${t("questions_n", { n: questions.length })}`}>
+                <span aria-hidden className={cn("h-2 w-2 rounded-full sm:hidden", modifie ? "bg-amber-500" : "bg-emerald-500")} />
+                <span className="sr-only sm:not-sr-only">{t(modifie ? "non_enregistre" : "enregistre")}</span>
               </span>
               <button type="button" onClick={revenirEnArriere} disabled={!h.passe.length} title={t("annuler_raccourci")} aria-label={t("annuler")} className={icone}>
                 <Undo2 className="h-4 w-4" />
@@ -281,8 +283,9 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
               </button>
               {vue === "edition" && <MenuDesTypes icone={<Plus className="h-4 w-4" />} libelle={t("ajouter_question")} onChoisir={(ty) => { const q = questionNeuve(ty, questions); changer({ questions: [...questions, q] }); setFocaliser(q.name); }} />}
               {id && (
-                <button type="button" disabled={enCours} onClick={() => void dupliquer()} title={t("dupliquer_aide")} className={bouton}>
-                  {t("dupliquer")}
+                <button type="button" disabled={enCours} onClick={() => void dupliquer()} title={t("dupliquer_aide")} aria-label={t("dupliquer")} className={bouton}>
+                  <Copy className="h-3.5 w-3.5 sm:hidden" />
+                  <span className="hidden sm:inline">{t("dupliquer")}</span>
                 </button>
               )}
               {publie && (
@@ -290,9 +293,9 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
                   {t("retirer")}
                 </button>
               )}
-              <button type="button" disabled={enCours || (!modifie && !!id)} onClick={enregistrerPuisSuivre} title={t("enregistrer_raccourci")} className={bouton}>
+              <button type="button" disabled={enCours || (!modifie && !!id)} onClick={enregistrerPuisSuivre} title={t("enregistrer_raccourci")} aria-label={t("enregistrer")} className={bouton}>
                 {enCours ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                {t("enregistrer")}
+                <span className="hidden sm:inline">{t("enregistrer")}</span>
               </button>
               {!publie && (
                 <button type="button" disabled={enCours || !questions.length || !reglages.titre.trim()} onClick={() => void geste("publier")} className="rounded-md bg-primary px-2.5 py-1 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
