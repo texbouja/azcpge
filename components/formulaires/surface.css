@@ -51,3 +51,29 @@
 .az-surface .sd-navigation__complete-btn:hover {
   opacity: 0.9;
 }
+
+/* Le libellé est dans un span qui porte sa propre police : il suit le bouton. */
+.az-surface .sd-body__navigation .sd-action__title {
+  font: inherit !important;
+  padding: 0 !important;
+  color: inherit !important;
+}
+/* Précédent : un texte atténué ; Suivant : une bordure fine ; chacun son chevron. */
+.az-surface .sd-navigation__prev-btn {
+  border-color: transparent !important;
+  color: var(--color-muted-foreground) !important;
+  padding-inline-start: 0.5rem !important;
+}
+.az-surface .sd-navigation__prev-btn:hover {
+  color: var(--color-foreground) !important;
+}
+.az-surface .sd-navigation__prev-btn .sd-action__title::before {
+  content: "‹";
+  margin-inline-end: 0.375rem;
+}
+.az-surface .sd-navigation__next-btn .sd-action__title::after {
+  content: "›";
+  margin-inline-start: 0.375rem;
+}
+[dir="rtl"] .az-surface .sd-navigation__prev-btn .sd-action__title::before { content: "›"; }
+[dir="rtl"] .az-surface .sd-navigation__next-btn .sd-action__title::after { content: "‹"; }
