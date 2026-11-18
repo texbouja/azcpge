@@ -80,4 +80,13 @@ describe('L’éditeur de formulaire', () => {
     // Une réponse courte sans bonne réponse a son champ, mais ne compte pas au barème.
     expect(within(question(1)).getByPlaceholderText('1')).toBeInTheDocument();
   });
+
+  it('en lecture (0.68.2) : tout se lit, rien ne s’écrit', () => {
+    render(<EditeurDeFormulaire quiz questions={depart} reglages={reglages} reserve={{}} onChanger={() => { throw new Error('écrit'); }} focaliser={null} onFocaliser={() => {}} lecture />);
+    expect(screen.getByDisplayValue('Première')).toBeDisabled();
+    expect(screen.getByDisplayValue('EVN')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'inserer_apres' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'retirer_question' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'type_boolean' })).toBeNull();
+  });
 });

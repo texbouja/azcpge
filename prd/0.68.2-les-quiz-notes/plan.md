@@ -121,3 +121,19 @@ Intention : `draft.md` (Sadik, 18 nov. 2026).
   MP Groupe GA3 », ouverte aux quiz par la direction le 18 nov. à 12 h 42 ;
   `/lms/quiz`, `/lms/quiz?pour=…` et `?vue=quiz` mènent à
   `/lms/quiz/cours/c1/mathematiques`. Aucune erreur JS.
+
+### 18 nov. 2026 — amendement de Sadik : seul l'auteur écrit un quiz
+
+> « Seul le créateur d'un quiz dans LMS peut l'éditer ou le retirer. La
+> direction peut voir seulement, comme tout contenu du LMS. Elle peut
+> essayer et voir les résultats. »
+
+- `gereLeFormulaire` : un quiz du LMS ne s'écrit, ne se publie et ne se
+  retire que par son auteur ; l'administration n'y écrit plus. La
+  direction (`consulter_tout`) et l'administration le lisent : sa
+  définition, l'essai, les résultats et leur classeur. Le Mur ne change
+  pas (auteur, `tenir_le_mur`, administration). Testé.
+- La lecture d'un formulaire dit `ecrire`. Sans ce droit, l'éditeur est en
+  lecture (`fieldset` désactivé, ni gestes de structure ni ajout), la
+  barre ne garde que les vues (*Édition*, *Essayer*, *Résultats*) et la
+  mention *Lecture seule* ; ni raccourci, ni brouillon de l'appareil.

@@ -4,8 +4,9 @@
  * - Les formulaires du Mur : la direction (`tenir_le_mur`) et
  *   l'administration les écrivent et en lisent les résultats.
  * - Les quiz : le professeur, dans un cours qu'il enseigne ou une activité
- *   qu'il encadre (la règle des publications du LMS) ; il lit les résultats
- *   des siens, la direction ceux de tous.
+ *   qu'il encadre (la règle des publications du LMS) ; seul l'auteur d'un
+ *   quiz l'écrit ; la direction les lit tous, les essaie, en lit les
+ *   résultats (0.68.2).
  * - Répondre : qui est de son public, une fois publié.
  * - Lire une catégorie du Mur (0.15.8) : une fonction (`mur_formulaires` /
  *   la catégorie) voit ses formulaires publiés et leurs résultats, sans les
@@ -48,12 +49,17 @@ export function poseUnQuiz(acteur: Acteur, ou: { classeId: string; matiereId: st
 }
 
 /**
- * Gère ce formulaire : son auteur ; au Mur, la direction ; et
- * l'administration, partout. Un quiz se **lit** aussi par la direction (ses
- * résultats), mais ne s'**écrit** que par son auteur.
+ * **Gère ce formulaire.**
+ *
+ * - Au Mur : son auteur, la direction (`tenir_le_mur`), l'administration.
+ * - Au LMS (un quiz) : **seul son auteur l'écrit, le publie, le retire**
+ *   (Sadik, 18 nov. 2026, 0.68.2). La direction (`consulter_tout`) et
+ *   l'administration le **lisent**, comme tout contenu du LMS : sa
+ *   définition, l'essai, les résultats ; rien qui l'écrive.
  */
 export function gereLeFormulaire(garde: Garde, f: { auteur: string; espace: string }, { ecrire = false }: { ecrire?: boolean } = {}): boolean {
-  if (f.auteur.toLowerCase() === garde.adresse.toLowerCase() || estAdmin(garde)) return true;
-  if (f.espace === 'mur') return garde.peut('lms', 'tenir_le_mur');
-  return !ecrire && !!garde.session.ecrans.lms?.consulter_tout;
+  const auteur = f.auteur.toLowerCase() === garde.adresse.toLowerCase();
+  if (f.espace === 'mur') return auteur || estAdmin(garde) || garde.peut('lms', 'tenir_le_mur');
+  if (auteur) return true;
+  return !ecrire && (!!garde.session.ecrans.lms?.consulter_tout || estAdmin(garde));
 }

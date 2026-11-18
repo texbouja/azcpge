@@ -58,6 +58,7 @@ export function EditeurDeFormulaire({
   onChanger,
   focaliser,
   onFocaliser,
+  lecture = false,
 }: {
   quiz: boolean;
   questions: Question[];
@@ -68,6 +69,12 @@ export function EditeurDeFormulaire({
   /** La question à amener sous les yeux, son énoncé prêt à la frappe (une question insérée). */
   focaliser: string | null;
   onFocaliser: (nom: string | null) => void;
+  /**
+   * **En lecture** (0.68.2) : un quiz que l'on n'a pas écrit — la direction
+   * le lit, seul son auteur l'écrit. Les champs se figent (`fieldset`
+   * désactivé), les gestes de structure disparaissent.
+   */
+  lecture?: boolean;
 }) {
   const t = useTranslations("formulaires");
   const [aRetirer, setARetirer] = useState<number | null>(null);
@@ -101,7 +108,7 @@ export function EditeurDeFormulaire({
   }, [focaliser, onFocaliser]);
 
   return (
-    <div className="space-y-4">
+    <fieldset disabled={lecture} className="min-w-0 space-y-4">
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="space-y-0.5 sm:col-span-2">
           <span className="block text-xs text-muted-foreground">{t("titre")}</span>
@@ -175,7 +182,7 @@ export function EditeurDeFormulaire({
                   {t("points")}
                 </label>
               )}
-              <span className="ms-auto flex items-center gap-0.5">
+              {!lecture && <span className="ms-auto flex items-center gap-0.5">
                 <MenuDesTypes icone={<BetweenHorizontalStart className="h-3.5 w-3.5" />} libelle={t("inserer_avant")} onChoisir={(ty) => ajouter(i, ty)} />
                 <MenuDesTypes icone={<BetweenHorizontalEnd className="h-3.5 w-3.5" />} libelle={t("inserer_apres")} onChoisir={(ty) => ajouter(i + 1, ty)} />
                 <button type="button" onClick={() => dupliquer(i)} aria-label={t("dupliquer_question")} title={t("dupliquer_question")} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -190,7 +197,7 @@ export function EditeurDeFormulaire({
                 <button type="button" onClick={() => setARetirer(i)} aria-label={t("retirer_question")} title={t("retirer_question")} className="rounded p-1 text-destructive hover:bg-destructive/10">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
-              </span>
+              </span>}
             </div>
             <textarea dir="auto" value={q.title ?? ""} onChange={(e) => changer(i, { title: e.target.value }, "enonce")} rows={2} placeholder={t("enonce")} className={champ} />
             {(q.title ?? "").includes("$") && <TexteEnLigne texte={q.title ?? ""} as="p" className="max-w-[72ch] text-sm text-muted-foreground" />}
@@ -251,14 +258,14 @@ export function EditeurDeFormulaire({
         ))}
       </ol>
 
-      <div className="flex flex-wrap gap-1.5">
+      {!lecture && <div className="flex flex-wrap gap-1.5">
         {TYPES_ADMIS.map((ty) => (
           <button key={ty} type="button" onClick={() => ajouter(questions.length, ty)} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs hover:bg-muted">
             <Plus className="h-3 w-3" />
             {t(`type_${ty}`)}
           </button>
         ))}
-      </div>
+      </div>}
 
       <ConfirmDialog
         isOpen={aRetirer !== null}
@@ -272,7 +279,7 @@ export function EditeurDeFormulaire({
         confirmText={t("retirer_question")}
         variant="destructive"
       />
-    </div>
+    </fieldset>
   );
 }
 

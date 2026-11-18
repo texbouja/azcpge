@@ -40,6 +40,8 @@ interface Lu {
   fermeLe: string | null;
   etat: string;
   public: { classes: string[]; cohortes: string[]; personnes: string[] };
+  /** L'écrire (0.68.2) : l'auteur d'un quiz seul ; la direction le lit. */
+  ecrire?: boolean;
 }
 
 const VIDE: Reglages = { titre: "", description: "", prerequis: "", anonyme: false, modifiable: true, correction: "a_la_fermeture", ouvreLe: "", fermeLe: "" };
@@ -77,6 +79,8 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
   const [aRetirer, setARetirer] = useState(false);
   const auMur = ou.espace === "mur";
 
+  // Un quiz que l'on n'a pas écrit se lit (0.68.2) : ni geste, ni brouillon, ni raccourci.
+  const lectureSeule = !!id && lu?.ecrire === false;
   const [touche, setTouche] = useState(false);
   const changer = useCallback((partiel: Partial<Etat>, cle: string | null = null) => {
     setTouche(true);
@@ -98,7 +102,8 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
   const cleDuBrouillon = `formulaire:${id ?? `nouveau:${JSON.stringify(ou)}`}`;
   const [pret, setPret] = useState(!id);
   useEffect(() => {
-    if (!pret) return;
+    // Un quiz qu'on lit sans l'écrire se montre tel qu'il est enregistré.
+    if (!pret || lectureSeule) return;
     const lu = lireBrouillon(compte, cleDuBrouillon);
     if (!lu) return;
     try {
@@ -223,7 +228,7 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
   const raccourcis = useRef({ enregistrer: enregistrerPuisSuivre, annuler: revenirEnArriere, retablir: revenirEnAvant });
   raccourcis.current = { enregistrer: enregistrerPuisSuivre, annuler: revenirEnArriere, retablir: revenirEnAvant };
   useEffect(() => {
-    if (vue === "resultats") return;
+    if (vue === "resultats" || lectureSeule) return;
     const touche = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const k = e.key.toLowerCase();
@@ -238,7 +243,7 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
     };
     window.addEventListener("keydown", touche);
     return () => window.removeEventListener("keydown", touche);
-  }, [vue]);
+  }, [vue, lectureSeule]);
 
   // Quitter la page avec des modifications non enregistrées : le navigateur demande.
   useEffect(() => {
@@ -270,7 +275,9 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
               </button>
             ))}
           </div>
-          {vue !== "resultats" && (
+          {lectureSeule ? (
+            <span className="self-end pb-2 text-xs text-muted-foreground sm:ms-auto">{t("lecture_seule")}</span>
+          ) : vue !== "resultats" && (
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 self-end pb-1.5 sm:ms-auto">
               {/* L'état : en toutes lettres au bureau, une pastille au téléphone. */}
               <span role="status" className={cn("me-1 inline-flex items-center gap-1.5 text-xs", modifie ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")} title={`${t(modifie ? "non_enregistre" : "enregistre")} · ${t("questions_n", { n: questions.length })}`}>
@@ -325,7 +332,7 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
               </label>
             </section>
           )}
-          <EditeurDeFormulaire quiz={nature === "quiz"} questions={questions} reglages={reglages} reserve={reserve} onChanger={changer} focaliser={focaliser} onFocaliser={setFocaliser} />
+          <EditeurDeFormulaire quiz={nature === "quiz"} questions={questions} reglages={reglages} reserve={reserve} onChanger={changer} focaliser={focaliser} onFocaliser={setFocaliser} lecture={lectureSeule} />
         </>
       )}
       <ConfirmDialog isOpen={aRetirer} onClose={() => setARetirer(false)} onConfirm={() => { setARetirer(false); void geste("retirer"); }} title={t("retirer")} message={t("retirer_message")} confirmText={t("retirer")} variant="destructive" />

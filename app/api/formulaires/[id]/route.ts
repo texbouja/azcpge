@@ -45,7 +45,9 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
           ouvreLe: mural(f.ouvreLe),
           fermeLe: mural(f.fermeLe),
           etat: etatDOuverture(f, new Date()),
-          public: await publicDe(e.base, id)
+          public: await publicDe(e.base, id),
+          // L'écrire (0.68.2) : l'auteur d'un quiz seul ; la direction le lit.
+          ecrire: gereLeFormulaire(e.garde, f, { ecrire: true })
         }
       });
     }
