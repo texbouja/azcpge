@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Archive, BookOpenText, ScrollText, BookOpenCheck, ChevronDown, GraduationCap, Landmark, Megaphone, MessageSquareQuote, Mic, FileCode2, Library, PenLine, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { Archive, BookOpenText, ScrollText, BookOpenCheck, ChevronDown, GraduationCap, Landmark, Megaphone, MessageSquareQuote, Mic, FileCode2, Library, PenLine, ChevronRight, ClipboardCheck, ClipboardList, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { classeDEntreeRepliee, SANS_TEINTE, TEINTES, type Teinte } from "@/components/layout/barre-repliable";
@@ -68,6 +68,8 @@ const ICONES: Array<[RegExp, LucideIcon, Teinte]> = [
   [/^\/lms\/simulations/, Mic, "rose"],
   [/^\/lms\/publications/, Newspaper, "bleu"],
   [/^\/lms\/cahier/, NotebookPen, "violet"],
+  // Les quiz (0.68.1) : l'icône de leurs cartes.
+  [/^\/lms\/quiz/, ClipboardList, "orange"],
   [/^\/lms\/espace\//, FolderOpen, "cyan"],
   [/^\/lms\/activites/, Users, "emeraude"],
   [/^\/lms\/archives/, Archive, "ardoise"],
