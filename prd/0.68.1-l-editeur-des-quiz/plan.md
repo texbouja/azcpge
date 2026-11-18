@@ -288,6 +288,24 @@ Il remplace l'entrée unique de l'amendement précédent.
   coupe au bord (9 numéros visibles au bureau, 3 au téléphone, le reste
   par défilement) ; énoncés en gras de grande taille.
 
+### 18 nov. 2026 — couche 3 commencée : le pied du quiz
+
+Sadik, capture d'un téléphone en sombre : « Trop encombré. Des boutons plus
+discrets STP. » *Précédent* et *Suivant* prenaient chacun toute la largeur,
+l'un sous l'autre, plus hauts que la question.
+
+- Une feuille à nous, `components/formulaires/surface.css`, sous
+  `.az-surface`, par les classes stables de SurveyJS
+  (`.sd-body__navigation`, `.sd-navigation__prev-btn`, `__next-btn`,
+  `__complete-btn`, et le libellé `.sd-action__title`, qui gardait sa
+  propre police).
+- Le pied sur une ligne : *Précédent* en texte atténué avec son chevron, à
+  gauche ; *Suivant* petit, à bordure fine, avec son chevron, à droite ;
+  *Envoyer* seul plein, à la couleur primaire. Chevrons inversés en
+  écriture de droite à gauche.
+- Recette au navigateur : téléphone en sombre et bureau en clair, les deux
+  boutons sur une ligne, 34 px de haut (contre deux blocs pleine largeur).
+
 ### Reste à faire
 
 - Couche 3 : le rendu élève à la charte, pager compris.
