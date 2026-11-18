@@ -150,12 +150,6 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
         return { ...e, badge: donnees.nouveaux[`${classeId}|${matiereId}`] };
       }),
     }));
-    // **Quiz** (0.68.1) : leur section, après les cours de l'année, avant les années passées.
-    const quiz = sectionDesQuiz(donnees, t("onglet_quiz"));
-    if (quiz) {
-      const passee = montees.findIndex((s) => s.id.startsWith("annee-"));
-      montees.splice(passee < 0 ? montees.length : passee, 0, quiz as (typeof montees)[number]);
-    }
     // **Colles** (0.22, lot 6) : dès qu'on en a une, comme colleur ou élève —
     // même sans cours (un colleur extérieur).
     // Le programme de la semaine (0.28) : au professeur d'une matière qui a des colles.
@@ -186,6 +180,9 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     activites.push(...natures.map((c) => ({ href: hrefDeLaNature(c.nature as string), libelle: c.nom })));
     if (gere || passees.length) activites.push({ href: HREF_ARCHIVES, libelle: t("archives") });
     if (activites.length) montees.push({ id: "activites", titre: t("section_activites"), entrees: activites } as (typeof montees)[number]);
+    // **Quiz** (0.68.1) : leur section, juste au-dessus des éditeurs (Sadik, 18 nov. 2026, 0.68.2).
+    const quiz = sectionDesQuiz(donnees, t("onglet_quiz"));
+    if (quiz) montees.push(quiz as (typeof montees)[number]);
     // **Les éditeurs** (0.32, 0.32.9) : à qui crée du contenu — professeurs, direction, colleurs, élèves.
     if (donnees.editeurs ?? (donnees.publier || donnees.tout || donnees.colles?.colleur)) {
       montees.push({

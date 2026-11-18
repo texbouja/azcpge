@@ -70,3 +70,25 @@ Intention : `draft.md` (Sadik, 18 nov. 2026).
 - Pas de note dans les moyennes ni les bulletins (décision de 0.68).
 
 ## Amendements
+
+### 18 nov. 2026 — les quatre lots livrés
+
+- **Lot 1** : `pointsDe` (questions.ts) ; `corriger` rend `points`,
+  `bareme`, `pointsParQuestion` ; migration 0189 (`points`, `bareme`,
+  `detail` sur `formulaires_reponses`). La copie, la carte et la fiche
+  montrent la note dès la copie rendue (« 13,33/20 · 8 / 12 pts »). Le
+  détail par question suit toujours *Correction*. Les *Résultats* ont une
+  colonne *Points* ; le classeur a une feuille *Points* (une colonne par
+  question notée, son barème en titre, puis points, barème, note). Une
+  copie sans détail gardé est recorrigée à la lecture. Dans l'éditeur, le
+  champ *Points* de chaque question corrigeable accepte la virgule (un
+  champ numérique la refuse) ; vide, 1. Le barème se lit dans les
+  réglages.
+- **Lot 2** : `cohortes.quiz` (migration 0190), la case *Support des quiz*
+  à côté de *Séances en présentiel*.
+- **Lot 3** : `lms_quiz_cours` (migration 0190) ; `/api/lms/quiz-cours`
+  (GET, PUT, ses seuls cours de l'année) ; *Paramètres › LMS › Quiz*. La
+  barre (`quizCours`, `cohortes[].quiz`) et l'écran de la direction ne
+  montrent que ce qui est ouvert. Écrire un quiz ailleurs : refus 409
+  `quiz_fermes`. Les quiz d'un cours refermé restent en base.
+- **Lot 4** : la section *Quiz* juste au-dessus d'*Éditeurs*.
