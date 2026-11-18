@@ -124,7 +124,7 @@
   min-width: 2.25rem;
   height: 2.25rem;
   margin: 0 !important;
-  margin-inline-end: 0.65rem !important;
+  margin-inline-end: 0.5rem !important;
   padding: 0 0.6rem !important;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-primary) 14%, transparent);
@@ -135,7 +135,7 @@
   font-variant-numeric: tabular-nums;
   vertical-align: 0.1em;
 }
+/* L'espace insécable que SurveyJS pose après le numéro : la marge de la pastille suffit. */
 .az-quiz .sd-element__num + span {
-  float: none !important;
-  width: auto !important;
+  display: none !important;
 }

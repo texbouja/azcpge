@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, BetweenHorizontalEnd, BetweenHorizontalStart, CopyPlus, Plus, Trash2 } from "lucide-react";
@@ -329,7 +329,7 @@ function Choix({ q, quiz, mobile, onChange }: { q: Question; quiz: boolean; mobi
               };
               // Deux lignes au téléphone (Sadik, 18 nov. 2026) ; Entrée n'y ajoute pas de retour.
               return mobile ? (
-                <textarea {...props} rows={2} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} className={cn(props.className, "resize-none")} />
+                <ZoneQuiGrandit {...props} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} className={cn(props.className, "resize-none overflow-hidden")} />
               ) : (
                 <input {...props} />
               );
@@ -393,4 +393,20 @@ function ChampDePoints({ valeur, onChange }: { valeur: number | undefined; onCha
       className={cn("w-14 rounded-md border bg-background px-1.5 py-0.5 text-xs tabular-nums", valide ? "border-border" : "border-destructive")}
     />
   );
+}
+
+/**
+ * **Une zone qui grandit avec son texte** (0.68.1) — deux lignes au moins,
+ * autant qu'il en faut au-delà : un choix long ne se cache plus sous son
+ * propre champ, au téléphone.
+ */
+function ZoneQuiGrandit(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const zone = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = zone.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [props.value]);
+  return <textarea ref={zone} rows={2} {...props} />;
 }
