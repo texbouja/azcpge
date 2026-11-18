@@ -92,3 +92,15 @@ Intention : `draft.md` (Sadik, 18 nov. 2026).
   montrent que ce qui est ouvert. Écrire un quiz ailleurs : refus 409
   `quiz_fermes`. Les quiz d'un cours refermé restent en base.
 - **Lot 4** : la section *Quiz* juste au-dessus d'*Éditeurs*.
+- **Les nombres à la française** : la note, les points et le barème passent
+  par le format de la langue (`{n, number}`, `useFormatter`) — « 22,5 »,
+  « 7,11 », non « 22.5 ».
+- Recette au navigateur (chemin de la direction, bureau) : le sélecteur ne
+  garde que MP2 · Maths, le seul cours ouvert ; 4,5 points sur la
+  première question portent le barème de 19 à 22,5 ; un essai complet,
+  correction réglée *à la fermeture*, montre aussitôt « 7,11/20 · 8 /
+  22,5 pts » (8 points sur 22,5) ; la modale d'une nouvelle activité porte
+  *Séances en présentiel* et *Support des quiz*. Aucune erreur JS.
+  Ne se recettent pas avec le compte de recette, qui n'a ni fiche ni cours :
+  *Paramètres › LMS › Quiz*, et la section *Quiz* du professeur et de
+  l'élève à sa nouvelle place (tenues par les tests de la barre).
