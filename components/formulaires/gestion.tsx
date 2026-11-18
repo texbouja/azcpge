@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Copy, Loader2, Plus, Redo2, Save, Undo2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -345,6 +345,7 @@ interface LesResultats {
 /** **Les résultats** : la participation, chaque question, les copies ; l'export. */
 export function Resultats({ id }: { id: string }) {
   const t = useTranslations("formulaires");
+  const format = useFormatter();
   const [r, setR] = useState<LesResultats | null | "erreur">(null);
   const charger = useCallback(async () => {
     const x = await apiFetch(`/api/formulaires/${id}/resultats`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -409,8 +410,8 @@ export function Resultats({ id }: { id: string }) {
               {r.copies.map((c, i) => (
                 <tr key={c.personneId ?? i} className="border-b border-border last:border-0">
                   <td className="px-3 py-1.5">{c.nom}</td>
-                  {r.nature === "quiz" && <td className="px-3 py-1.5 text-end tabular-nums text-muted-foreground">{c.points !== null && c.points !== undefined && c.bareme ? `${c.points} / ${c.bareme}` : "—"}</td>}
-                  {r.nature === "quiz" && <td className="px-3 py-1.5 text-end font-semibold tabular-nums">{c.note ?? "—"}</td>}
+                  {r.nature === "quiz" && <td className="px-3 py-1.5 text-end tabular-nums text-muted-foreground">{c.points !== null && c.points !== undefined && c.bareme ? t("points_sur", { points: c.points, bareme: c.bareme }) : "—"}</td>}
+                  {r.nature === "quiz" && <td className="px-3 py-1.5 text-end font-semibold tabular-nums">{c.note === null ? "—" : format.number(c.note)}</td>}
                 </tr>
               ))}
             </tbody>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { ArrowLeft, Check, ClipboardList, Loader2, Plus } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
  */
 export function EspaceDeFormulaires({ ou, nature, titre, cadre = true }: { ou: OuDuFormulaire; nature: "sondage" | "quiz"; titre?: string; /** Sans cadre : l'écran qui l'accueille porte déjà sa largeur et ses marges (les quiz, 0.68.1). */ cadre?: boolean }) {
   const t = useTranslations("formulaires");
+  const format = useFormatter();
   const [ouvert, ouvrir] = useEtatFacultatifDeLEcran("formulaire");
   const [etat, setEtat] = useState<{ formulaires: FormulaireListe[]; ecrire: boolean; lire?: boolean } | "erreur" | null>(null);
 
@@ -105,7 +106,7 @@ export function EspaceDeFormulaires({ ou, nature, titre, cadre = true }: { ou: O
                       .join(" · ")}
                   </span>
                 </span>
-                {f.note !== null && <span className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary">{f.note}</span>}
+                {f.note !== null && <span className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary">{format.number(f.note)}</span>}
                 {f.aRepondu && f.note === null && <Check className="h-4 w-4 flex-none text-emerald-600" aria-label={t("repondu")} />}
               </button>
               {f.nature === "quiz" && (f.description || f.prerequis) && (

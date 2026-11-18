@@ -5857,7 +5857,7 @@
     "modifiable": "Answer can be changed",
     "nombre": "Number",
     "non_note": "Not graded",
-    "note": "{note}/20 · {bonnes}/{total}",
+    "note": "{note, number}/20 · {bonnes}/{total}",
     "note_sur_20": "Mark /20",
     "obligatoire": "Required",
     "participation": "{repondu}/{attendus} answers",
@@ -5921,9 +5921,10 @@
     "quitter_message": "Your changes stay in this device's draft.",
     "quitter": "Leave",
     "erreur_quiz_fermes": "Quizzes are closed for this course or activity.",
-    "note_points": "{note}/20 · {points} / {bareme} pts",
+    "note_points": "{note, number}/20 · {points, number} / {bareme, number} pts",
     "points": "Points",
+    "points_sur": "{points, number} / {bareme, number}",
     "points_aide": "Points for the question, earned only if the answer is entirely right",
-    "bareme_n": "Total: {n} pts"
+    "bareme_n": "Total: {n, number} pts"
   }
 }

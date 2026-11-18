@@ -5857,7 +5857,7 @@
     "modifiable": "Réponse modifiable",
     "nombre": "Nombre",
     "non_note": "Non notée",
-    "note": "{note}/20 · {bonnes}/{total}",
+    "note": "{note, number}/20 · {bonnes}/{total}",
     "note_sur_20": "Note /20",
     "obligatoire": "Obligatoire",
     "participation": "{repondu}/{attendus} réponses",
@@ -5921,9 +5921,10 @@
     "quitter_message": "Les modifications restent dans le brouillon de cet appareil.",
     "quitter": "Quitter",
     "erreur_quiz_fermes": "Quiz fermés pour ce cours ou cette activité.",
-    "note_points": "{note}/20 · {points} / {bareme} pts",
+    "note_points": "{note, number}/20 · {points, number} / {bareme, number} pts",
     "points": "Points",
+    "points_sur": "{points, number} / {bareme, number}",
     "points_aide": "Points de la question, gagnés si la réponse est entièrement juste",
-    "bareme_n": "Barème : {n} pts"
+    "bareme_n": "Barème : {n, number} pts"
   }
 }
