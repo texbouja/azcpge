@@ -183,3 +183,16 @@ de la couche 1.
 - Tests : 8 de plus sur les fonctions pures (insérer, nom neuf, dupliquer
   sans partager les choix, déplacer aux bords, retirer, historique pas à
   pas, regroupement de la frappe, profondeur), 4 sur l'éditeur monté.
+- **Au téléphone**, la barre prenait trois rangées (109 px sous l'en-tête) :
+  *Dupliquer* et *Enregistrer* y passent en icônes (libellé en `title`
+  et pour les lecteurs d'écran), l'état en pastille. Deux rangées, 73 px.
+- Recette au navigateur, bureau (1366 × 900) et téléphone (iPhone 13) :
+  la barre reste en haut après défilement ; une question insérée après la
+  13ᵉ arrive 14ᵉ, au type choisi, son énoncé reçoit la frappe ; l'état
+  passe à *Non enregistré* ; deux *Annuler* défont la frappe puis
+  l'insertion, et l'état revient à *Enregistré* ; *Rétablir* la remet ;
+  le retour à la liste demande confirmation ; aucune erreur JS.
+
+### Reste à faire
+
+- Couche 3 : le rendu élève à la charte.
