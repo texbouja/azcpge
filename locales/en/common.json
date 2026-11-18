@@ -5920,6 +5920,8 @@
     "quitter_titre": "Leave without saving?",
     "quitter_message": "Your changes stay in this device's draft.",
     "quitter": "Leave",
+    "plein_ecran": "Full screen",
+    "quitter_plein_ecran": "Exit full screen",
     "lecture_seule": "Read only",
     "erreur_quiz_fermes": "Quizzes are closed for this course or activity.",
     "note_points": "{note, number}/20 · {points, number} / {bareme, number} pts",

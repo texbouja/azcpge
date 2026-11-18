@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useIsMobile } from "@/hooks/use-media-query";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, BetweenHorizontalEnd, BetweenHorizontalStart, CopyPlus, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -77,6 +78,7 @@ export function EditeurDeFormulaire({
   lecture?: boolean;
 }) {
   const t = useTranslations("formulaires");
+  const mobile = useIsMobile();
   const [aRetirer, setARetirer] = useState<number | null>(null);
   const champ = "w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
@@ -199,11 +201,12 @@ export function EditeurDeFormulaire({
                 </button>
               </span>}
             </div>
-            <textarea dir="auto" value={q.title ?? ""} onChange={(e) => changer(i, { title: e.target.value }, "enonce")} rows={2} placeholder={t("enonce")} className={champ} />
-            {(q.title ?? "").includes("$") && <TexteEnLigne texte={q.title ?? ""} as="p" className="max-w-[72ch] text-sm text-muted-foreground" />}
+            {/* L'énoncé : deux lignes au bureau, quatre au téléphone (Sadik, 18 nov. 2026). */}
+            <textarea dir="auto" value={q.title ?? ""} onChange={(e) => changer(i, { title: e.target.value }, "enonce")} rows={mobile ? 4 : 2} placeholder={t("enonce")} className={champ} />
+            {BALISAGE.test(q.title ?? "") && <TexteEnLigne texte={q.title ?? ""} as="p" className="max-w-[72ch] text-sm text-muted-foreground" />}
 
             {AVEC_CHOIX.includes(q.type as TypeDeQuestion) && (
-              <Choix q={q} quiz={quiz} onChange={(x, cle) => changer(i, x, cle ?? null)} />
+              <Choix q={q} quiz={quiz} mobile={mobile} onChange={(x, cle) => changer(i, x, cle ?? null)} />
             )}
             {q.type === "boolean" && quiz && (
               <div className="flex gap-4 text-sm">
@@ -284,7 +287,7 @@ export function EditeurDeFormulaire({
 }
 
 /** Les choix d'une question, et — en mode quiz — la ou les bonnes. */
-function Choix({ q, quiz, onChange }: { q: Question; quiz: boolean; onChange: (q: Partial<Question>, cle?: string) => void }) {
+function Choix({ q, quiz, mobile, onChange }: { q: Question; quiz: boolean; mobile: boolean; onChange: (q: Partial<Question>, cle?: string) => void }) {
   const t = useTranslations("formulaires");
   const choix = (q.choices as string[] | undefined) ?? [];
   const multiple = q.type === "checkbox";
@@ -303,27 +306,40 @@ function Choix({ q, quiz, onChange }: { q: Question; quiz: boolean; onChange: (q
     <>
     <ul className="space-y-1.5">
       {choix.map((c, j) => (
-        <li key={j} className="flex items-center gap-2">
-          {quiz && q.type !== "ranking" && (
-            <input type={multiple ? "checkbox" : "radio"} checked={bonnes.has(c)} disabled={!c} onChange={() => marquer(c)} title={t("bonne_reponse")} aria-label={t("bonne_reponse")} />
-          )}
-          <input
-            dir="auto"
-            value={c}
-            onChange={(e) => {
-              const l = [...choix];
-              l[j] = e.target.value;
-              // Une bonne réponse suit son choix quand on le corrige.
-              const suit = bonnes.has(c) ? (multiple ? { correctAnswer: [...bonnes].map((x) => (x === c ? e.target.value : x)) } : { correctAnswer: e.target.value }) : {};
-              onChange({ choices: l, ...suit }, `choix:${j}`);
-            }}
-            placeholder={t("choix_n", { n: j + 1 })}
-            className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-sm"
-          />
-          {c.includes("$") && <TexteEnLigne texte={c} className="text-sm text-muted-foreground" />}
-          <button type="button" onClick={() => (c ? setARetirer(j) : retirer(j))} disabled={choix.length <= 2} aria-label={t("retirer_choix")} className="rounded p-1 hover:bg-muted disabled:opacity-30">
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+        <li key={j} className="space-y-1">
+          <div className="flex items-center gap-2">
+            {quiz && q.type !== "ranking" && (
+              <input type={multiple ? "checkbox" : "radio"} checked={bonnes.has(c)} disabled={!c} onChange={() => marquer(c)} title={t("bonne_reponse")} aria-label={t("bonne_reponse")} />
+            )}
+            {(() => {
+              const props = {
+                dir: "auto",
+                value: c,
+                onChange: (e: { target: { value: string } }) => {
+                  // Un choix tient sur une ligne : un retour saisi n'en est pas un.
+                  const v = e.target.value.replace(/\r?\n/g, " ");
+                  const l = [...choix];
+                  l[j] = v;
+                  // Une bonne réponse suit son choix quand on le corrige.
+                  const suit = bonnes.has(c) ? (multiple ? { correctAnswer: [...bonnes].map((x) => (x === c ? v : x)) } : { correctAnswer: v }) : {};
+                  onChange({ choices: l, ...suit }, `choix:${j}`);
+                },
+                placeholder: t("choix_n", { n: j + 1 }),
+                className: "min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-sm",
+              };
+              // Deux lignes au téléphone (Sadik, 18 nov. 2026) ; Entrée n'y ajoute pas de retour.
+              return mobile ? (
+                <textarea {...props} rows={2} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} className={cn(props.className, "resize-none")} />
+              ) : (
+                <input {...props} />
+              );
+            })()}
+            <button type="button" onClick={() => (c ? setARetirer(j) : retirer(j))} disabled={choix.length <= 2} aria-label={t("retirer_choix")} className="rounded p-1 hover:bg-muted disabled:opacity-30">
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {/* L'aperçu sur sa ligne propre, sous le champ, au téléphone comme au bureau. */}
+          {BALISAGE.test(c) && <TexteEnLigne texte={c} as="p" className={cn("max-w-[72ch] text-sm text-muted-foreground", quiz && q.type !== "ranking" ? "ps-6" : "ps-1")} />}
         </li>
       ))}
       <li>

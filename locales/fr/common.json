@@ -5920,6 +5920,8 @@
     "quitter_titre": "Quitter sans enregistrer ?",
     "quitter_message": "Les modifications restent dans le brouillon de cet appareil.",
     "quitter": "Quitter",
+    "plein_ecran": "Plein écran",
+    "quitter_plein_ecran": "Quitter le plein écran",
     "lecture_seule": "Lecture seule",
     "erreur_quiz_fermes": "Quiz fermés pour ce cours ou cette activité.",
     "note_points": "{note, number}/20 · {points, number} / {bareme, number} pts",

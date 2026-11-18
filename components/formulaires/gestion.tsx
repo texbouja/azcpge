@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Copy, Loader2, Plus, Redo2, Save, Undo2 } from "lucide-react";
+import { Copy, Loader2, Maximize2, Plus, Redo2, Save, Undo2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -77,7 +77,20 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [aRetirer, setARetirer] = useState(false);
+  const [pleinEcran, setPleinEcran] = useState(false);
   const auMur = ou.espace === "mur";
+  // En plein écran : Échap en sort, et la page dessous ne défile plus.
+  useEffect(() => {
+    if (!pleinEcran) return;
+    const echap = (e: KeyboardEvent) => e.key === "Escape" && setPleinEcran(false);
+    const avant = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    window.addEventListener("keydown", echap);
+    return () => {
+      document.documentElement.style.overflow = avant;
+      window.removeEventListener("keydown", echap);
+    };
+  }, [pleinEcran]);
 
   // Un quiz que l'on n'a pas écrit se lit (0.68.2) : ni geste, ni brouillon, ni raccourci.
   const lectureSeule = !!id && lu?.ecrire === false;
@@ -260,9 +273,15 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
   const publie = lu && lu.etat !== "brouillon";
   const bouton = "inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-sm hover:bg-muted disabled:opacity-50 sm:px-2.5";
   const icone = "rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent";
+  // Le plein écran, au téléphone (Sadik, 18 nov. 2026) : comme l'éditeur markdown.
+  const boutonPlein = (
+    <button type="button" onClick={() => setPleinEcran((x) => !x)} title={t(pleinEcran ? "quitter_plein_ecran" : "plein_ecran")} aria-label={t(pleinEcran ? "quitter_plein_ecran" : "plein_ecran")} className={cn(icone, "md:hidden")}>
+      {pleinEcran ? <X className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+    </button>
+  );
 
   return (
-    <div className="space-y-4">
+    <div className={cn("space-y-4", pleinEcran && "fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background px-4 pb-8")}>
       {/* La barre de l'éditeur (0.68.1) : fixe en haut, les vues et les gestes. */}
       <div className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         {/* Les vues du formulaire sont les onglets de premier niveau de l'écran (0.68.1),
@@ -276,9 +295,12 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
             ))}
           </div>
           {lectureSeule ? (
-            <span className="self-end pb-2 text-xs text-muted-foreground sm:ms-auto">{t("lecture_seule")}</span>
-          ) : vue !== "resultats" && (
+            <span className="flex items-center gap-1.5 self-end pb-1.5 text-xs text-muted-foreground sm:ms-auto">{t("lecture_seule")}{boutonPlein}</span>
+          ) : vue === "resultats" ? (
+            <span className="self-end pb-1.5 sm:ms-auto">{boutonPlein}</span>
+          ) : (
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 self-end pb-1.5 sm:ms-auto">
+              {boutonPlein}
               {/* L'état : en toutes lettres au bureau, une pastille au téléphone. */}
               <span role="status" className={cn("me-1 inline-flex items-center gap-1.5 text-xs", modifie ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")} title={`${t(modifie ? "non_enregistre" : "enregistre")} · ${t("questions_n", { n: questions.length })}`}>
                 <span aria-hidden className={cn("h-2 w-2 rounded-full sm:hidden", modifie ? "bg-amber-500" : "bg-emerald-500")} />
