@@ -5894,6 +5894,9 @@
     "description": "Description",
     "prerequis": "Prerequisites",
     "commencer": "Start",
-    "questions_n": "{n, plural, one {# question} other {# questions}}"
+    "questions_n": "{n, plural, one {# question} other {# questions}}",
+    "vue_essai": "Try it",
+    "recommencer": "Start over",
+    "recommencer_aide": "New trial copy, not saved"
   }
 }

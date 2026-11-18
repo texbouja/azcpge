@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ChoixDesClasses } from "@/components/sis/choix-des-releves";
 import { MenuDExport, type ObtenuDExport } from "@/components/sis/menu-d-export";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+import { Essai } from "@/components/formulaires/essai";
 import { EditeurDeFormulaire, questionsEditables, type Reglages } from "@/components/formulaires/editeur-de-formulaire";
 import type { Question } from "@/lib/formulaires/questions";
 import type { PublicPossible } from "@/components/lms/types";
@@ -43,7 +44,7 @@ const VIDE: Reglages = { titre: "", description: "", prerequis: "", anonyme: fal
 
 export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuDuFormulaire; nature: "sondage" | "quiz"; onFait: (id: string | null) => void }) {
   const t = useTranslations("formulaires");
-  const [vue, setVue] = useState<"edition" | "resultats">("edition");
+  const [vue, setVue] = useState<"edition" | "essai" | "resultats">("edition");
   const [lu, setLu] = useState<Lu | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [reglages, setReglages] = useState<Reglages>(VIDE);
@@ -182,9 +183,9 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
 
   return (
     <div className="space-y-4">
-      {id && (
+      {(id || questions.length > 0) && (
         <div role="tablist" className="flex gap-1 border-b border-border">
-          {(["edition", "resultats"] as const).map((v) => (
+          {(["edition", "essai", ...(id ? (["resultats"] as const) : [])] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={cn("-mb-px border-b-2 px-3 pb-2 text-sm", vue === v ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
               {t(`vue_${v}`)}
             </button>
@@ -193,6 +194,8 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
       )}
       {vue === "resultats" && id ? (
         <Resultats id={id} />
+      ) : vue === "essai" ? (
+        <Essai nature={nature} questions={questions} reglages={reglages} />
       ) : (
         <>
           {auMur && possible && (

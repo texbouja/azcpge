@@ -5894,6 +5894,9 @@
     "description": "Description",
     "prerequis": "Prérequis",
     "commencer": "Commencer",
-    "questions_n": "{n, plural, one {# question} other {# questions}}"
+    "questions_n": "{n, plural, one {# question} other {# questions}}",
+    "vue_essai": "Essayer",
+    "recommencer": "Recommencer",
+    "recommencer_aide": "Nouvelle copie d’essai, non enregistrée"
   }
 }

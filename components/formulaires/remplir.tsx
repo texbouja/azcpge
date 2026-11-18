@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Loader2, X } from "lucide-react";
@@ -27,11 +27,8 @@ export const dateCourte = (mural: string | null) => (mural ? `${mural.slice(8, 1
  */
 export function Remplir({ id, onRepondu }: { id: string; onRepondu?: () => void }) {
   const t = useTranslations("formulaires");
-  const locale = useLocale();
-  const macros = usePreambule();
   const [f, setF] = useState<FormulaireDuRepondant | null | "erreur">(null);
   const [envoi, setEnvoi] = useState<"refuse" | null>(null);
-  const [commence, setCommence] = useState(false);
 
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/formulaires/${id}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -64,6 +61,18 @@ export function Remplir({ id, onRepondu }: { id: string; onRepondu?: () => void 
 
   if (f === null) return <Loader2 className="mx-auto my-8 h-5 w-5 animate-spin text-muted-foreground" />;
   if (f === "erreur") return <p role="alert" className="p-4 text-sm text-destructive">{t("introuvable")}</p>;
+  return <Copie f={f} refuse={envoi === "refuse"} onEnvoyer={envoyer} />;
+}
+
+/**
+ * **La copie de qui répond** — l'accueil d'un quiz, le formulaire, la
+ * correction quand elle est due. Sert l'élève, et l'essai de qui l'écrit.
+ */
+export function Copie({ f, refuse, onEnvoyer, avant }: { f: FormulaireDuRepondant; refuse?: boolean; onEnvoyer: (donnees: Record<string, unknown>) => Promise<boolean>; avant?: ReactNode }) {
+  const t = useTranslations("formulaires");
+  const locale = useLocale();
+  const macros = usePreambule();
+  const [commence, setCommence] = useState(false);
 
   const lecture = f.etat !== "ouvert" || (f.aRepondu && !f.modifiable);
   const corrige = f.reponse?.parQuestion;
@@ -82,8 +91,9 @@ export function Remplir({ id, onRepondu }: { id: string; onRepondu?: () => void 
         {f.reponse?.note !== null && f.reponse?.note !== undefined && (
           <span className="ms-auto rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary">{t("note", { note: f.reponse.note, bonnes: f.reponse.bonnes ?? 0, total: f.reponse.total ?? 0 })}</span>
         )}
+        {avant}
       </div>
-      {envoi === "refuse" && <p role="alert" className="text-sm text-destructive">{t("envoi_refuse")}</p>}
+      {refuse && <p role="alert" className="text-sm text-destructive">{t("envoi_refuse")}</p>}
       {accueil ? (
         <AccueilDuQuiz f={f} onCommencer={f.etat === "ouvert" ? () => setCommence(true) : undefined} />
       ) : f.etat === "a_venir" ? null : f.anonyme && f.aRepondu ? (
@@ -91,7 +101,7 @@ export function Remplir({ id, onRepondu }: { id: string; onRepondu?: () => void 
       ) : corrige ? (
         <Correction definition={f.definition} donnees={f.reponse?.donnees ?? {}} parQuestion={corrige} />
       ) : (
-        <Surface definition={f.definition} donnees={f.reponse?.donnees ?? null} lecture={lecture} langue={locale} macros={macros} libelleEnvoyer={t(f.aRepondu ? "renvoyer" : "envoyer")} onEnvoyer={envoyer} />
+        <Surface definition={f.definition} donnees={f.reponse?.donnees ?? null} lecture={lecture} langue={locale} macros={macros} libelleEnvoyer={t(f.aRepondu ? "renvoyer" : "envoyer")} onEnvoyer={onEnvoyer} />
       )}
     </div>
   );

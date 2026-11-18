@@ -89,3 +89,9 @@ plus (images, matrices).
   question, l'élève lit les deux et *Commence* ; ils figurent aussi sur la
   carte du quiz, en deux lignes au plus. Sans copie ni correction
   seulement : un quiz rendu s'ouvre sur sa correction.
+- **Essayer** (Sadik : « le voir et l'effectuer comme le ferait un élève »)
+  : un onglet de la gestion, entre *Édition* et *Résultats*. L'écran de
+  l'élève (accueil, questions, correction) sur l'état en cours de
+  l'éditeur, enregistré ou non. La copie d'essai ne part pas au serveur :
+  ni gardée, ni comptée ; la correction se fait au navigateur, par la même
+  `corriger` qu'au serveur, aussitôt quel que soit le réglage.
