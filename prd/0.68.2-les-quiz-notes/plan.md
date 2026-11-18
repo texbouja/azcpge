@@ -1,0 +1,72 @@
+# 0.68.2 — Les quiz notés, et leur place
+
+Suite de 0.68 (les formulaires) et de 0.68.1 (l'éditeur des quiz).
+Intention : `draft.md` (Sadik, 18 nov. 2026).
+
+## Ce qui est en place
+
+- La correction se fait au serveur (`corriger`) : une question est juste
+  ou non ; la note sur 20 est la part des questions justes. Un choix
+  multiple n'est juste que si tous ses choix le sont (SurveyJS compare les
+  listes entières, sans l'ordre) : la règle de Sadik est déjà celle-là.
+- `formulaires_reponses` garde la note, le nombre de bonnes et le total.
+- L'élève ne lit sa note qu'avec la correction, selon le réglage
+  *Correction* (aussitôt, à la fermeture, jamais), sur la carte, dans la
+  copie et sur sa fiche.
+- La section *Quiz* de la barre (0.68.1) offre tous les cours de l'année
+  et toutes les activités vivantes.
+
+## Lots
+
+### 1. La notation
+
+- **Les points d'une question** (`points`, propriété de la question dans la
+  définition) : 1 par défaut ; un nombre positif, demi-points compris,
+  saisi dans l'éditeur sur chaque question corrigeable. Le barème (leur
+  somme) se lit dans les réglages du quiz.
+- **La note** : la somme des points des questions justes, sur le barème,
+  ramenée sur 20. Tout ou rien par question — un choix multiple
+  partiellement juste ne rapporte rien.
+- **L'élève voit sa note globale dès qu'il a rendu sa copie** (« une fois
+  le quiz terminé »), quel que soit le réglage *Correction*, qui ne
+  gouverne plus que le détail question par question. Sur la copie, la
+  carte, la fiche.
+- **Le rapport** (*Résultats*, et son classeur) garde pour chaque copie
+  les points obtenus, le barème, la note sur 20, et les points question
+  par question. Migration : `points`, `bareme`, `detail` sur
+  `formulaires_reponses` ; les copies déjà rendues sont recorrigées par la
+  migration de données (aucune à ce jour).
+
+### 2. Le support des quiz, par activité
+
+- Une case *Support des quiz* dans la modale de création et d'édition
+  d'une activité, à côté de *Séances en présentiel* (`cohortes.quiz`).
+- Sans elle, l'activité n'a pas d'entrée dans la section *Quiz*, et le
+  serveur refuse d'y écrire un quiz.
+- Les activités qui portent déjà un quiz sont cochées par la migration
+  (aucune à ce jour).
+
+### 3. Les quiz d'un cours, ouverts par son professeur
+
+- *Paramètres › LMS* : la liste de ses cours de l'année, une case *Quiz*
+  par cours. Cochée, le cours entre dans la section *Quiz*, pour lui et
+  pour les élèves de la classe.
+- Une table à elle (`lms_quiz_cours` : année, classe, matière, ouverte
+  par, le) : un cours n'est pas une ligne en base, il naît des
+  enseignements. Un professeur ne coche que ce qu'il enseigne.
+- Sans elle, le serveur refuse d'écrire un quiz pour le cours.
+- Les cours qui portent déjà un quiz sont ouverts par la migration : MP2 ·
+  Maths, le quiz EVN.
+- La direction ne lit, dans son écran à sélecteur, que les cours et
+  activités ouverts aux quiz.
+
+### 4. La place de la section
+
+- La section *Quiz* descend, juste au-dessus d'*Éditeurs*.
+
+## Ce qu'on ne fait pas
+
+- Pas de points négatifs ni de crédit partiel (tout ou rien, Sadik).
+- Pas de note dans les moyennes ni les bulletins (décision de 0.68).
+
+## Amendements
