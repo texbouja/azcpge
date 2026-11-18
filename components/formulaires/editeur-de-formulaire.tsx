@@ -9,7 +9,7 @@ import { TexteMarkdown } from "@/components/lms/texte-markdown";
 import { changerDeType, deplacer, dupliquerLaQuestion, inserer, questionNeuve, retirer, type Reserve } from "@/lib/formulaires/edition";
 import { MenuDesTypes } from "@/components/formulaires/menu-des-types";
 import { cn } from "@/lib/utils";
-import { TYPES_ADMIS, type Definition, type Question, type TypeDeQuestion } from "@/lib/formulaires/questions";
+import { TYPES_ADMIS, pointsDe, type Definition, type Question, type TypeDeQuestion } from "@/lib/formulaires/questions";
 
 /**
  * **L'éditeur d'un formulaire** (chantier 0.68, lot 3) — il écrit le JSON de
@@ -73,6 +73,8 @@ export function EditeurDeFormulaire({
   const [aRetirer, setARetirer] = useState<number | null>(null);
   const champ = "w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
+  // Le barème : les points des questions qui ont une bonne réponse.
+  const bareme = Math.round(questions.filter((q) => q.correctAnswer !== undefined && q.correctAnswer !== null && q.correctAnswer !== "").reduce((a, q) => a + pointsDe(q), 0) * 100) / 100;
   const changer = (i: number, q: Partial<Question>, cle: string | null = null) =>
     onChanger({ questions: questions.map((x, j) => (j === i ? { ...x, ...q } : x)) }, cle && `${questions[i].name}:${cle}`);
   const regler = (r: Partial<Reglages>, cle: string | null = null) => onChanger({ reglages: { ...reglages, ...r } }, cle && `reglages:${cle}`);
@@ -143,6 +145,7 @@ export function EditeurDeFormulaire({
               </select>
             </label>
           )}
+          {quiz && <span className="ms-auto self-center text-sm tabular-nums text-muted-foreground">{t("bareme_n", { n: bareme })}</span>}
         </div>
       </section>
 
@@ -165,6 +168,13 @@ export function EditeurDeFormulaire({
                 <input type="checkbox" checked={!!q.isRequired} onChange={(e) => changer(i, { isRequired: e.target.checked })} />
                 {t("obligatoire")}
               </label>
+              {/* Les points (0.68.2) : gagnés si la réponse est entièrement juste ; vide, 1. */}
+              {quiz && CORRIGEABLES.includes(q.type as TypeDeQuestion) && (
+                <label className="inline-flex items-center gap-1.5 text-xs" title={t("points_aide")}>
+                  <ChampDePoints valeur={typeof q.points === "number" ? q.points : undefined} onChange={(p) => changer(i, { points: p }, "points")} />
+                  {t("points")}
+                </label>
+              )}
               <span className="ms-auto flex items-center gap-0.5">
                 <MenuDesTypes icone={<BetweenHorizontalStart className="h-3.5 w-3.5" />} libelle={t("inserer_avant")} onChoisir={(ty) => ajouter(i, ty)} />
                 <MenuDesTypes icone={<BetweenHorizontalEnd className="h-3.5 w-3.5" />} libelle={t("inserer_apres")} onChoisir={(ty) => ajouter(i + 1, ty)} />
@@ -329,5 +339,35 @@ function Choix({ q, quiz, onChange }: { q: Question; quiz: boolean; onChange: (q
         variant="destructive"
       />
     </>
+  );
+}
+
+/**
+ * **Les points d'une question** (0.68.2) — un texte à lui, virgule ou point :
+ * un champ numérique refuse « 2,5 », et un nombre contrôlé efface la virgule
+ * en cours de frappe. Un nombre positif se pose ; vide, la question vaut 1 ;
+ * le reste attend, et le champ se signale.
+ */
+function ChampDePoints({ valeur, onChange }: { valeur: number | undefined; onChange: (p: number | undefined) => void }) {
+  const [texte, setTexte] = useState(valeur === undefined ? "" : String(valeur).replace(".", ","));
+  // Un autre geste (annuler, changer de type) change la valeur : le texte la suit.
+  useEffect(() => {
+    setTexte((x) => (Number(x.replace(",", ".")) === valeur || (x === "" && valeur === undefined) ? x : valeur === undefined ? "" : String(valeur).replace(".", ",")));
+  }, [valeur]);
+  const lu = texte.trim() === "" ? undefined : Number(texte.trim().replace(",", "."));
+  const valide = lu === undefined || (Number.isFinite(lu) && lu > 0);
+  return (
+    <input
+      inputMode="decimal"
+      value={texte}
+      placeholder="1"
+      aria-invalid={!valide}
+      onChange={(e) => {
+        setTexte(e.target.value);
+        const n = e.target.value.trim() === "" ? undefined : Number(e.target.value.trim().replace(",", "."));
+        if (n === undefined || (Number.isFinite(n) && n > 0)) onChange(n);
+      }}
+      className={cn("w-14 rounded-md border bg-background px-1.5 py-0.5 text-xs tabular-nums", valide ? "border-border" : "border-destructive")}
+    />
   );
 }

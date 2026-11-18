@@ -5,6 +5,7 @@
  */
 import { nomDeFeuille, type Cellule, type Feuille } from '@/lib/sis/export-releves';
 import { questionsDe, type Definition } from '@/lib/formulaires/definition';
+import { pointsDe } from '@/lib/formulaires/questions';
 import type { ResultatsDuFormulaire } from '@/lib/formulaires/en-base';
 
 const gras = (value: string): Cellule => ({ value, type: String, fontWeight: 'bold' });
@@ -16,10 +17,32 @@ const texte = (v: unknown): Cellule | null => {
   return { value: String(v), type: String };
 };
 
+const nombre = (v: number | null | undefined, format = '0.##'): Cellule | null => (v === null || v === undefined ? null : ({ value: v, type: Number, format } as Cellule));
+
 export function feuillesDesResultats(f: { nature: string; anonyme: boolean; definition: unknown }, r: ResultatsDuFormulaire): Feuille[] {
   const questions = questionsDe(f.definition as Definition);
   const quiz = f.nature === 'quiz';
   const pris = new Set<string>();
+  // **Les points** (0.68.2) : une ligne par copie, une colonne par question notée, puis le total, le barème, la note.
+  const notees = quiz ? questions.filter((q) => q.correctAnswer !== undefined && q.correctAnswer !== null && q.correctAnswer !== '') : [];
+  const points: Feuille | null = quiz
+    ? {
+        sheet: nomDeFeuille('Points', pris),
+        data: [
+          [...(f.anonyme ? [] : [gras('Répondant')]), ...notees.map((q) => gras(`${q.title ?? q.name} (${pointsDe(q)})`)), gras('Points'), gras('Barème'), gras('Note /20')],
+          ...r.copies.map((c) => [
+            ...(f.anonyme ? [] : [texte(c.nom)]),
+            ...notees.map((q) => nombre(c.detail?.[q.name])),
+            nombre(c.points),
+            nombre(c.bareme),
+            nombre(c.note, '0.00'),
+          ]),
+        ],
+        columns: [...(f.anonyme ? [] : [{ width: 28 }]), ...notees.map(() => ({ width: 14 })), { width: 9 }, { width: 9 }, { width: 10 }],
+        stickyRowsCount: 1,
+        stickyColumnsCount: f.anonyme ? 0 : 1,
+      }
+    : null;
   const copies: Feuille = {
     sheet: nomDeFeuille('Réponses', pris),
     data: [
@@ -49,5 +72,5 @@ export function feuillesDesResultats(f: { nature: string; anonyme: boolean; defi
     stickyRowsCount: 1,
     stickyColumnsCount: 1
   };
-  return [copies, synthese];
+  return points ? [points, copies, synthese] : [copies, synthese];
 }

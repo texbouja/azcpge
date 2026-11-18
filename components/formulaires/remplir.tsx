@@ -90,7 +90,7 @@ export function Copie({ f, refuse, onEnvoyer, avant }: { f: FormulaireDuRepondan
         {f.anonyme && <span className="text-xs text-muted-foreground">{t("anonyme")}</span>}
         {f.aRepondu && <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400"><Check className="h-3.5 w-3.5" />{t("repondu")}</span>}
         {f.reponse?.note !== null && f.reponse?.note !== undefined && (
-          <span className="ms-auto rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary">{t("note", { note: f.reponse.note, bonnes: f.reponse.bonnes ?? 0, total: f.reponse.total ?? 0 })}</span>
+          <span className="ms-auto rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary">{f.reponse.points !== null && f.reponse.points !== undefined && f.reponse.bareme ? t("note_points", { note: f.reponse.note, points: f.reponse.points, bareme: f.reponse.bareme }) : t("note", { note: f.reponse.note, bonnes: f.reponse.bonnes ?? 0, total: f.reponse.total ?? 0 })}</span>
         )}
         {avant}
       </div>

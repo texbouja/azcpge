@@ -46,3 +46,12 @@ export function questionsDe(d: Definition): Question[] {
  * au navigateur (`ItemValue.Separator`).
  */
 export const SEPARATEUR_DE_SURVEYJS = '\u001f';
+
+/**
+ * **Les points d'une question** (0.68.2) : ce que l'auteur a posé, un nombre
+ * positif (demi-points compris) ; 1 sinon. Pur.
+ */
+export function pointsDe(q: Question): number {
+  const p = Number(q.points);
+  return Number.isFinite(p) && p > 0 ? p : 1;
+}

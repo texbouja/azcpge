@@ -338,7 +338,7 @@ interface LesResultats {
   anonyme: boolean;
   attendus: number;
   repondu: number;
-  copies: Array<{ personneId: string | null; nom: string | null; donnees: Record<string, unknown>; note: number | null }>;
+  copies: Array<{ personneId: string | null; nom: string | null; donnees: Record<string, unknown>; note: number | null; points?: number | null; bareme?: number | null }>;
   questions: Array<{ name: string; titre: string; type: string; reponses: number; choix?: Record<string, number>; reussite?: number | null }>;
 }
 
@@ -401,6 +401,7 @@ export function Resultats({ id }: { id: string }) {
             <thead>
               <tr className="border-b border-border bg-muted/40">
                 <th className="px-3 py-2 text-start font-medium">{t("repondant")}</th>
+                {r.nature === "quiz" && <th className="px-3 py-2 text-end font-medium">{t("points")}</th>}
                 {r.nature === "quiz" && <th className="px-3 py-2 text-end font-medium">{t("note_sur_20")}</th>}
               </tr>
             </thead>
@@ -408,6 +409,7 @@ export function Resultats({ id }: { id: string }) {
               {r.copies.map((c, i) => (
                 <tr key={c.personneId ?? i} className="border-b border-border last:border-0">
                   <td className="px-3 py-1.5">{c.nom}</td>
+                  {r.nature === "quiz" && <td className="px-3 py-1.5 text-end tabular-nums text-muted-foreground">{c.points !== null && c.points !== undefined && c.bareme ? `${c.points} / ${c.bareme}` : "—"}</td>}
                   {r.nature === "quiz" && <td className="px-3 py-1.5 text-end font-semibold tabular-nums">{c.note ?? "—"}</td>}
                 </tr>
               ))}

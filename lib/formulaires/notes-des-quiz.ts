@@ -1,12 +1,11 @@
 /**
  * **Les notes des quiz, sur la fiche** (chantier 0.68) — recueillies au SIS,
  * elles se lisent à part : ni moyenne, ni bulletin, comme les simulations
- * (Sadik, 17 nov. 2026). L'élève ne lit une note que lorsque la correction
- * lui est due ; qui suit la classe les lit toutes.
+ * (Sadik, 17 nov. 2026). Depuis 0.68.2, l'élève lit sa note dès sa copie
+ * rendue (« une fois le quiz terminé ») ; le détail suit la correction.
  */
 import { sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { correctionDue, etatDOuverture, type MomentDeCorrection } from '@/lib/formulaires/en-base';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -20,7 +19,7 @@ export interface QuizDeFiche {
   le: string;
 }
 
-export async function quizDesEleves(base: Base, { annee, eleveIds, pourLEleve }: { annee: string; eleveIds: string[]; pourLEleve: boolean }, maintenant: Date): Promise<Map<string, QuizDeFiche[]>> {
+export async function quizDesEleves(base: Base, { annee, eleveIds }: { annee: string; eleveIds: string[]; pourLEleve: boolean }, _maintenant: Date): Promise<Map<string, QuizDeFiche[]>> {
   const resultat = new Map<string, QuizDeFiche[]>();
   if (!eleveIds.length) return resultat;
   const lignes = (await base.execute(sql`
@@ -34,10 +33,7 @@ export async function quizDesEleves(base: Base, { annee, eleveIds, pourLEleve }:
      ORDER BY r.soumise_le
   `)) as unknown as Array<Record<string, unknown>>;
   for (const l of lignes) {
-    const d = (x: unknown) => (x ? new Date(x as string) : null);
-    const etat = etatDOuverture({ publieLe: d(l.publie_le), retireLe: null, ouvreLe: d(l.ouvre_le), fermeLe: d(l.ferme_le) }, maintenant);
-    const due = correctionDue({ nature: 'quiz', correction: l.correction as MomentDeCorrection }, etat, true);
-    if (pourLEleve && !due) continue;
+    // La note d'un quiz se lit dès la copie rendue, par l'élève comme par qui suit la classe (0.68.2).
     const personneId = l.personne_id as string;
     resultat.set(personneId, [
       ...(resultat.get(personneId) ?? []),

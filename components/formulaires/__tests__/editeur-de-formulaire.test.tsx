@@ -67,4 +67,17 @@ describe('L’éditeur de formulaire', () => {
     fireEvent.change(type(), { target: { value: 'radiogroup' } });
     expect(dernier.questions[0]).toEqual(depart[0]);
   });
+
+  it('pose les points d’une question, et le barème suit (0.68.2)', () => {
+    render(<Banc />);
+    // Seule la première question a une bonne réponse : le barème vaut 1.
+    expect(screen.getByText('bareme_n')).toBeInTheDocument();
+    const champ = within(question(0)).getByPlaceholderText('1');
+    fireEvent.change(champ, { target: { value: '2,5' } });
+    expect(dernier.questions[0].points).toBe(2.5);
+    fireEvent.change(champ, { target: { value: '' } });
+    expect(dernier.questions[0].points).toBeUndefined();
+    // Une réponse courte sans bonne réponse a son champ, mais ne compte pas au barème.
+    expect(within(question(1)).getByPlaceholderText('1')).toBeInTheDocument();
+  });
 });

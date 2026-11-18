@@ -175,7 +175,11 @@ export interface FormulaireDuRepondant {
   definition: Definition;
   aRepondu: boolean;
   /** Sa réponse (jamais pour un formulaire anonyme), et sa correction quand elle est due. */
-  reponse: { donnees: Record<string, unknown>; note: number | null; bonnes: number | null; total: number | null; parQuestion?: Record<string, boolean> } | null;
+  /**
+   * Sa réponse (jamais pour un formulaire anonyme). La note d'un quiz dès la
+   * copie rendue (0.68.2) ; le détail par question quand la correction est due.
+   */
+  reponse: { donnees: Record<string, unknown>; note: number | null; bonnes: number | null; total: number | null; points?: number | null; bareme?: number | null; parQuestion?: Record<string, boolean> } | null;
 }
 
 /** **Ce que lit qui répond** : le formulaire, sa propre réponse, la correction quand elle est due. */
@@ -215,9 +219,11 @@ export async function formulaireDuRepondant(base: Base, id: string, personneId: 
     reponse: r
       ? {
           donnees: r.donnees as Record<string, unknown>,
-          note: due && r.note !== null ? Number(r.note) : null,
-          bonnes: due ? r.bonnes : null,
-          total: due ? r.total : null,
+          note: r.note !== null ? Number(r.note) : null,
+          bonnes: r.bonnes,
+          total: r.total,
+          points: r.points !== null ? Number(r.points) : null,
+          bareme: r.bareme !== null ? Number(r.bareme) : null,
           ...(due ? { parQuestion: corriger(definition, r.donnees as Record<string, unknown>).parQuestion } : {})
         }
       : null
@@ -258,7 +264,15 @@ export async function repondre(base: Base, id: string, personneId: string, donne
       .limit(1);
     if (deja && (f.anonyme || !f.modifiable)) return { ok: false, erreur: 'deja_repondu' } as const;
     const correction = f.nature === 'quiz' ? corriger(definition, propres) : null;
-    const notee = { bonnes: correction?.bonnes ?? null, total: correction?.total ?? null, note: correction?.note === null || !correction ? null : correction.note.toFixed(2) };
+    const notee = {
+      bonnes: correction?.bonnes ?? null,
+      total: correction?.total ?? null,
+      note: correction?.note === null || !correction ? null : correction.note.toFixed(2),
+      // Le rapport du professeur (0.68.2) : les points, le barème, le détail par question.
+      points: correction ? correction.points.toFixed(2) : null,
+      bareme: correction ? correction.bareme.toFixed(2) : null,
+      detail: correction ? correction.pointsParQuestion : null,
+    };
     if (deja) {
       await tx
         .update(formulairesReponses)
@@ -276,7 +290,7 @@ export interface ResultatsDuFormulaire {
   /** Combien le public compte, combien ont répondu. */
   attendus: number;
   repondu: number;
-  copies: Array<{ personneId: string | null; nom: string | null; donnees: Record<string, unknown>; note: number | null; soumiseLe: string }>;
+  copies: Array<{ personneId: string | null; nom: string | null; donnees: Record<string, unknown>; note: number | null; soumiseLe: string; points?: number | null; bareme?: number | null; detail?: Record<string, number> | null }>;
   /** Par question : pour les choix, le compte de chaque choix ; pour un quiz, la part de bonnes réponses. */
   questions: Array<{ name: string; titre: string; type: string; reponses: number; choix?: Record<string, number>; reussite?: number | null }>;
 }
@@ -288,7 +302,7 @@ export async function resultatsDuFormulaire(base: Base, id: string): Promise<Res
   const [attendus] = (await base.execute(sql`SELECT count(*)::int AS n FROM (${membresDuPublic(id)}) p`)) as unknown as Array<{ n: number }>;
   const [{ repondu }] = await base.select({ repondu: sql<number>`count(*)::int` }).from(formulairesParticipations).where(eq(formulairesParticipations.formulaireId, id));
   const lignes = await base
-    .select({ personneId: formulairesReponses.personneId, nom: personnes.nom, prenom: personnes.prenom, donnees: formulairesReponses.donnees, note: formulairesReponses.note, version: formulairesReponses.version, soumiseLe: formulairesReponses.soumiseLe })
+    .select({ personneId: formulairesReponses.personneId, nom: personnes.nom, prenom: personnes.prenom, donnees: formulairesReponses.donnees, note: formulairesReponses.note, points: formulairesReponses.points, bareme: formulairesReponses.bareme, detail: formulairesReponses.detail, version: formulairesReponses.version, soumiseLe: formulairesReponses.soumiseLe })
     .from(formulairesReponses)
     .leftJoin(personnes, eq(personnes.id, formulairesReponses.personneId))
     .where(eq(formulairesReponses.formulaireId, id))
@@ -317,13 +331,24 @@ export async function resultatsDuFormulaire(base: Base, id: string): Promise<Res
   return {
     attendus: attendus?.n ?? 0,
     repondu,
-    copies: lignes.map((l) => ({
-      personneId: f.anonyme ? null : l.personneId,
-      nom: f.anonyme || !l.nom ? null : nomAffiche(l.prenom ?? '', l.nom),
-      donnees: l.donnees as Record<string, unknown>,
-      note: l.note === null ? null : Number(l.note),
-      soumiseLe: l.soumiseLe.toISOString()
-    })),
+    copies: lignes.map((l) => {
+      // Le détail gardé (0.68.2) ; pour une copie d'avant, recalculé sur la version qu'elle a reçue.
+      const recalcul = f.nature === 'quiz' && (l.detail === null || l.points === null) ? corriger(versions.get(l.version)!, l.donnees as Record<string, unknown>) : null;
+      return {
+        personneId: f.anonyme ? null : l.personneId,
+        nom: f.anonyme || !l.nom ? null : nomAffiche(l.prenom ?? '', l.nom),
+        donnees: l.donnees as Record<string, unknown>,
+        note: l.note === null ? null : Number(l.note),
+        soumiseLe: l.soumiseLe.toISOString(),
+        ...(f.nature === 'quiz'
+          ? {
+              points: recalcul ? recalcul.points : Number(l.points),
+              bareme: recalcul ? recalcul.bareme : Number(l.bareme),
+              detail: recalcul ? recalcul.pointsParQuestion : (l.detail as Record<string, number>),
+            }
+          : {}),
+      };
+    }),
     questions
   };
 }
@@ -391,7 +416,8 @@ export async function formulairesDeLEspace(
         .where(and(eq(formulairesParticipations.formulaireId, f.id), eq(formulairesParticipations.personneId, o.personneId)))
         .limit(1);
       aRepondu = !!p;
-      if (aRepondu && !l.anonyme && correctionDue(f, etat, true)) {
+      // La note d'un quiz dès la copie rendue (0.68.2), quel que soit le moment de la correction.
+      if (aRepondu && !l.anonyme) {
         const [r] = await base
           .select({ note: formulairesReponses.note })
           .from(formulairesReponses)

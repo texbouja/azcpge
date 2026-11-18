@@ -7,7 +7,7 @@
  * (markdown-it + KaTeX) : SurveyJS le demande à `onTextMarkdown`.
  */
 import { ItemValue, Model, Serializer } from 'survey-core';
-import { REFUSEES, SEPARATEUR_DE_SURVEYJS, TYPES_ADMIS, questionsDe, type Definition } from '@/lib/formulaires/questions';
+import { REFUSEES, SEPARATEUR_DE_SURVEYJS, TYPES_ADMIS, pointsDe, questionsDe, type Definition } from '@/lib/formulaires/questions';
 
 export { TYPES_ADMIS, questionsDe, type Definition, type Question, type TypeDeQuestion } from '@/lib/formulaires/questions';
 
@@ -42,10 +42,15 @@ export interface Correction {
   /** Les questions notées (celles qui ont une bonne réponse). */
   total: number;
   bonnes: number;
-  /** Sur 20, arrondie au centième ; `null` sans question notée. */
+  /** Les points obtenus et le barème (0.68.2) : la somme des points des questions justes, et de toutes. */
+  points: number;
+  bareme: number;
+  /** Sur 20 : les points sur le barème, arrondie au centième ; `null` sans question notée. */
   note: number | null;
   /** Question par question : juste ou non. */
   parQuestion: Record<string, boolean>;
+  /** Question par question : les points obtenus — tout ou rien. */
+  pointsParQuestion: Record<string, number>;
 }
 
 const tolere = (reponse: unknown, attendue: unknown, tolerance: number) => {
@@ -69,5 +74,17 @@ export function corriger(d: Definition, reponses: Record<string, unknown>): Corr
   }
   const total = modele.getQuizQuestionCount();
   const bonnes = modele.getCorrectAnswerCount();
-  return { total, bonnes, note: total ? Math.round((bonnes * 2000) / total) / 100 : null, parQuestion };
+  // **Le barème** (0.68.2) : chaque question notée pèse ses points, tout ou rien —
+  // un choix multiple n'est juste que si tous ses choix le sont.
+  const pointsParQuestion: Record<string, number> = {};
+  let bareme = 0;
+  for (const q of questionsDe(d)) {
+    if (!(q.name in parQuestion)) continue;
+    const p = pointsDe(q);
+    bareme += p;
+    pointsParQuestion[q.name] = parQuestion[q.name] ? p : 0;
+  }
+  const points = Object.values(pointsParQuestion).reduce((a, b) => a + b, 0);
+  const arrondi = (x: number) => Math.round(x * 100) / 100;
+  return { total, bonnes, points: arrondi(points), bareme: arrondi(bareme), note: bareme ? arrondi((points * 20) / bareme) : null, parQuestion, pointsParQuestion };
 }

@@ -102,6 +102,10 @@ export const formulairesReponses = pgTable('formulaires_reponses', {
   bonnes: integer('bonnes'),
   total: integer('total'),
   note: numeric('note', { precision: 5, scale: 2 }),
+  /** Les points obtenus, le barème, et les points par question (0.68.2, 0189). */
+  points: numeric('points', { precision: 7, scale: 2 }),
+  bareme: numeric('bareme', { precision: 7, scale: 2 }),
+  detail: jsonb('detail').$type<Record<string, number>>(),
   soumiseLe: instant('soumise_le')
     .notNull()
     .default(sql`now()`),

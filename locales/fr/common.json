@@ -965,6 +965,10 @@
       "annonces": "Annonces"
     },
     "lms": {
+      "quiz_title": "Les cours ouverts aux quiz",
+      "quiz_cours_aide": "Coché, le cours a sa rubrique dans la section Quiz du LMS, pour la classe",
+      "quiz_aucun_cours": "Aucun cours cette année.",
+      "quiz_erreur": "Le changement n’a pas pu s’enregistrer.",
       "voie_title": "Publication des rapports",
       "voie_fin_de_semaine": "À la clôture",
       "voie_fin_de_semaine_aide": "Note et appréciations à la clôture ; énoncés et PDF en fin de semaine, si vous les envoyez",
@@ -987,6 +991,7 @@
     "keep_editing": "Continuer l'édition",
     "tabs": {
       "lms_colles": "Colles",
+      "lms_quiz": "Quiz",
       "appearance": "Apparence",
       "language": "Langue, région et heure",
       "email": "Comportement email",
@@ -5394,6 +5399,8 @@
     "champ_droit_animateurs": "Droit des animateurs",
     "champ_presentiel": "Séances en présentiel",
     "champ_presentiel_aide": "Ses séances se programment dans l’Agenda",
+    "champ_quiz": "Support des quiz",
+    "champ_quiz_aide": "L’activité a sa rubrique dans la section Quiz du LMS",
     "champ_objectifs": "Objectifs",
     "champ_periode": "Période",
     "droit_editer": "éditer",
@@ -5912,6 +5919,11 @@
     "non_enregistre": "Non enregistré",
     "quitter_titre": "Quitter sans enregistrer ?",
     "quitter_message": "Les modifications restent dans le brouillon de cet appareil.",
-    "quitter": "Quitter"
+    "quitter": "Quitter",
+    "erreur_quiz_fermes": "Quiz fermés pour ce cours ou cette activité.",
+    "note_points": "{note}/20 · {points} / {bareme} pts",
+    "points": "Points",
+    "points_aide": "Points de la question, gagnés si la réponse est entièrement juste",
+    "bareme_n": "Barème : {n} pts"
   }
 }

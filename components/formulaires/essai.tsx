@@ -54,7 +54,7 @@ function Tour({ nature, questions, reglages, onRecommencer }: { nature: "sondage
     }
     const { corriger } = await import("@/lib/formulaires/definition");
     const c = corriger(definition, donnees);
-    setReponse({ donnees, note: c.note, bonnes: c.bonnes, total: c.total, parQuestion: c.parQuestion });
+    setReponse({ donnees, note: c.note, bonnes: c.bonnes, total: c.total, points: c.points, bareme: c.bareme, parQuestion: c.parQuestion });
     return true;
   };
 
