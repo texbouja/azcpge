@@ -77,3 +77,26 @@
 }
 [dir="rtl"] .az-surface .sd-navigation__prev-btn .sd-action__title::before { content: "›"; }
 [dir="rtl"] .az-surface .sd-navigation__next-btn .sd-action__title::after { content: "‹"; }
+
+/* **Rien ne se tronque dans le corps d'une question** (Sadik, 18 nov. 2026).
+   SurveyJS masque le libellé d'un choix (`.sv-string-viewer` : `overflow:
+   hidden`, `text-overflow: ellipsis`) sous un parent sans retour à la ligne :
+   l'indice d'une formule (χ_M, ‖A‖₂) dépassait de quelques pixels et le choix
+   devenait « … ». Tout revient à la ligne, rien ne se masque ; KaTeX coupe une
+   formule longue après une relation ou une opération. */
+.az-surface .sd-question :is(.sv-string-viewer, .sd-selectbase__label, .sd-item, .sd-item__control-label, .sd-question__title, .sd-title, .sd-description) {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.az-surface .sd-question .sd-item__control-label {
+  flex: 1 1 auto;
+}
+/* Une formule centrée qui ne tiendrait pas : elle défile, elle ne se coupe pas. */
+.az-surface .sd-question .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
