@@ -338,6 +338,35 @@ problème aussi (comme pour les callouts sur mobile). »
   reste la règle de la plateforme. Le texte part à 24 px ; la ligne gagne
   16 px, et « Cocher les applications continues » tient sur une ligne.
 
+### 18 nov. 2026 — l'éditeur au téléphone, le numéro en pastille
+
+Sadik : « L'interface d'édition manque toujours d'ergonomie. Sur mobile
+elle est pratiquement inutilisable. Les zones de saisies sont trop serrées
+et l'affichage de l'aperçu sur la même ligne que le code markdown n'aide
+pas. » Ses suggestions, et le numéro côté élève (« plus stylisés et en
+caractères plus grands »).
+
+- **Plein écran** au téléphone, comme l'éditeur markdown : un bouton de
+  la barre (agrandir, fermer), Échap pour sortir. La gestion couvre tout
+  l'écran (`fixed inset-0 z-50`), la page dessous ne défile plus.
+- **L'énoncé** : deux lignes au bureau, quatre au téléphone.
+- **Un choix** : la ligne simple au bureau ; au téléphone, une zone qui
+  grandit avec son texte, deux lignes au moins. Entrée n'y ajoute pas de
+  retour : un choix tient sur une ligne.
+- **L'aperçu** d'un énoncé et d'un choix sur sa ligne propre, sous le
+  champ, au bureau comme au téléphone, dès que le texte porte du balisage
+  (la règle de la description).
+- **Le numéro d'une question de quiz** (`.az-quiz`) : une pastille de
+  36 px en tête du titre, chiffre en gras à 17 px, sans point, à la teinte
+  primaire de la plateforme. L'espace que SurveyJS pose après le numéro est
+  masqué. Les formulaires du Mur gardent le leur.
+- Recette au navigateur, quiz jetable :
+  - téléphone en sombre : le plein écran couvre 664 px sur 664, Échap le
+    referme ; énoncé sur quatre lignes ; choix de trois lignes entiers ;
+    aperçus sous les champs ; pastille collée au titre ;
+  - bureau en clair : énoncé sur deux lignes, choix sur une, aperçus
+    dessous ; pastille bleue.
+
 ### Reste à faire
 
 - Couche 3 : le rendu élève à la charte, pager compris.
