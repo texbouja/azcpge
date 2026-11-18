@@ -325,6 +325,19 @@ s'affichaient « M ↦ … » et « |||A|||₂ ⩽ … ».
   seule ellipse qui reste est celle de la case de saisie d'une réponse
   numérique, qui n'est pas du texte de la question.
 
+### 18 nov. 2026 — les marges latérales au téléphone
+
+Sadik : « Optimiser les espaces latéraux pourrait aider à atténuer le
+problème aussi (comme pour les callouts sur mobile). »
+
+- Mesure (iPhone 13, 390 px) : le texte d'une question commençait à
+  32 px de chaque bord, soit la gouttière de la page (16 px) plus la
+  marge intérieure de SurveyJS (`.sd-page__content`, 16 px).
+- Sous 40rem, comme les encadrés (`.md-rendu .callout`), la marge
+  intérieure tombe à 0,5rem (pied compris). La gouttière de la page (16 px)
+  reste la règle de la plateforme. Le texte part à 24 px ; la ligne gagne
+  16 px, et « Cocher les applications continues » tient sur une ligne.
+
 ### Reste à faire
 
 - Couche 3 : le rendu élève à la charte, pager compris.
