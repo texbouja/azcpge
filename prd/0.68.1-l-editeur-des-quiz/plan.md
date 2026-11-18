@@ -276,6 +276,18 @@ Il remplace l'entrée unique de l'amendement précédent.
   recrée, il reprend la question où l'on en était. Les formulaires du Mur
   gardent la page unique. L'essai du professeur suit l'élève.
 
+- Recette au navigateur (chemin de la direction, bureau et téléphone) :
+  l'ancienne adresse `?vue=quiz` mène à `/lms/quiz?pour=…`. Dans
+  *Essayer*, une seule question à l'écran, un pager de 19 numéros.
+  *Suivant* mène à la 2, un clic sur 5 mène à la 5, *Précédent* à la 4.
+  Un envoi incomplet depuis la dernière ramène à la 2, la première sans
+  réponse, avec ses messages. Aucune erreur JS. Les entrées du professeur
+  et de l'élève ne se recettent pas avec le compte de recette (sans cours) :
+  elles sont tenues par les tests de `sectionDesQuiz`.
+- Relevé pour la couche 3 : le pager garde l'habillage de SurveyJS et se
+  coupe au bord (9 numéros visibles au bureau, 3 au téléphone, le reste
+  par défilement) ; énoncés en gras de grande taille.
+
 ### Reste à faire
 
 - Couche 3 : le rendu élève à la charte, pager compris.
