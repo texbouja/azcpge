@@ -63,6 +63,8 @@ export const cohortes = pgTable(
     objectifs: text('objectifs').notNull().default(''),
     /** Tenue par des séances en présentiel (0.20.10, migration 0184) : elle seule est une nature de l'Agenda. */
     presentiel: boolean('presentiel').notNull().default(false),
+    /** Ouverte aux quiz (0.68.2, migration 0190) : un DS, devoir sur table, ne l'est pas. */
+    quiz: boolean('quiz').notNull().default(false),
     creePar: text('cree_par').notNull(),
     creeLe: instant('cree_le').notNull()
   },

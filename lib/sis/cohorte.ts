@@ -28,6 +28,8 @@ export interface CohorteLue {
   objectifs: string | undefined;
   /** Tenue par des séances en présentiel (0.20.10) ; absent : gardé. */
   presentiel?: boolean;
+  /** Ouverte aux quiz (0.68.2) ; absent : gardé. */
+  quiz?: boolean;
 }
 
 export interface ConnusDeLaCohorte {
@@ -120,7 +122,8 @@ export function lireLaCohorte(corps: Record<string, unknown>, connus: ConnusDeLa
       droitAnimateurs,
       matiereId,
       objectifs,
-      presentiel: typeof corps.presentiel === 'boolean' ? corps.presentiel : undefined
+      presentiel: typeof corps.presentiel === 'boolean' ? corps.presentiel : undefined,
+      quiz: typeof corps.quiz === 'boolean' ? corps.quiz : undefined
     }
   };
 }
