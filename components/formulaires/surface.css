@@ -110,3 +110,32 @@
     padding-inline: 0.5rem !important;
   }
 }
+
+/* **Le numéro d'une question de quiz** (Sadik, 18 nov. 2026 : « plus
+   stylisés et en caractères plus grands ») : une pastille en tête du titre,
+   à la couleur de la plateforme, au lieu du petit « 20. » rejeté dans la
+   marge. Les formulaires du Mur gardent le leur. */
+.az-quiz .sd-element__num {
+  float: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  margin: 0 !important;
+  margin-inline-end: 0.65rem !important;
+  padding: 0 0.6rem !important;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-primary) !important;
+  font-size: 1.0625rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 0.1em;
+}
+.az-quiz .sd-element__num + span {
+  float: none !important;
+  width: auto !important;
+}

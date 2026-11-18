@@ -73,7 +73,8 @@ export default function SurfaceSurveyJS({ definition, donnees, lecture, langue, 
     const lue = JSON.parse(contenu) as Definition;
     // Une copie rendue se relit d'un coup d'œil : la page unique, même pour un quiz.
     const pagine = parQuestion && !lecture;
-    const m = new Model({ ...(pagine ? enPagesDUneQuestion(lue) : lue), ...(pagine ? REGLAGES_PAR_QUESTION : {}), showCompletedPage: false, completeText: libelleEnvoyer, showQuestionNumbers: "on", questionErrorLocation: "bottom" });
+    // Un quiz numérote sans point : le numéro vit dans sa pastille.
+    const m = new Model({ ...(pagine ? enPagesDUneQuestion(lue) : lue), ...(pagine ? REGLAGES_PAR_QUESTION : {}), ...(parQuestion ? { questionStartIndex: "1" } : {}), showCompletedPage: false, completeText: libelleEnvoyer, showQuestionNumbers: "on", questionErrorLocation: "bottom" });
     m.locale = langue === "ar" ? "ar" : langue === "en" ? "en" : "fr";
     m.onTextMarkdown.add((_, o) => {
       o.html = rendreLeTexte(o.text, macrosLues.current);
@@ -123,7 +124,7 @@ export default function SurfaceSurveyJS({ definition, donnees, lecture, langue, 
   }, [modele, onEnvoyer]);
 
   return (
-    <div className="az-surface">
+    <div className={parQuestion ? "az-surface az-quiz" : "az-surface"}>
       <Survey model={modele} />
     </div>
   );
