@@ -14,6 +14,7 @@ vi.mock('survey-react-ui', () => ({
   },
 }));
 vi.mock('survey-core/survey-core.fontless.min.css', () => ({}));
+vi.mock('@/components/formulaires/surface.css', () => ({}));
 
 import SurfaceSurveyJS from '../surface-surveyjs';
 

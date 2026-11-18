@@ -1,0 +1,53 @@
+/*
+ * **La surface d'un formulaire, aux couleurs de la plateforme** (0.68.1).
+ * SurveyJS rend ; nous habillons, par ses classes stables, sous `.az-surface`.
+ */
+
+/* Le pied : Précédent à gauche, Suivant ou Envoyer à droite, sur une ligne,
+   des boutons à la taille des boutons Bulwark (Sadik, 18 nov. : « Trop
+   encombré. Des boutons plus discrets »). */
+.az-surface .sd-body__navigation {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0 0.5rem;
+}
+.az-surface .sd-body__navigation .sd-action-bar__item,
+.az-surface .sd-body__navigation .sd-action {
+  flex-grow: 0 !important;
+}
+.az-surface .sd-body__navigation .sd-action-bar__item:has(.sd-navigation__next-btn),
+.az-surface .sd-body__navigation .sd-action-bar__item:has(.sd-navigation__complete-btn) {
+  margin-inline-start: auto;
+}
+.az-surface .sd-navigation__prev-btn,
+.az-surface .sd-navigation__next-btn,
+.az-surface .sd-navigation__complete-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0.375rem 0.875rem !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 0.375rem !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--color-foreground) !important;
+  font: inherit !important;
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+  line-height: 1.25rem !important;
+  cursor: pointer;
+}
+.az-surface .sd-navigation__prev-btn:hover,
+.az-surface .sd-navigation__next-btn:hover {
+  background: var(--color-muted) !important;
+}
+.az-surface .sd-navigation__complete-btn {
+  border-color: var(--color-primary) !important;
+  background: var(--color-primary) !important;
+  color: var(--color-primary-foreground) !important;
+}
+.az-surface .sd-navigation__complete-btn:hover {
+  opacity: 0.9;
+}

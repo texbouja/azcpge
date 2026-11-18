@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { ItemValue, Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 import "survey-core/survey-core.fontless.min.css";
+import "@/components/formulaires/surface.css";
 import "survey-core/i18n/french";
 import "survey-core/i18n/arabic";
 import PlainLight from "survey-core/themes/plain-light-panelless";
@@ -121,5 +122,9 @@ export default function SurfaceSurveyJS({ definition, donnees, lecture, langue, 
     return () => modele.onCompleting.remove(envoi as never);
   }, [modele, onEnvoyer]);
 
-  return <Survey model={modele} />;
+  return (
+    <div className="az-surface">
+      <Survey model={modele} />
+    </div>
+  );
 }
