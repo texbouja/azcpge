@@ -27,6 +27,8 @@ function Tour({ nature, questions, reglages, onRecommencer }: { nature: "sondage
   const t = useTranslations("formulaires");
   const definition: Definition = useMemo(() => ({ elements: questions }), [questions]);
   const [reponse, setReponse] = useState<FormulaireDuRepondant["reponse"]>(null);
+  // Stable d'un rendu à l'autre : une définition neuve à chaque rendu effaçait la copie (0.68.1).
+  const pourLEleve: Definition = useMemo(() => JSON.parse(JSON.stringify(definition), (cle, v) => (cle === "correctAnswer" || cle === "tolerance" ? undefined : v)), [definition]);
 
   const f: FormulaireDuRepondant = {
     id: "essai",
@@ -40,7 +42,7 @@ function Tour({ nature, questions, reglages, onRecommencer }: { nature: "sondage
     anonyme: false,
     modifiable: false,
     // Comme l'élève : sans les bonnes réponses tant qu'il n'a pas rendu sa copie.
-    definition: reponse ? definition : JSON.parse(JSON.stringify(definition), (cle, v) => (cle === "correctAnswer" || cle === "tolerance" ? undefined : v)),
+    definition: reponse ? definition : pourLEleve,
     aRepondu: !!reponse,
     reponse,
   };

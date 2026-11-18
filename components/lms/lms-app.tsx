@@ -90,8 +90,16 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
   const { showAppsModal, inlineApp, loadedApps, handleManageApps, handleInlineApp, closeInlineApp, closeAppsModal } =
     useSidebarApps();
-  const { isAuthenticated, checkAuth, isLoading: authLoading, logout, client } = useAuthStore();
-  const { quota, isPushConnected, fetchQuota } = useEmailStore();
+  // Champ par champ (0.68.1) : un abonnement au store entier re-rendait tout le LMS
+  // à chaque renouvellement du jeton, et effaçait une copie d'essai en cours.
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const checkAuth = useAuthStore((s) => s.checkAuth);
+  const authLoading = useAuthStore((s) => s.isLoading);
+  const logout = useAuthStore((s) => s.logout);
+  const client = useAuthStore((s) => s.client);
+  const quota = useEmailStore((s) => s.quota);
+  const isPushConnected = useEmailStore((s) => s.isPushConnected);
+  const fetchQuota = useEmailStore((s) => s.fetchQuota);
   // La jauge du rail, ouverte ici sans passer par le courrier (0.10.4, lot 4).
   useEffect(() => {
     if (client && !quota) void fetchQuota(client);

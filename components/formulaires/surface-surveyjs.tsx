@@ -6,7 +6,7 @@
  * *plain*, sans panneaux, clair ou sombre comme la page ; notre couleur et
  * notre police ; les énoncés par notre markdown et KaTeX.
  */
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ItemValue, Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 import "survey-core/survey-core.fontless.min.css";
@@ -32,16 +32,39 @@ export interface SurfaceProps {
 }
 
 export default function SurfaceSurveyJS({ definition, donnees, lecture, langue, macros, libelleEnvoyer, onEnvoyer }: SurfaceProps) {
+  /**
+   * **Une copie en cours ne se recrée jamais** (0.68.1). Le modèle ne se
+   * reconstruit que si le *contenu* de la définition change, pas son
+   * identité : un re-rendu d'en haut (le renouvellement du jeton, toutes les
+   * 14 minutes) effaçait la copie de l'essai. S'il se reconstruit, il reprend
+   * les réponses déjà données. Les macros du préambule se lisent par une
+   * référence : leur arrivée re-rend les textes, sans toucher au modèle.
+   */
+  const contenu = useMemo(() => JSON.stringify(definition), [definition]);
+  const macrosLues = useRef(macros);
+  const precedent = useRef<Model | null>(null);
   const modele = useMemo(() => {
-    const m = new Model({ ...definition, showCompletedPage: false, completeText: libelleEnvoyer, showQuestionNumbers: "on", questionErrorLocation: "bottom" });
+    const m = new Model({ ...(JSON.parse(contenu) as Definition), showCompletedPage: false, completeText: libelleEnvoyer, showQuestionNumbers: "on", questionErrorLocation: "bottom" });
     m.locale = langue === "ar" ? "ar" : langue === "en" ? "en" : "fr";
     m.onTextMarkdown.add((_, o) => {
-      o.html = rendreLeTexte(o.text, macros);
+      o.html = rendreLeTexte(o.text, macrosLues.current);
     });
-    if (donnees) m.data = donnees;
+    const enCours = precedent.current && !lecture ? (precedent.current.data as Record<string, unknown>) : null;
+    const reprises = enCours && Object.keys(enCours).length ? enCours : donnees;
+    if (reprises) m.data = reprises;
     if (lecture) m.mode = "display";
     return m;
-  }, [definition, donnees, lecture, langue, macros, libelleEnvoyer]);
+    // `donnees` ne sert qu'à la naissance du modèle : la copie en cours fait foi ensuite.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contenu, lecture, langue, libelleEnvoyer]);
+  useEffect(() => {
+    precedent.current = modele;
+  }, [modele]);
+  useEffect(() => {
+    if (macrosLues.current === macros) return;
+    macrosLues.current = macros;
+    modele.locStrsChanged();
+  }, [macros, modele]);
 
   useEffect(() => {
     const sombre = document.documentElement.classList.contains("dark");
