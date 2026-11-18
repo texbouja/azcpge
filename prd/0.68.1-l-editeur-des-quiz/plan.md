@@ -229,6 +229,14 @@ de la couche 1.
   la ligne ne sépare plus. Les prérequis du quiz EVN (trois lignes) sont
   réécrits en liste.
 
+- Recette au navigateur (chemin de la direction, bureau et téléphone) :
+  l'ancienne adresse `?vue=quiz&formulaire=…` mène à
+  `/lms/quiz?pour=c1|mathematiques&formulaire=…` ; les onglets sont
+  *Édition | Essayer | Résultats*, sans le *Publier* des publications ;
+  l'accueil rend une liste à puces, le gras et les formules ; la carte, en
+  compact, coupe à deux lignes ; un clic sur sa description ouvre le quiz.
+  L'entrée *Quiz* prenait l'icône des activités : elle a la sienne.
+
 ### Reste à faire
 
 - Couche 3 : le rendu élève à la charte.
