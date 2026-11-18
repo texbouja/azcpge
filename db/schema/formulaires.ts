@@ -17,6 +17,9 @@ export const formulaires = pgTable('formulaires', {
   annee: text('annee').notNull(),
   auteur: text('auteur').notNull(),
   titre: text('titre').notNull(),
+  /** L'accueil d'un quiz (0188) : ce qu'il évalue, ce qu'il suppose acquis. */
+  description: text('description'),
+  prerequis: text('prerequis'),
   matiereId: text('matiere_id').references(() => matieres.id),
   definition: jsonb('definition').notNull(),
   version: integer('version').notNull().default(1),

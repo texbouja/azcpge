@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
-import { Remplir, dateCourte } from "@/components/formulaires/remplir";
+import { Remplir, SectionsDuQuiz, dateCourte } from "@/components/formulaires/remplir";
 import { Gestion, Resultats, type OuDuFormulaire } from "@/components/formulaires/gestion";
 import type { FormulaireListe } from "@/lib/formulaires/en-base";
 import { cn } from "@/lib/utils";
@@ -96,6 +96,11 @@ export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire;
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
+                  {f.nature === "quiz" && (
+                    <span className="mt-1 block">
+                      <SectionsDuQuiz description={f.description} prerequis={f.prerequis} compact />
+                    </span>
+                  )}
                 </span>
                 {f.note !== null && <span className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary">{f.note}</span>}
                 {f.aRepondu && f.note === null && <Check className="h-4 w-4 flex-none text-emerald-600" aria-label={t("repondu")} />}

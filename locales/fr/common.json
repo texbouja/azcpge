@@ -5890,6 +5890,10 @@
     "nouveau_quiz": "Nouveau quiz",
     "nouveau_formulaire": "Nouveau formulaire",
     "aucun_quiz": "Aucun quiz",
-    "aucun_formulaire": "Aucun formulaire"
+    "aucun_formulaire": "Aucun formulaire",
+    "description": "Description",
+    "prerequis": "Prérequis",
+    "commencer": "Commencer",
+    "questions_n": "{n, plural, one {# question} other {# questions}}"
   }
 }

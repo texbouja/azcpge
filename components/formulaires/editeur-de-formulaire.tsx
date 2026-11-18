@@ -16,6 +16,9 @@ import { TYPES_ADMIS, type Definition, type Question, type TypeDeQuestion } from
  */
 export interface Reglages {
   titre: string;
+  /** L'accueil d'un quiz (0188) : ce qu'il évalue, ce qu'il suppose acquis. */
+  description: string;
+  prerequis: string;
   anonyme: boolean;
   modifiable: boolean;
   correction: "aussitot" | "a_la_fermeture" | "jamais";
@@ -72,6 +75,14 @@ export function EditeurDeFormulaire({
           <span className="block text-xs text-muted-foreground">{t("titre")}</span>
           <input value={reglages.titre} onChange={(e) => onReglages({ ...reglages, titre: e.target.value })} maxLength={200} className={champ} />
         </label>
+        {quiz &&
+          (["description", "prerequis"] as const).map((cle) => (
+            <label key={cle} className="space-y-0.5 sm:col-span-2">
+              <span className="block text-xs text-muted-foreground">{t(cle)}</span>
+              <textarea dir="auto" value={reglages[cle]} onChange={(e) => onReglages({ ...reglages, [cle]: e.target.value })} rows={3} maxLength={4000} className={champ} />
+              {reglages[cle].includes("$") && <TexteEnLigne texte={reglages[cle]} as="p" className="max-w-[72ch] whitespace-pre-wrap text-sm text-muted-foreground" />}
+            </label>
+          ))}
         <label className="space-y-0.5">
           <span className="block text-xs text-muted-foreground">{t("ouvre_le")}</span>
           <input type="datetime-local" value={reglages.ouvreLe} onChange={(e) => onReglages({ ...reglages, ouvreLe: e.target.value })} className={champ} />

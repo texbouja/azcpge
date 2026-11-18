@@ -27,6 +27,8 @@ interface Lu {
   id: string;
   nature: "sondage" | "quiz";
   titre: string;
+  description: string | null;
+  prerequis: string | null;
   definition: { elements?: Question[] };
   anonyme: boolean;
   modifiable: boolean;
@@ -37,7 +39,7 @@ interface Lu {
   public: { classes: string[]; cohortes: string[]; personnes: string[] };
 }
 
-const VIDE: Reglages = { titre: "", anonyme: false, modifiable: true, correction: "a_la_fermeture", ouvreLe: "", fermeLe: "" };
+const VIDE: Reglages = { titre: "", description: "", prerequis: "", anonyme: false, modifiable: true, correction: "a_la_fermeture", ouvreLe: "", fermeLe: "" };
 
 export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuDuFormulaire; nature: "sondage" | "quiz"; onFait: (id: string | null) => void }) {
   const t = useTranslations("formulaires");
@@ -68,7 +70,7 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
     try {
       const b = JSON.parse(lu) as { questions: Question[]; reglages: Reglages; classes: string[]; professeurs: boolean };
       setQuestions(b.questions);
-      setReglages(b.reglages);
+      setReglages({ ...VIDE, ...b.reglages });
       setClasses(b.classes);
       setProfesseurs(b.professeurs);
     } catch {
@@ -89,7 +91,7 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
       const f = ((await r.json()) as { formulaire: Lu }).formulaire;
       setLu(f);
       setQuestions(questionsEditables(f.definition));
-      setReglages({ titre: f.titre, anonyme: f.anonyme, modifiable: f.modifiable, correction: f.correction, ouvreLe: f.ouvreLe ?? "", fermeLe: f.fermeLe ?? "" });
+      setReglages({ titre: f.titre, description: f.description ?? "", prerequis: f.prerequis ?? "", anonyme: f.anonyme, modifiable: f.modifiable, correction: f.correction, ouvreLe: f.ouvreLe ?? "", fermeLe: f.fermeLe ?? "" });
       setClasses(f.public.classes);
       setProfesseurs(f.public.personnes.length > 0);
       setPret(true);

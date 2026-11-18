@@ -42,6 +42,9 @@ export interface PublicDuFormulaire {
 
 export interface Reglages {
   titre: string;
+  /** L'accueil d'un quiz : ce qu'il évalue, ce qu'il suppose acquis. */
+  description: string | null;
+  prerequis: string | null;
   definition: Definition;
   anonyme: boolean;
   modifiable: boolean;
@@ -64,6 +67,8 @@ export async function creerLeFormulaire(
     annee: f.annee,
     auteur: f.auteur.toLowerCase(),
     titre: f.titre,
+    description: f.description,
+    prerequis: f.prerequis,
     matiereId: f.matiereId,
     definition: f.definition,
     anonyme: f.anonyme,
@@ -102,7 +107,7 @@ export async function modifierLeFormulaire(tx: Tx, id: string, r: Reglages & { p
   }
   await tx
     .update(formulaires)
-    .set({ titre: r.titre, definition: r.definition, version, anonyme: r.anonyme, modifiable: r.anonyme ? false : r.modifiable, correction: r.correction, ouvreLe: r.ouvreLe, fermeLe: r.fermeLe, modifieLe: new Date() })
+    .set({ titre: r.titre, description: r.description, prerequis: r.prerequis, definition: r.definition, version, anonyme: r.anonyme, modifiable: r.anonyme ? false : r.modifiable, correction: r.correction, ouvreLe: r.ouvreLe, fermeLe: r.fermeLe, modifieLe: new Date() })
     .where(eq(formulaires.id, id));
   if (r.public) await poserLePublic(tx, id, r.public);
   return 'ok';
@@ -159,6 +164,8 @@ export interface FormulaireDuRepondant {
   id: string;
   nature: Nature;
   titre: string;
+  description: string | null;
+  prerequis: string | null;
   etat: EtatDOuverture;
   ouvreLe: string | null;
   fermeLe: string | null;
@@ -196,6 +203,8 @@ export async function formulaireDuRepondant(base: Base, id: string, personneId: 
     id: f.id,
     nature: f.nature,
     titre: f.titre,
+    description: f.description,
+    prerequis: f.prerequis,
     etat,
     ouvreLe: f.ouvreLe?.toISOString() ?? null,
     fermeLe: f.fermeLe?.toISOString() ?? null,
@@ -323,6 +332,8 @@ export interface FormulaireListe {
   id: string;
   nature: Nature;
   titre: string;
+  description: string | null;
+  prerequis: string | null;
   auteur: string;
   etat: EtatDOuverture;
   ouvreLe: string | null;
@@ -393,6 +404,8 @@ export async function formulairesDeLEspace(
       id: f.id,
       nature: f.nature,
       titre: l.titre as string,
+      description: (l.description as string | null) ?? null,
+      prerequis: (l.prerequis as string | null) ?? null,
       auteur: l.auteur as string,
       etat,
       ouvreLe: f.ouvreLe?.toISOString() ?? null,

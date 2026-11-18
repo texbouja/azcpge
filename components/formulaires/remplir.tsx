@@ -31,6 +31,7 @@ export function Remplir({ id, onRepondu }: { id: string; onRepondu?: () => void 
   const macros = usePreambule();
   const [f, setF] = useState<FormulaireDuRepondant | null | "erreur">(null);
   const [envoi, setEnvoi] = useState<"refuse" | null>(null);
+  const [commence, setCommence] = useState(false);
 
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/formulaires/${id}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -66,6 +67,8 @@ export function Remplir({ id, onRepondu }: { id: string; onRepondu?: () => void 
 
   const lecture = f.etat !== "ouvert" || (f.aRepondu && !f.modifiable);
   const corrige = f.reponse?.parQuestion;
+  // L'accueil d'un quiz (0188) : avant la première question, tant qu'il n'y a ni copie ni correction.
+  const accueil = f.nature === "quiz" && !f.aRepondu && !corrige && !commence;
 
   return (
     <div className="space-y-3">
@@ -81,7 +84,9 @@ export function Remplir({ id, onRepondu }: { id: string; onRepondu?: () => void 
         )}
       </div>
       {envoi === "refuse" && <p role="alert" className="text-sm text-destructive">{t("envoi_refuse")}</p>}
-      {f.etat === "a_venir" ? null : f.anonyme && f.aRepondu ? (
+      {accueil ? (
+        <AccueilDuQuiz f={f} onCommencer={f.etat === "ouvert" ? () => setCommence(true) : undefined} />
+      ) : f.etat === "a_venir" ? null : f.anonyme && f.aRepondu ? (
         <p className="text-sm text-muted-foreground">{t("anonyme_merci")}</p>
       ) : corrige ? (
         <Correction definition={f.definition} donnees={f.reponse?.donnees ?? {}} parQuestion={corrige} />
@@ -89,6 +94,49 @@ export function Remplir({ id, onRepondu }: { id: string; onRepondu?: () => void 
         <Surface definition={f.definition} donnees={f.reponse?.donnees ?? null} lecture={lecture} langue={locale} macros={macros} libelleEnvoyer={t(f.aRepondu ? "renvoyer" : "envoyer")} onEnvoyer={envoyer} />
       )}
     </div>
+  );
+}
+
+/** **L'accueil d'un quiz** : sa description, ses prérequis, et de quoi commencer. */
+function AccueilDuQuiz({ f, onCommencer }: { f: FormulaireDuRepondant; onCommencer?: () => void }) {
+  const t = useTranslations("formulaires");
+  return (
+    <div className="space-y-4">
+      <SectionsDuQuiz description={f.description} prerequis={f.prerequis} />
+      <div className="flex flex-wrap items-center gap-3">
+        {onCommencer && (
+          <button type="button" onClick={onCommencer} className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            {t("commencer")}
+          </button>
+        )}
+        <span className="text-xs text-muted-foreground">{t("questions_n", { n: questionsDe(f.definition).length })}</span>
+      </div>
+    </div>
+  );
+}
+
+/** *Description* et *Prérequis* d'un quiz, ceux qui sont écrits. */
+export function SectionsDuQuiz({ description, prerequis, compact = false }: { description: string | null; prerequis: string | null; compact?: boolean }) {
+  const t = useTranslations("formulaires");
+  const sections = ([["description", description], ["prerequis", prerequis]] as const).filter(([, texte]) => !!texte);
+  if (!sections.length) return null;
+  const Bloc = compact ? "span" : "div";
+  return (
+    <Bloc className={compact ? "block space-y-0.5" : "space-y-3"}>
+      {sections.map(([cle, texte]) =>
+        compact ? (
+          <span key={cle} className="line-clamp-2 block max-w-[72ch] text-xs text-muted-foreground">
+            <span className="font-medium text-foreground/80">{t(cle)} · </span>
+            <TexteEnLigne texte={texte!} />
+          </span>
+        ) : (
+          <section key={cle} className="space-y-1">
+            <h3 className="text-sm font-semibold">{t(cle)}</h3>
+            <TexteEnLigne texte={texte!} as="p" className="max-w-[72ch] whitespace-pre-wrap text-sm" />
+          </section>
+        )
+      )}
+    </Bloc>
   );
 }
 

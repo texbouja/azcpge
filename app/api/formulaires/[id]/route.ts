@@ -36,6 +36,8 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
           espace: f.espace,
           categorie: f.categorie,
           titre: f.titre,
+          description: f.description,
+          prerequis: f.prerequis,
           definition: f.definition,
           anonyme: f.anonyme,
           modifiable: f.modifiable,

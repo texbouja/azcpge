@@ -76,3 +76,16 @@ plus (images, matrices).
   brouillon, même public et mêmes questions, ouverture et fermeture une
   semaine plus tard ; elle s'ouvre pour qu'on corrige les jours. Réponse à
   « un même formulaire doit être publié chaque semaine » (Restauration).
+
+## Ajouté le 18 nov. 2026
+
+- **Un choix qui porte une barre se garde entier** : SurveyJS lisait
+  `valeur|texte` dans un choix et coupait un module ou une norme ; son
+  séparateur est remplacé par un caractère de contrôle (serveur et
+  navigateur).
+- **L'accueil d'un quiz** (Sadik) : *Description* et *Prérequis*, deux
+  textes de l'auteur (migration 0188, colonnes `description` et
+  `prerequis`), écrits dans l'éditeur d'un quiz. Avant la première
+  question, l'élève lit les deux et *Commence* ; ils figurent aussi sur la
+  carte du quiz, en deux lignes au plus. Sans copie ni correction
+  seulement : un quiz rendu s'ouvre sur sa correction.

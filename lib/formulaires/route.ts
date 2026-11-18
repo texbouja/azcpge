@@ -64,10 +64,14 @@ export function lireLesReglages(corps: Record<string, unknown>, fuseau: string):
   const fermeLe = heure(corps.fermeLe);
   if (ouvreLe && fermeLe && fermeLe <= ouvreLe) return { ok: false, error: 'fermeture_avant_ouverture', champs: ['fermeLe'] };
   const anonyme = corps.anonyme === true;
+  // Ce que l'auteur a écrit, tel quel ; un texte vide n'est rien.
+  const texte = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 4000) : null);
   return {
     ok: true,
     reglages: {
       titre,
+      description: texte(corps.description),
+      prerequis: texte(corps.prerequis),
       definition,
       anonyme,
       modifiable: !anonyme && corps.modifiable !== false,
