@@ -21,7 +21,8 @@ describe('l’adresse signée de l’original', () => {
     const [corps, sig] = jeton.split('.');
     const autre = Buffer.from(JSON.stringify({ ...source, blob: 'autre', jusqua: Date.now() + 60_000 })).toString('base64url');
     expect(lireLaSource(`${autre}.${sig}`)).toBeNull();
-    expect(lireLaSource(`${corps}.x${sig.slice(1)}`)).toBeNull();
+    // Un caractère vraiment changé : remplacer par « x » un « x » ne retouchait rien (une fois sur 64).
+    expect(lireLaSource(`${corps}.${sig[0] === 'x' ? 'y' : 'x'}${sig.slice(1)}`)).toBeNull();
     expect(lireLaSource('n-importe-quoi')).toBeNull();
   });
 });
