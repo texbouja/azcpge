@@ -306,6 +306,25 @@ l'un sous l'autre, plus hauts que la question.
 - Recette au navigateur : téléphone en sombre et bureau en clair, les deux
   boutons sur une ligne, 34 px de haut (contre deux blocs pleine largeur).
 
+### 18 nov. 2026 — rien ne se tronque dans le corps d'une question
+
+Sadik, deux captures au téléphone : « Interdire de tronquer une ligne dans
+le corps d'une question. » Les choix « M ↦ χ_M » et « |||A|||₂ ⩽ ‖A‖₂ »
+s'affichaient « M ↦ … » et « |||A|||₂ ⩽ … ».
+
+- Cause : SurveyJS enferme le libellé d'un choix dans `.sv-string-viewer`
+  (`overflow: hidden`, `text-overflow: ellipsis`) sous un parent en
+  `white-space: nowrap`. L'indice d'une formule KaTeX dépasse sa boîte de
+  quelques pixels, et le libellé se coupait.
+- `surface.css` : dans `.sd-question`, libellés, titres et descriptions
+  reviennent à la ligne et ne masquent plus rien ; KaTeX coupe une formule
+  en ligne après une relation ; une formule centrée trop large défile.
+- Recette au téléphone (iPhone 13, sombre ; 320 px de large) sur les 19
+  questions du quiz EVN, dans *Essayer* : aucun texte masqué, aucune page
+  plus large que l'écran ; les deux choix des captures sont entiers. La
+  seule ellipse qui reste est celle de la case de saisie d'une réponse
+  numérique, qui n'est pas du texte de la question.
+
 ### Reste à faire
 
 - Couche 3 : le rendu élève à la charte, pager compris.
