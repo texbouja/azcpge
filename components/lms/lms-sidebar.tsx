@@ -68,7 +68,8 @@ const ICONES: Array<[RegExp, LucideIcon, Teinte]> = [
   [/^\/lms\/simulations/, Mic, "rose"],
   [/^\/lms\/publications/, Newspaper, "bleu"],
   [/^\/lms\/cahier/, NotebookPen, "violet"],
-  // Les quiz (0.68.1) : l'icône de leurs cartes.
+  // Les quiz (0.68.1) : un cours a sa matière en monogramme ; une activité, la marque des activités.
+  [/^\/lms\/quiz\/activite\//, UsersRound, "emeraude"],
   [/^\/lms\/quiz/, ClipboardList, "orange"],
   [/^\/lms\/espace\//, FolderOpen, "cyan"],
   [/^\/lms\/activites/, Users, "emeraude"],
@@ -87,7 +88,7 @@ export function monogramme(matiere: string): string {
 
 /** Le cours d'une adresse : sa classe et sa matière ; `null` hors cours. */
 const coursDe = (href: string) => {
-  const m = /^\/lms\/cours\/([^/]+)\/([^/]+)/.exec(href);
+  const m = /^\/lms\/(?:quiz\/)?cours\/([^/]+)\/([^/]+)/.exec(href);
   return m ? { matiereId: m[2] } : null;
 };
 

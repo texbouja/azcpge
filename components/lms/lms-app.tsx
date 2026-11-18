@@ -26,7 +26,7 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_CAHIER, HREF_CAHIERS, HREF_CORBEILLE, HREF_PUBLICATIONS, HREF_QUIZ, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
+import { HREF_CAHIER, HREF_CAHIERS, HREF_CORBEILLE, HREF_PUBLICATIONS, HREF_QUIZ, cibleDesQuiz, hrefDeLEspace, hrefDuCours, monterLaBarre, sectionDesQuiz } from "@/lib/lms/barre";
 import { LmsCorbeille } from "@/components/lms/lms-corbeille";
 import { LmsCahierDuProfesseur } from "@/components/lms/lms-cahier-du-professeur";
 import { LmsQuiz } from "@/components/lms/lms-quiz";
@@ -150,6 +150,12 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
         return { ...e, badge: donnees.nouveaux[`${classeId}|${matiereId}`] };
       }),
     }));
+    // **Quiz** (0.68.1) : leur section, après les cours de l'année, avant les années passées.
+    const quiz = sectionDesQuiz(donnees, t("onglet_quiz"));
+    if (quiz) {
+      const passee = montees.findIndex((s) => s.id.startsWith("annee-"));
+      montees.splice(passee < 0 ? montees.length : passee, 0, quiz as (typeof montees)[number]);
+    }
     // **Colles** (0.22, lot 6) : dès qu'on en a une, comme colleur ou élève —
     // même sans cours (un colleur extérieur).
     // Le programme de la semaine (0.28) : au professeur d'une matière qui a des colles.
@@ -203,6 +209,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   // Le fil d'une archive n'a pas d'entrée dans la barre, mais son adresse mène ;
   // de même, pour la direction, chaque cours, qu'on ouvre depuis sa classe.
   const cachees = [
+    // L'écran des quiz à sélecteur : celui de la direction ; ailleurs, une adresse d'avant qui y mène encore.
+    { href: HREF_QUIZ, libelle: t("onglet_quiz") },
     ...(donnees?.cohortes ?? []).map((k) => ({ href: hrefDeLActivite(k.id), libelle: k.nom })),
     ...(donnees?.tout ? donnees.cours.filter((c) => c.annee === annee).map((c) => ({ href: hrefDuCours(c), libelle: c.matiere })) : []),
   ];
@@ -236,6 +244,11 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_CAHIER) return t("cahier_de_textes");
     if (regardee.href === HREF_CORBEILLE) return t("corbeille");
     if (regardee.href === HREF_QUIZ) return t("onglet_quiz");
+    const desQuiz = cibleDesQuiz(regardee.href);
+    if (desQuiz) {
+      const nom = "cohorteId" in desQuiz ? donnees.cohortes?.find((k) => k.id === desQuiz.cohorteId)?.nom : (() => { const c = donnees.cours.find((x) => x.classeId === desQuiz.classeId && x.matiereId === desQuiz.matiereId); return c ? `${c.classe} · ${c.matiere}` : undefined; })();
+      return nom ? `${t("onglet_quiz")} · ${nom}` : t("onglet_quiz");
+    }
     if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_SIMULATIONS) return t("mes_simulations");
     if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
@@ -411,8 +424,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
               <LmsBanque titre={titre} />
             ) : regardee?.href === HREF_PROGRAMME ? (
               <LmsProgrammeDeColle titre={titre} />
-            ) : regardee?.href === HREF_QUIZ ? (
-              <LmsQuiz titre={titre} donnees={donnees} />
+            ) : regardee?.href === HREF_QUIZ || cibleDesQuiz(regardee?.href ?? "") ? (
+              <LmsQuiz key={regardee.href} titre={titre} donnees={donnees} cible={cibleDesQuiz(regardee.href)} />
             ) : regardee?.href === HREF_CORBEILLE ? (
               <LmsCorbeille titre={titre} />
             ) : regardee?.href === HREF_CAHIER ? (

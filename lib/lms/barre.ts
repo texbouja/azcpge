@@ -54,12 +54,48 @@ export const HREF_CAHIER = '/lms/cahier';
 /** Ses publications supprimées, trente jours (0.42, lot 8). */
 export const HREF_CORBEILLE = '/lms/corbeille';
 /**
- * **Les quiz** (0.68.1, Sadik : « il mérite bien son propre écran dans *Mes
- * cours* ») : un écran, tous les cours et activités, l'un choisi en tête —
- * comme le cahier de textes. Le professeur l'a dans *Mes cours*, l'élève
- * dans la section de sa classe, la direction dans *Cours*.
+ * **Les quiz** (0.68.1). Leur section à eux, une entrée par cours ou
+ * activité (Sadik, 18 nov. : « Quiz a besoin d'une section à part dans LMS,
+ * les écrans deviennent ceux des matières »). La direction, qui voit tous
+ * les cours, garde un écran où le cours se choisit en tête (`HREF_QUIZ`).
  */
 export const HREF_QUIZ = '/lms/quiz';
+export const hrefDesQuizDuCours = (c: Pick<Cours, 'classeId' | 'matiereId'>) => `${HREF_QUIZ}/cours/${c.classeId}/${c.matiereId}`;
+export const hrefDesQuizDeLActivite = (id: string) => `${HREF_QUIZ}/activite/${id}`;
+
+/** Ce que désigne l'adresse d'un écran de quiz : un cours, une activité ; `null` sinon. Pur. */
+export function cibleDesQuiz(href: string): { classeId: string; matiereId: string } | { cohorteId: string } | null {
+  const cours = /^\/lms\/quiz\/cours\/([^/]+)\/([^/]+)$/.exec(href);
+  if (cours) return { classeId: cours[1], matiereId: cours[2] };
+  const activite = /^\/lms\/quiz\/activite\/([^/]+)$/.exec(href);
+  return activite ? { cohorteId: activite[1] } : null;
+}
+
+/** Une activité, telle que la barre des quiz la lit. */
+export interface ActiviteDesQuiz {
+  id: string;
+  nom: string;
+  annee: string;
+  finLe: string;
+}
+
+/**
+ * **La section *Quiz*** : les cours de l'année (« MP2 · Maths » pour qui
+ * publie, la matière seule pour l'élève, comme dans sa classe), puis les
+ * activités vivantes. Rien pour la direction (son écran est dans *Cours*),
+ * rien sans cours ni activité. Pur.
+ */
+export function sectionDesQuiz(donnees: DonneesLms & { cohortes?: ActiviteDesQuiz[]; aujourdhui?: string }, titre: string): Section | null {
+  if (donnees.tout) return null;
+  const annee = donnees.anneeCourante;
+  const cours = donnees.cours.filter((c) => c.annee === annee);
+  const activites = (donnees.cohortes ?? []).filter((k) => k.annee === annee && k.finLe >= (donnees.aujourdhui ?? ''));
+  const entrees = [
+    ...cours.map((c) => ({ href: hrefDesQuizDuCours(c), libelle: donnees.publier ? `${c.classe} · ${c.matiere}` : c.matiere })),
+    ...activites.map((k) => ({ href: hrefDesQuizDeLActivite(k.id), libelle: k.nom })),
+  ];
+  return entrees.length ? { id: 'quiz', titre, entrees } : null;
+}
 
 function parClasse(cours: Cours[]): Section[] {
   const sections = new Map<string, Section>();
@@ -98,7 +134,6 @@ export function monterLaBarre(donnees: DonneesLms, anneeVue: string, libelles: L
         titre: libelles.mesCours,
         entrees: [
           ...deLAnnee.map((c) => ({ href: hrefDuCours(c), libelle: `${c.classe} · ${c.matiere}` })),
-          ...(libelles.quiz ? [{ href: HREF_QUIZ, libelle: libelles.quiz }] : []),
           { href: HREF_CAHIER, libelle: libelles.cahier ?? HREF_CAHIER },
           { href: HREF_CORBEILLE, libelle: libelles.corbeille ?? HREF_CORBEILLE }
         ]
@@ -115,10 +150,7 @@ export function monterLaBarre(donnees: DonneesLms, anneeVue: string, libelles: L
       });
     }
   } else {
-    const classes = parClasse(deLAnnee);
-    // Une entrée, à la fin de la (première) classe de l'année.
-    if (libelles.quiz && classes[0]) classes[0].entrees.push({ href: HREF_QUIZ, libelle: libelles.quiz });
-    sections.push(...classes);
+    sections.push(...parClasse(deLAnnee));
   }
 
   for (const annee of donnees.annees.filter((a) => a !== donnees.anneeCourante)) {

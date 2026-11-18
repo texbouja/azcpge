@@ -7,7 +7,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { heureMuraleAffichee, jourMuralEnMots } from "@/lib/lms/affichage";
-import { HREF_CAHIER, HREF_QUIZ, hrefDuCours } from "@/lib/lms/barre";
+import { HREF_CAHIER, HREF_QUIZ, hrefDesQuizDeLActivite, hrefDesQuizDuCours, hrefDuCours } from "@/lib/lms/barre";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LmsAnnonce } from "@/components/lms/lms-annonce";
 import { LmsPublication } from "@/components/lms/lms-publication";
@@ -97,11 +97,13 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
   useEffect(() => {
     if (!versLesQuiz) return;
     const q = new URLSearchParams();
-    q.set("pour", portee.genre === "cours" ? `${portee.classeId}|${portee.matiereId}` : portee.genre === "cohorte" ? `activite:${portee.id}` : "");
     const ouvert = parametres?.get("formulaire");
     if (ouvert) q.set("formulaire", ouvert);
-    router.replace(`${HREF_QUIZ}?${q}` as never);
-  }, [versLesQuiz, portee, parametres, router]);
+    // La direction n'a qu'un écran, au cours choisi en tête ; les autres, celui du cours ou de l'activité.
+    if (donnees.tout) q.set("pour", portee.genre === "cours" ? `${portee.classeId}|${portee.matiereId}` : portee.genre === "cohorte" ? `activite:${portee.id}` : "");
+    const ou = donnees.tout ? HREF_QUIZ : portee.genre === "cours" ? hrefDesQuizDuCours(portee) : portee.genre === "cohorte" ? hrefDesQuizDeLActivite(portee.id) : HREF_QUIZ;
+    router.replace(`${ou}${q.size ? `?${q}` : ""}` as never);
+  }, [versLesQuiz, portee, parametres, router, donnees.tout]);
 
   // Une ancienne adresse `?vue=cahier` d'un professeur mène à son écran.
   const versLeCahier = demandee && portee.genre === "cours" && !donnees.tout;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monterLaBarre, type DonneesLms } from '@/lib/lms/barre';
+import { cibleDesQuiz, monterLaBarre, sectionDesQuiz, type DonneesLms } from '@/lib/lms/barre';
 import { espacesDuProfesseur, rangerLesCours, type Cours } from '@/lib/lms/cours';
 
 const c = (annee: string, classe: string, niveau: string, matiere: string): Cours => ({
@@ -72,15 +72,32 @@ describe('les espaces communs d’un professeur', () => {
     expect(espacesDuProfesseur([cours]).map((e) => e.id)).toContain('profs');
   });
 
-  it('les quiz ont leur entrée (0.68.1) : professeur, élève, direction', () => {
+  it('les quiz ont leur section (0.68.1) : une entrée par cours, puis par activité vivante', () => {
     const avecQuiz = { ...libelles, quiz: 'Quiz' };
-    const prof = monterLaBarre({ ...base, publier: true, cours: [c('2026-2027', 'MP2', 'MP', 'Maths')] }, '2026-2027', avecQuiz);
-    expect(prof[0].entrees.map((e) => e.libelle)).toEqual(['MP2 · Maths', 'Quiz', 'Cahier de textes', '/lms/corbeille']);
-    expect(prof[0].entrees[1].href).toBe('/lms/quiz');
-    const eleve = monterLaBarre({ ...base, cours: [c('2026-2027', 'MP2', 'MP', 'Maths'), c('2026-2027', 'MP2', 'MP', 'Physique'), c('2025-2026', 'MPSI1', 'MPSI', 'Maths')] }, '2026-2027', avecQuiz);
-    expect(eleve[0].entrees.map((e) => e.libelle)).toEqual(['Maths', 'Physique', 'Quiz']);
-    expect(eleve[1].entrees.map((e) => e.libelle)).toEqual(['MPSI1 · Maths']);
-    const direction = monterLaBarre({ ...base, tout: true, cours: [c('2026-2027', 'MP2', 'MP', 'Maths')] }, '2026-2027', avecQuiz);
-    expect(direction[0].entrees.map((e) => e.libelle)).toEqual(['Publications', 'Quiz', 'Cahiers de texte']);
+    const cours = [c('2026-2027', 'MP2', 'MP', 'Maths'), c('2026-2027', 'MP2', 'MP', 'Physique'), c('2025-2026', 'MPSI1', 'MPSI', 'Maths')];
+    const cohortes = [
+      { id: 'k1', nom: 'Renforcement', annee: '2026-2027', finLe: '2026-12-20' },
+      { id: 'k2', nom: 'Finie', annee: '2026-2027', finLe: '2026-10-01' },
+    ];
+    const prof = sectionDesQuiz({ ...base, publier: true, cours, cohortes, aujourdhui: '2026-11-18' }, 'Quiz');
+    expect(prof?.entrees.map((e) => [e.href, e.libelle])).toEqual([
+      ['/lms/quiz/cours/MP2-2026-2027/maths', 'MP2 · Maths'],
+      ['/lms/quiz/cours/MP2-2026-2027/physique', 'MP2 · Physique'],
+      ['/lms/quiz/activite/k1', 'Renforcement'],
+    ]);
+    const eleve = sectionDesQuiz({ ...base, cours, cohortes, aujourdhui: '2026-11-18' }, 'Quiz');
+    expect(eleve?.entrees.map((e) => e.libelle)).toEqual(['Maths', 'Physique', 'Renforcement']);
+    expect(sectionDesQuiz({ ...base, tout: true, cours }, 'Quiz')).toBeNull();
+    expect(sectionDesQuiz({ ...base, cours: [] }, 'Quiz')).toBeNull();
+    // Mes cours et la classe n'ont plus d'entrée Quiz ; la direction garde la sienne, dans Cours.
+    expect(monterLaBarre({ ...base, publier: true, cours }, '2026-2027', avecQuiz)[0].entrees.map((e) => e.libelle)).not.toContain('Quiz');
+    expect(monterLaBarre({ ...base, tout: true, cours }, '2026-2027', avecQuiz)[0].entrees.map((e) => e.libelle)).toEqual(['Publications', 'Quiz', 'Cahiers de texte']);
+  });
+
+  it('l’adresse d’un écran de quiz dit son cours ou son activité', () => {
+    expect(cibleDesQuiz('/lms/quiz/cours/c1/mathematiques')).toEqual({ classeId: 'c1', matiereId: 'mathematiques' });
+    expect(cibleDesQuiz('/lms/quiz/activite/k1')).toEqual({ cohorteId: 'k1' });
+    expect(cibleDesQuiz('/lms/quiz')).toBeNull();
+    expect(cibleDesQuiz('/lms/cours/c1/mathematiques')).toBeNull();
   });
 });

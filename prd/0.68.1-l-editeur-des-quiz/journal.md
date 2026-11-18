@@ -22,3 +22,9 @@ l'apparence, mais il réécrit ce que SurveyJS fait nativement (validation,
 classement, échelle, navigation au clavier), contre la règle de délégation
 (14 oct.). On habille d'abord SurveyJS à la charte (couche 3). Ce chemin
 se rouvre si l'habillage ne suffit pas.
+
+**Question** (à Sadik, 18 nov.) : la section *Quiz* donne une entrée par
+cours au professeur et à l'élève. La direction voit tous les cours du
+centre : une entrée par cours ferait plusieurs dizaines de lignes. Elle
+garde donc, en attendant, l'écran où le cours se choisit en tête, dans
+*Cours*. Faut-il lui donner la liste entière, ou une entrée par classe ?
