@@ -116,3 +116,8 @@ Intention : `draft.md` (Sadik, 18 nov. 2026).
   portent la case. L'entrée *Quiz* à sélecteur quitte la section *Cours*.
 - `/lms/quiz` et `?vue=quiz` (adresses d'avant) mènent, pour tous, à
   l'écran du cours ou de l'activité.
+- Recette au navigateur (direction) : la section *Quiz* se tient entre
+  *Activités* et *Éditeurs*, avec MP2 · Maths et l'activité « Novembre -
+  MP Groupe GA3 », ouverte aux quiz par la direction le 18 nov. à 12 h 42 ;
+  `/lms/quiz`, `/lms/quiz?pour=…` et `?vue=quiz` mènent à
+  `/lms/quiz/cours/c1/mathematiques`. Aucune erreur JS.
