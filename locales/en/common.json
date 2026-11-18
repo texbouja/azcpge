@@ -5897,6 +5897,20 @@
     "questions_n": "{n, plural, one {# question} other {# questions}}",
     "vue_essai": "Try it",
     "recommencer": "Start over",
-    "recommencer_aide": "New trial copy, not saved"
+    "recommencer_aide": "New trial copy, not saved",
+    "ajouter_question": "Add a question",
+    "inserer_avant": "Insert a question before",
+    "inserer_apres": "Insert a question after",
+    "dupliquer_question": "Duplicate the question",
+    "annuler": "Undo",
+    "retablir": "Redo",
+    "annuler_raccourci": "Undo (Ctrl+Z)",
+    "retablir_raccourci": "Redo (Ctrl+Shift+Z)",
+    "enregistrer_raccourci": "Save (Ctrl+S)",
+    "enregistre": "Saved",
+    "non_enregistre": "Not saved",
+    "quitter_titre": "Leave without saving?",
+    "quitter_message": "Your changes stay in this device's draft.",
+    "quitter": "Leave"
   }
 }

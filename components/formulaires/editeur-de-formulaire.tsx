@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BetweenHorizontalEnd, BetweenHorizontalStart, CopyPlus, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
-import { changerDeType, proprietesNeuves, type Reserve } from "@/lib/formulaires/edition";
+import { changerDeType, deplacer, dupliquerLaQuestion, inserer, questionNeuve, retirer, type Reserve } from "@/lib/formulaires/edition";
+import { MenuDesTypes } from "@/components/formulaires/menu-des-types";
 import { cn } from "@/lib/utils";
 import { TYPES_ADMIS, type Definition, type Question, type TypeDeQuestion } from "@/lib/formulaires/questions";
 
@@ -32,11 +33,14 @@ const AVEC_CHOIX: TypeDeQuestion[] = ["radiogroup", "checkbox", "ranking"];
 /** Ce qui se corrige : le reste se lit, sans note. */
 const CORRIGEABLES: TypeDeQuestion[] = ["radiogroup", "checkbox", "boolean", "text"];
 
-const nouveauNom = () => `q${Math.random().toString(36).slice(2, 8)}`;
-
-function nouvelle(type: TypeDeQuestion): Question {
-  return { type, name: nouveauNom(), title: "", ...proprietesNeuves(type) };
+/** Ce que l'éditeur modifie, d'un seul geste (0.68.1) : un geste, un pas d'historique. */
+export interface EtatEdite {
+  questions: Question[];
+  reglages: Reglages;
+  reserve: Reserve;
 }
+/** `cle` : le champ d'une frappe continue, que l'historique regroupe. */
+export type Changer = (partiel: Partial<EtatEdite>, cle?: string | null) => void;
 
 export function questionsEditables(d: Definition): Question[] {
   return [...(d.elements ?? []), ...(d.pages ?? []).flatMap((p) => p.elements ?? [])];
@@ -45,70 +49,89 @@ export function questionsEditables(d: Definition): Question[] {
 export function EditeurDeFormulaire({
   quiz,
   questions,
-  onQuestions,
   reglages,
-  onReglages,
   reserve,
-  onReserve,
+  onChanger,
+  focaliser,
+  onFocaliser,
 }: {
   quiz: boolean;
   questions: Question[];
-  onQuestions: (q: Question[]) => void;
   reglages: Reglages;
-  onReglages: (r: Reglages) => void;
   /** Ce que les changements de type ont mis de côté (0.68.1) : jamais enregistré. */
   reserve: Reserve;
-  onReserve: (r: Reserve) => void;
+  onChanger: Changer;
+  /** La question à amener sous les yeux, son énoncé prêt à la frappe (une question insérée). */
+  focaliser: string | null;
+  onFocaliser: (nom: string | null) => void;
 }) {
   const t = useTranslations("formulaires");
   const [aRetirer, setARetirer] = useState<number | null>(null);
   const champ = "w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
-  const changer = (i: number, q: Partial<Question>) => onQuestions(questions.map((x, j) => (j === i ? { ...x, ...q } : x)));
-  const deplacer = (i: number, d: -1 | 1) => {
-    const l = [...questions];
-    [l[i], l[i + d]] = [l[i + d], l[i]];
-    onQuestions(l);
+  const changer = (i: number, q: Partial<Question>, cle: string | null = null) =>
+    onChanger({ questions: questions.map((x, j) => (j === i ? { ...x, ...q } : x)) }, cle && `${questions[i].name}:${cle}`);
+  const regler = (r: Partial<Reglages>, cle: string | null = null) => onChanger({ reglages: { ...reglages, ...r } }, cle && `reglages:${cle}`);
+  const ajouter = (position: number, type: TypeDeQuestion) => {
+    const q = questionNeuve(type, questions);
+    onChanger({ questions: inserer(questions, position, q) });
+    onFocaliser(q.name);
   };
+  const dupliquer = (i: number) => {
+    const { questions: l, copie } = dupliquerLaQuestion(questions, i);
+    onChanger({ questions: l });
+    onFocaliser(copie.name);
+  };
+
+  // Une question insérée vient sous les yeux, son énoncé prêt à la frappe.
+  useEffect(() => {
+    if (!focaliser) return;
+    const zone = document.querySelector<HTMLTextAreaElement>(`[data-question="${focaliser}"] textarea`);
+    if (zone) {
+      zone.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      zone.focus({ preventScroll: true });
+    }
+    onFocaliser(null);
+  }, [focaliser, onFocaliser]);
 
   return (
     <div className="space-y-4">
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="space-y-0.5 sm:col-span-2">
           <span className="block text-xs text-muted-foreground">{t("titre")}</span>
-          <input value={reglages.titre} onChange={(e) => onReglages({ ...reglages, titre: e.target.value })} maxLength={200} className={champ} />
+          <input value={reglages.titre} onChange={(e) => regler({ titre: e.target.value }, "titre")} maxLength={200} className={champ} />
         </label>
         {quiz &&
           (["description", "prerequis"] as const).map((cle) => (
             <label key={cle} className="space-y-0.5 sm:col-span-2">
               <span className="block text-xs text-muted-foreground">{t(cle)}</span>
-              <textarea dir="auto" value={reglages[cle]} onChange={(e) => onReglages({ ...reglages, [cle]: e.target.value })} rows={3} maxLength={4000} className={champ} />
+              <textarea dir="auto" value={reglages[cle]} onChange={(e) => regler({ [cle]: e.target.value }, cle)} rows={3} maxLength={4000} className={champ} />
               {reglages[cle].includes("$") && <TexteEnLigne texte={reglages[cle]} as="p" className="max-w-[72ch] whitespace-pre-wrap text-sm text-muted-foreground" />}
             </label>
           ))}
         <label className="space-y-0.5">
           <span className="block text-xs text-muted-foreground">{t("ouvre_le")}</span>
-          <input type="datetime-local" value={reglages.ouvreLe} onChange={(e) => onReglages({ ...reglages, ouvreLe: e.target.value })} className={champ} />
+          <input type="datetime-local" value={reglages.ouvreLe} onChange={(e) => regler({ ouvreLe: e.target.value })} className={champ} />
         </label>
         <label className="space-y-0.5">
           <span className="block text-xs text-muted-foreground">{t("ferme_le")}</span>
-          <input type="datetime-local" value={reglages.fermeLe} onChange={(e) => onReglages({ ...reglages, fermeLe: e.target.value })} className={champ} />
+          <input type="datetime-local" value={reglages.fermeLe} onChange={(e) => regler({ fermeLe: e.target.value })} className={champ} />
         </label>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm sm:col-span-2">
           {!quiz && (
             <label className="inline-flex items-center gap-2" title={t("anonyme_aide")}>
-              <input type="checkbox" checked={reglages.anonyme} onChange={(e) => onReglages({ ...reglages, anonyme: e.target.checked, modifiable: e.target.checked ? false : reglages.modifiable })} />
+              <input type="checkbox" checked={reglages.anonyme} onChange={(e) => regler({ anonyme: e.target.checked, modifiable: e.target.checked ? false : reglages.modifiable })} />
               {t("anonyme")}
             </label>
           )}
           <label className={cn("inline-flex items-center gap-2", reglages.anonyme && "opacity-50")}>
-            <input type="checkbox" checked={reglages.modifiable} disabled={reglages.anonyme} onChange={(e) => onReglages({ ...reglages, modifiable: e.target.checked })} />
+            <input type="checkbox" checked={reglages.modifiable} disabled={reglages.anonyme} onChange={(e) => regler({ modifiable: e.target.checked })} />
             {t("modifiable")}
           </label>
           {quiz && (
             <label className="inline-flex items-center gap-2">
               {t("correction")}
-              <select value={reglages.correction} onChange={(e) => onReglages({ ...reglages, correction: e.target.value as Reglages["correction"] })} className="rounded-md border border-border bg-background px-2 py-1 text-sm">
+              <select value={reglages.correction} onChange={(e) => regler({ correction: e.target.value as Reglages["correction"] })} className="rounded-md border border-border bg-background px-2 py-1 text-sm">
                 <option value="aussitot">{t("correction_aussitot")}</option>
                 <option value="a_la_fermeture">{t("correction_a_la_fermeture")}</option>
                 <option value="jamais">{t("correction_jamais")}</option>
@@ -120,13 +143,12 @@ export function EditeurDeFormulaire({
 
       <ol className="space-y-3">
         {questions.map((q, i) => (
-          <li key={q.name} className="space-y-2 rounded-md border border-border p-3">
-            <div className="flex items-center gap-2">
+          <li key={q.name} data-question={q.name} className="space-y-2 rounded-md border border-border p-3">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold tabular-nums text-muted-foreground">{i + 1}</span>
               <select value={q.type} onChange={(e) => {
                   const suite = changerDeType(q, e.target.value as TypeDeQuestion, reserve);
-                  onReserve(suite.reserve);
-                  onQuestions(questions.map((x, j) => (j === i ? suite.question : x)));
+                  onChanger({ questions: questions.map((x, j) => (j === i ? suite.question : x)), reserve: suite.reserve });
                 }} className="rounded-md border border-border bg-background px-2 py-1 text-xs">
                 {TYPES_ADMIS.map((ty) => (
                   <option key={ty} value={ty}>
@@ -139,10 +161,15 @@ export function EditeurDeFormulaire({
                 {t("obligatoire")}
               </label>
               <span className="ms-auto flex items-center gap-0.5">
-                <button type="button" onClick={() => deplacer(i, -1)} disabled={i === 0} aria-label={t("monter")} className="rounded p-1 hover:bg-muted disabled:opacity-30">
+                <MenuDesTypes icone={<BetweenHorizontalStart className="h-3.5 w-3.5" />} libelle={t("inserer_avant")} onChoisir={(ty) => ajouter(i, ty)} />
+                <MenuDesTypes icone={<BetweenHorizontalEnd className="h-3.5 w-3.5" />} libelle={t("inserer_apres")} onChoisir={(ty) => ajouter(i + 1, ty)} />
+                <button type="button" onClick={() => dupliquer(i)} aria-label={t("dupliquer_question")} title={t("dupliquer_question")} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <CopyPlus className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" onClick={() => onChanger({ questions: deplacer(questions, i, -1) })} disabled={i === 0} aria-label={t("monter")} title={t("monter")} className="rounded p-1 hover:bg-muted disabled:opacity-30">
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
-                <button type="button" onClick={() => deplacer(i, 1)} disabled={i === questions.length - 1} aria-label={t("descendre")} className="rounded p-1 hover:bg-muted disabled:opacity-30">
+                <button type="button" onClick={() => onChanger({ questions: deplacer(questions, i, 1) })} disabled={i === questions.length - 1} aria-label={t("descendre")} title={t("descendre")} className="rounded p-1 hover:bg-muted disabled:opacity-30">
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
                 <button type="button" onClick={() => setARetirer(i)} aria-label={t("retirer_question")} title={t("retirer_question")} className="rounded p-1 text-destructive hover:bg-destructive/10">
@@ -150,11 +177,11 @@ export function EditeurDeFormulaire({
                 </button>
               </span>
             </div>
-            <textarea dir="auto" value={q.title ?? ""} onChange={(e) => changer(i, { title: e.target.value })} rows={2} placeholder={t("enonce")} className={champ} />
+            <textarea dir="auto" value={q.title ?? ""} onChange={(e) => changer(i, { title: e.target.value }, "enonce")} rows={2} placeholder={t("enonce")} className={champ} />
             {(q.title ?? "").includes("$") && <TexteEnLigne texte={q.title ?? ""} as="p" className="max-w-[72ch] text-sm text-muted-foreground" />}
 
             {AVEC_CHOIX.includes(q.type as TypeDeQuestion) && (
-              <Choix q={q} quiz={quiz} onChange={(x) => changer(i, x)} />
+              <Choix q={q} quiz={quiz} onChange={(x, cle) => changer(i, x, cle ?? null)} />
             )}
             {q.type === "boolean" && quiz && (
               <div className="flex gap-4 text-sm">
@@ -178,7 +205,7 @@ export function EditeurDeFormulaire({
                       {t("bonne_reponse")}
                       <input
                         value={q.correctAnswer === undefined ? "" : String(q.correctAnswer)}
-                        onChange={(e) => changer(i, { correctAnswer: e.target.value === "" ? undefined : q.inputType === "number" ? Number(e.target.value.replace(",", ".")) : e.target.value })}
+                        onChange={(e) => changer(i, { correctAnswer: e.target.value === "" ? undefined : q.inputType === "number" ? Number(e.target.value.replace(",", ".")) : e.target.value }, "bonne")}
                         className="w-28 rounded-md border border-border bg-background px-2 py-1 text-sm"
                       />
                     </label>
@@ -187,7 +214,7 @@ export function EditeurDeFormulaire({
                         ±
                         <input
                           value={q.tolerance === undefined ? "" : String(q.tolerance)}
-                          onChange={(e) => changer(i, { tolerance: e.target.value === "" ? undefined : Number(e.target.value.replace(",", ".")) })}
+                          onChange={(e) => changer(i, { tolerance: e.target.value === "" ? undefined : Number(e.target.value.replace(",", ".")) }, "tolerance")}
                           className="w-20 rounded-md border border-border bg-background px-2 py-1 text-sm"
                         />
                       </label>
@@ -211,7 +238,7 @@ export function EditeurDeFormulaire({
 
       <div className="flex flex-wrap gap-1.5">
         {TYPES_ADMIS.map((ty) => (
-          <button key={ty} type="button" onClick={() => onQuestions([...questions, nouvelle(ty)])} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs hover:bg-muted">
+          <button key={ty} type="button" onClick={() => ajouter(questions.length, ty)} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs hover:bg-muted">
             <Plus className="h-3 w-3" />
             {t(`type_${ty}`)}
           </button>
@@ -222,7 +249,7 @@ export function EditeurDeFormulaire({
         isOpen={aRetirer !== null}
         onClose={() => setARetirer(null)}
         onConfirm={() => {
-          if (aRetirer !== null) onQuestions(questions.filter((_, j) => j !== aRetirer));
+          if (aRetirer !== null) onChanger({ questions: retirer(questions, aRetirer) });
           setARetirer(null);
         }}
         title={t("retirer_question")}
@@ -235,7 +262,7 @@ export function EditeurDeFormulaire({
 }
 
 /** Les choix d'une question, et — en mode quiz — la ou les bonnes. */
-function Choix({ q, quiz, onChange }: { q: Question; quiz: boolean; onChange: (q: Partial<Question>) => void }) {
+function Choix({ q, quiz, onChange }: { q: Question; quiz: boolean; onChange: (q: Partial<Question>, cle?: string) => void }) {
   const t = useTranslations("formulaires");
   const choix = (q.choices as string[] | undefined) ?? [];
   const multiple = q.type === "checkbox";
@@ -266,7 +293,7 @@ function Choix({ q, quiz, onChange }: { q: Question; quiz: boolean; onChange: (q
               l[j] = e.target.value;
               // Une bonne réponse suit son choix quand on le corrige.
               const suit = bonnes.has(c) ? (multiple ? { correctAnswer: [...bonnes].map((x) => (x === c ? e.target.value : x)) } : { correctAnswer: e.target.value }) : {};
-              onChange({ choices: l, ...suit });
+              onChange({ choices: l, ...suit }, `choix:${j}`);
             }}
             placeholder={t("choix_n", { n: j + 1 })}
             className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-sm"

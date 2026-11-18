@@ -80,3 +80,81 @@ export function changerDeType(q: Question, type: TypeDeQuestion, reserve: Reserv
 
   return { question: suite, reserve: { ...reserve, [q.name]: deLaQuestion } };
 }
+
+/** Un nom de question neuf, unique dans le formulaire (le serveur refuse un nom en double). */
+export function nomNeuf(questions: readonly Question[], tirer: () => string = () => Math.random().toString(36).slice(2, 8)): string {
+  const pris = new Set(questions.map((q) => q.name));
+  for (;;) {
+    const nom = `q${tirer()}`;
+    if (!pris.has(nom)) return nom;
+  }
+}
+
+/** Une question neuve du type donné. */
+export function questionNeuve(type: TypeDeQuestion, questions: readonly Question[], tirer?: () => string): Question {
+  return { type, name: nomNeuf(questions, tirer), title: '', ...proprietesNeuves(type) };
+}
+
+/** **Insérer** une question à la position donnée (0 : en tête ; la longueur : à la fin). */
+export function inserer(questions: readonly Question[], position: number, q: Question): Question[] {
+  const i = Math.max(0, Math.min(position, questions.length));
+  return [...questions.slice(0, i), q, ...questions.slice(i)];
+}
+
+/** **Dupliquer** une question : la copie suit l'originale, sous un nom neuf. */
+export function dupliquerLaQuestion(questions: readonly Question[], i: number, tirer?: () => string): { questions: Question[]; copie: Question } {
+  const copie: Question = { ...structuredClone(questions[i]), name: nomNeuf(questions, tirer) };
+  return { questions: inserer(questions, i + 1, copie), copie };
+}
+
+/** **Déplacer** une question d'un cran (−1 : vers le haut) ; sans effet aux bords. */
+export function deplacer(questions: readonly Question[], i: number, sens: -1 | 1): Question[] {
+  const j = i + sens;
+  if (i < 0 || i >= questions.length || j < 0 || j >= questions.length) return [...questions];
+  const l = [...questions];
+  [l[i], l[j]] = [l[j], l[i]];
+  return l;
+}
+
+/** **Retirer** une question. */
+export function retirer(questions: readonly Question[], i: number): Question[] {
+  return questions.filter((_, j) => j !== i);
+}
+
+/**
+ * **L'historique de l'éditeur** — *Annuler* et *Rétablir*. Chaque geste y
+ * pose un état ; la frappe continue dans un même champ (même `cle`, à moins
+ * d'une seconde d'intervalle) s'y regroupe en un seul pas.
+ */
+export interface Historique<T> {
+  passe: T[];
+  present: T;
+  futur: T[];
+  /** Le champ du dernier geste regroupable, et son instant. */
+  cle: string | null;
+  instant: number;
+}
+
+export const PROFONDEUR_DE_L_HISTORIQUE = 200;
+const REGROUPEMENT_MS = 1000;
+
+export function historiqueNeuf<T>(present: T): Historique<T> {
+  return { passe: [], present, futur: [], cle: null, instant: 0 };
+}
+
+export function poser<T>(h: Historique<T>, present: T, cle: string | null, maintenant: number): Historique<T> {
+  if (Object.is(present, h.present)) return h;
+  const regroupe = cle !== null && cle === h.cle && maintenant - h.instant < REGROUPEMENT_MS;
+  const passe = regroupe ? h.passe : [...h.passe, h.present].slice(-PROFONDEUR_DE_L_HISTORIQUE);
+  return { passe, present, futur: [], cle, instant: maintenant };
+}
+
+export function annuler<T>(h: Historique<T>): Historique<T> {
+  if (!h.passe.length) return h;
+  return { passe: h.passe.slice(0, -1), present: h.passe[h.passe.length - 1], futur: [h.present, ...h.futur], cle: null, instant: 0 };
+}
+
+export function retablir<T>(h: Historique<T>): Historique<T> {
+  if (!h.futur.length) return h;
+  return { passe: [...h.passe, h.present], present: h.futur[0], futur: h.futur.slice(1), cle: null, instant: 0 };
+}

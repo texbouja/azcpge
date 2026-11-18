@@ -11,6 +11,7 @@ import { Remplir, SectionsDuQuiz, dateCourte } from "@/components/formulaires/re
 import { Gestion, Resultats, type OuDuFormulaire } from "@/components/formulaires/gestion";
 import type { FormulaireListe } from "@/lib/formulaires/en-base";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /**
  * **Un espace de formulaires** (chantier 0.68) — un écran de *Mur ›
@@ -33,9 +34,13 @@ export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire;
   }, [charger]);
 
   const revenir = () => {
+    setModifie(false);
     ouvrir(null);
     void charger();
   };
+  // Des modifications non enregistrées : quitter l'éditeur se confirme (0.68.1).
+  const [modifie, setModifie] = useState(false);
+  const [quitter, setQuitter] = useState(false);
 
   if (etat === null) return <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />;
   if (etat === "erreur") return <p role="alert" className="p-4 text-sm text-destructive">{t("erreur_indisponible")}</p>;
@@ -48,7 +53,7 @@ export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire;
     const gerer = !lecture && ((etat.ecrire && ouvert === "nouveau") || f?.reponses !== undefined);
     return (
       <div className="mx-auto max-w-3xl space-y-3 px-4 py-4">
-        <button type="button" onClick={revenir} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={() => (modifie ? setQuitter(true) : revenir())} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />
           {titre ?? t(nature === "quiz" ? "les_quiz" : "les_formulaires")}
         </button>
@@ -58,10 +63,11 @@ export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire;
             <Resultats id={f.id} />
           </div>
         ) : gerer ? (
-          <Gestion id={ouvert === "nouveau" ? null : ouvert} ou={ou} nature={nature} onFait={(id) => (id ? ouvrir(id) : revenir())} />
+          <Gestion id={ouvert === "nouveau" ? null : ouvert} ou={ou} nature={nature} onFait={(id) => (id ? ouvrir(id) : revenir())} onModifie={setModifie} />
         ) : (
           <Remplir id={ouvert} onRepondu={() => void charger()} />
         )}
+        <ConfirmDialog isOpen={quitter} onClose={() => setQuitter(false)} onConfirm={() => { setQuitter(false); revenir(); }} title={t("quitter_titre")} message={t("quitter_message")} confirmText={t("quitter")} />
       </div>
     );
   }

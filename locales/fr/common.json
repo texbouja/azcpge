@@ -5897,6 +5897,20 @@
     "questions_n": "{n, plural, one {# question} other {# questions}}",
     "vue_essai": "Essayer",
     "recommencer": "Recommencer",
-    "recommencer_aide": "Nouvelle copie d’essai, non enregistrée"
+    "recommencer_aide": "Nouvelle copie d’essai, non enregistrée",
+    "ajouter_question": "Ajouter une question",
+    "inserer_avant": "Insérer une question avant",
+    "inserer_apres": "Insérer une question après",
+    "dupliquer_question": "Dupliquer la question",
+    "annuler": "Annuler",
+    "retablir": "Rétablir",
+    "annuler_raccourci": "Annuler (Ctrl+Z)",
+    "retablir_raccourci": "Rétablir (Ctrl+Maj+Z)",
+    "enregistrer_raccourci": "Enregistrer (Ctrl+S)",
+    "enregistre": "Enregistré",
+    "non_enregistre": "Non enregistré",
+    "quitter_titre": "Quitter sans enregistrer ?",
+    "quitter_message": "Les modifications restent dans le brouillon de cet appareil.",
+    "quitter": "Quitter"
   }
 }

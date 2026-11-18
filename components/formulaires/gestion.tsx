@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus, Redo2, Save, Undo2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -10,9 +10,10 @@ import { ChoixDesClasses } from "@/components/sis/choix-des-releves";
 import { MenuDExport, type ObtenuDExport } from "@/components/sis/menu-d-export";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 import { Essai } from "@/components/formulaires/essai";
-import { EditeurDeFormulaire, questionsEditables, type Reglages } from "@/components/formulaires/editeur-de-formulaire";
+import { EditeurDeFormulaire, questionsEditables, type EtatEdite, type Reglages } from "@/components/formulaires/editeur-de-formulaire";
+import { MenuDesTypes } from "@/components/formulaires/menu-des-types";
 import type { Question } from "@/lib/formulaires/questions";
-import type { Reserve } from "@/lib/formulaires/edition";
+import { annuler, historiqueNeuf, poser, questionNeuve, retablir } from "@/lib/formulaires/edition";
 import type { PublicPossible } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
 import { plusUneSemaine } from "@/lib/formulaires/semaine";
@@ -43,20 +44,50 @@ interface Lu {
 
 const VIDE: Reglages = { titre: "", description: "", prerequis: "", anonyme: false, modifiable: true, correction: "a_la_fermeture", ouvreLe: "", fermeLe: "" };
 
-export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuDuFormulaire; nature: "sondage" | "quiz"; onFait: (id: string | null) => void }) {
+/** Tout ce que la gestion modifie : l'éditeur, et le public d'un formulaire du Mur. */
+interface Etat extends EtatEdite {
+  classes: string[];
+  professeurs: boolean;
+}
+const NEUF: Etat = { questions: [], reglages: VIDE, reserve: {}, classes: [], professeurs: false };
+/** Ce qui s'enregistre — la réserve n'en est pas : elle ne quitte jamais l'éditeur. */
+const empreinte = (e: Etat) => JSON.stringify([e.questions, e.reglages, e.classes, e.professeurs]);
+
+/** Un champ où la frappe a ses propres raccourcis : *Annuler* y reste celui du navigateur. */
+const champDeSaisie = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+
+export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | null; ou: OuDuFormulaire; nature: "sondage" | "quiz"; onFait: (id: string | null) => void; onModifie?: (modifie: boolean) => void }) {
   const t = useTranslations("formulaires");
   const [vue, setVue] = useState<"edition" | "essai" | "resultats">("edition");
   const [lu, setLu] = useState<Lu | null>(null);
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [reserve, setReserve] = useState<Reserve>({});
-  const [reglages, setReglages] = useState<Reglages>(VIDE);
+  /**
+   * **L'historique** (0.68.1) : un état unique — questions, réglages,
+   * réserve, public — dont chaque geste pose une version ; *Annuler* et
+   * *Rétablir* s'y promènent. `enregistre` est l'empreinte de la dernière
+   * version écrite au serveur : ce qui en diffère attend d'être enregistré.
+   */
+  const [h, setH] = useState(() => historiqueNeuf(NEUF));
+  const { questions, reglages, reserve, classes, professeurs } = h.present;
+  const [enregistre, setEnregistre] = useState(() => empreinte(NEUF));
+  const modifie = empreinte(h.present) !== enregistre;
+  const [focaliser, setFocaliser] = useState<string | null>(null);
   const [possible, setPossible] = useState<PublicPossible | null>(null);
-  const [classes, setClasses] = useState<string[]>([]);
-  const [professeurs, setProfesseurs] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [aRetirer, setARetirer] = useState(false);
   const auMur = ou.espace === "mur";
+
+  const [touche, setTouche] = useState(false);
+  const changer = useCallback((partiel: Partial<Etat>, cle: string | null = null) => {
+    setTouche(true);
+    setH((x) => poser(x, { ...x.present, ...partiel }, cle, Date.now()));
+  }, []);
+  const revenirEnArriere = useCallback(() => setH((x) => annuler(x)), []);
+  const revenirEnAvant = useCallback(() => setH((x) => retablir(x)), []);
+
+  useEffect(() => {
+    onModifie?.(modifie);
+  }, [modifie, onModifie]);
 
   /**
    * **Le brouillon de l'appareil** (18 nov. 2026) : un rechargement perdait
@@ -71,22 +102,17 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
     const lu = lireBrouillon(compte, cleDuBrouillon);
     if (!lu) return;
     try {
-      const b = JSON.parse(lu) as { questions: Question[]; reglages: Reglages; classes: string[]; professeurs: boolean; reserve?: Reserve };
-      setQuestions(b.questions);
-      setReserve(b.reserve ?? {});
-      setReglages({ ...VIDE, ...b.reglages });
-      setClasses(b.classes);
-      setProfesseurs(b.professeurs);
+      const b = JSON.parse(lu) as Partial<Etat>;
+      setH(historiqueNeuf({ ...NEUF, ...b, reglages: { ...VIDE, ...b.reglages } }));
     } catch {
       oublierBrouillon(compte, cleDuBrouillon);
     }
     // Une fois, quand la version enregistrée est lue.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pret]);
-  const [touche, setTouche] = useState(false);
   useEffect(() => {
-    if (pret && touche) garderBrouillon(compte, cleDuBrouillon, JSON.stringify({ questions, reglages, classes, professeurs, reserve }));
-  }, [pret, touche, compte, cleDuBrouillon, questions, reglages, classes, professeurs, reserve]);
+    if (pret && touche) garderBrouillon(compte, cleDuBrouillon, JSON.stringify(h.present));
+  }, [pret, touche, compte, cleDuBrouillon, h.present]);
 
   useEffect(() => {
     if (!id) return;
@@ -94,10 +120,15 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
       if (!r.ok) return setErreur("introuvable");
       const f = ((await r.json()) as { formulaire: Lu }).formulaire;
       setLu(f);
-      setQuestions(questionsEditables(f.definition));
-      setReglages({ titre: f.titre, description: f.description ?? "", prerequis: f.prerequis ?? "", anonyme: f.anonyme, modifiable: f.modifiable, correction: f.correction, ouvreLe: f.ouvreLe ?? "", fermeLe: f.fermeLe ?? "" });
-      setClasses(f.public.classes);
-      setProfesseurs(f.public.personnes.length > 0);
+      const etat: Etat = {
+        questions: questionsEditables(f.definition),
+        reglages: { titre: f.titre, description: f.description ?? "", prerequis: f.prerequis ?? "", anonyme: f.anonyme, modifiable: f.modifiable, correction: f.correction, ouvreLe: f.ouvreLe ?? "", fermeLe: f.fermeLe ?? "" },
+        reserve: {},
+        classes: f.public.classes,
+        professeurs: f.public.personnes.length > 0,
+      };
+      setH(historiqueNeuf(etat));
+      setEnregistre(empreinte(etat));
       setPret(true);
     });
   }, [id]);
@@ -127,6 +158,7 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
   const enregistrer = async (): Promise<string | null> => {
     setEnCours(true);
     setErreur(null);
+    const envoye = empreinte(h.present);
     try {
       const r = await apiFetch(id ? `/api/formulaires/${id}` : "/api/formulaires", {
         method: id ? "PATCH" : "POST",
@@ -138,12 +170,17 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
         setErreur(c.error ?? "indisponible");
         return null;
       }
+      setEnregistre(envoye);
       oublierBrouillon(compte, cleDuBrouillon);
       return id ?? c.id ?? null;
+    } catch {
+      setErreur("indisponible");
+      return null;
     } finally {
       setEnCours(false);
     }
   };
+  const enregistrerPuisSuivre = () => void enregistrer().then((x) => x && x !== id && onFait(x));
 
   /**
    * **Dupliquer** (Sadik, 17 nov. 2026 : « un même formulaire doit être
@@ -181,20 +218,92 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
     onFait(action === "retirer" ? null : ecrit);
   };
 
+  // Les raccourcis de l'éditeur : Ctrl+S enregistre ; Ctrl+Z et Ctrl+Maj+Z (ou Ctrl+Y)
+  // annulent et rétablissent, hors d'un champ de saisie, qui garde les siens.
+  const raccourcis = useRef({ enregistrer: enregistrerPuisSuivre, annuler: revenirEnArriere, retablir: revenirEnAvant });
+  raccourcis.current = { enregistrer: enregistrerPuisSuivre, annuler: revenirEnArriere, retablir: revenirEnAvant };
+  useEffect(() => {
+    if (vue === "resultats") return;
+    const touche = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "s") {
+        e.preventDefault();
+        raccourcis.current.enregistrer();
+      } else if ((k === "z" || k === "y") && !champDeSaisie(e.target)) {
+        e.preventDefault();
+        if (k === "y" || e.shiftKey) raccourcis.current.retablir();
+        else raccourcis.current.annuler();
+      }
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [vue]);
+
+  // Quitter la page avec des modifications non enregistrées : le navigateur demande.
+  useEffect(() => {
+    if (!modifie) return;
+    const avant = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", avant);
+    return () => window.removeEventListener("beforeunload", avant);
+  }, [modifie]);
+
   if (id && !lu && !erreur) return <Loader2 className="mx-auto my-8 h-5 w-5 animate-spin text-muted-foreground" />;
   const publie = lu && lu.etat !== "brouillon";
+  const bouton = "inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-50";
+  const icone = "rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent";
 
   return (
     <div className="space-y-4">
-      {(id || questions.length > 0) && (
-        <div role="tablist" className="flex gap-1 border-b border-border">
-          {(["edition", "essai", ...(id ? (["resultats"] as const) : [])] as const).map((v) => (
-            <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={cn("-mb-px border-b-2 px-3 pb-2 text-sm", vue === v ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
-              {t(`vue_${v}`)}
-            </button>
-          ))}
+      {/* La barre de l'éditeur (0.68.1) : fixe en haut, les vues et les gestes. */}
+      <div className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
+          <div role="tablist" className="flex gap-0.5">
+            {(["edition", "essai", ...(id ? (["resultats"] as const) : [])] as const).map((v) => (
+              <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={cn("rounded-md px-2.5 py-1 text-sm", vue === v ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+                {t(`vue_${v}`)}
+              </button>
+            ))}
+          </div>
+          {vue !== "resultats" && (
+            <div className="ms-auto flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span className={cn("me-1 text-xs tabular-nums", modifie ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")} title={t("questions_n", { n: questions.length })}>
+                {t(modifie ? "non_enregistre" : "enregistre")}
+              </span>
+              <button type="button" onClick={revenirEnArriere} disabled={!h.passe.length} title={t("annuler_raccourci")} aria-label={t("annuler")} className={icone}>
+                <Undo2 className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={revenirEnAvant} disabled={!h.futur.length} title={t("retablir_raccourci")} aria-label={t("retablir")} className={icone}>
+                <Redo2 className="h-4 w-4" />
+              </button>
+              {vue === "edition" && <MenuDesTypes icone={<Plus className="h-4 w-4" />} libelle={t("ajouter_question")} onChoisir={(ty) => { const q = questionNeuve(ty, questions); changer({ questions: [...questions, q] }); setFocaliser(q.name); }} />}
+              {id && (
+                <button type="button" disabled={enCours} onClick={() => void dupliquer()} title={t("dupliquer_aide")} className={bouton}>
+                  {t("dupliquer")}
+                </button>
+              )}
+              {publie && (
+                <button type="button" onClick={() => setARetirer(true)} className="rounded-md border border-destructive/40 px-2.5 py-1 text-sm text-destructive hover:bg-destructive/10">
+                  {t("retirer")}
+                </button>
+              )}
+              <button type="button" disabled={enCours || (!modifie && !!id)} onClick={enregistrerPuisSuivre} title={t("enregistrer_raccourci")} className={bouton}>
+                {enCours ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                {t("enregistrer")}
+              </button>
+              {!publie && (
+                <button type="button" disabled={enCours || !questions.length || !reglages.titre.trim()} onClick={() => void geste("publier")} className="rounded-md bg-primary px-2.5 py-1 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                  {t("publier")}
+                </button>
+              )}
+            </div>
+          )}
         </div>
-      )}
+        {erreur && <p role="alert" className="pb-1.5 text-sm text-destructive">{t.has(`erreur_${erreur}`) ? t(`erreur_${erreur}`) : t("erreur_indisponible")}</p>}
+      </div>
       {vue === "resultats" && id ? (
         <Resultats id={id} />
       ) : vue === "essai" ? (
@@ -204,35 +313,14 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
           {auMur && possible && (
             <section className="space-y-1.5">
               <span className="block text-xs text-muted-foreground">{t("public")}</span>
-              <ChoixDesClasses classes={possible.classes} cochees={classes} onCocher={(x) => { setTouche(true); setClasses(x); }} />
+              <ChoixDesClasses classes={possible.classes} cochees={classes} onCocher={(x) => changer({ classes: x })} />
               <label className="inline-flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={professeurs} onChange={(e) => { setTouche(true); setProfesseurs(e.target.checked); }} />
+                <input type="checkbox" checked={professeurs} onChange={(e) => changer({ professeurs: e.target.checked })} />
                 {t("public_professeurs")}
               </label>
             </section>
           )}
-          <EditeurDeFormulaire quiz={nature === "quiz"} questions={questions} onQuestions={(x) => { setTouche(true); setQuestions(x); }} reglages={reglages} onReglages={(x) => { setTouche(true); setReglages(x); }} reserve={reserve} onReserve={setReserve} />
-          {erreur && <p role="alert" className="text-sm text-destructive">{t.has(`erreur_${erreur}`) ? t(`erreur_${erreur}`) : t("erreur_indisponible")}</p>}
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {publie && (
-              <button type="button" onClick={() => setARetirer(true)} className="rounded-md border border-destructive/40 px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10">
-                {t("retirer")}
-              </button>
-            )}
-            {id && (
-              <button type="button" disabled={enCours} onClick={() => void dupliquer()} title={t("dupliquer_aide")} className="me-auto rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50">
-                {t("dupliquer")}
-              </button>
-            )}
-            <button type="button" disabled={enCours} onClick={() => void enregistrer().then((x) => x && onFait(x))} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50">
-              {t("enregistrer")}
-            </button>
-            {!publie && (
-              <button type="button" disabled={enCours || !questions.length || !reglages.titre.trim()} onClick={() => void geste("publier")} className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-                {t("publier")}
-              </button>
-            )}
-          </div>
+          <EditeurDeFormulaire quiz={nature === "quiz"} questions={questions} reglages={reglages} reserve={reserve} onChanger={changer} focaliser={focaliser} onFocaliser={setFocaliser} />
         </>
       )}
       <ConfirmDialog isOpen={aRetirer} onClose={() => setARetirer(false)} onConfirm={() => { setARetirer(false); void geste("retirer"); }} title={t("retirer")} message={t("retirer_message")} confirmText={t("retirer")} variant="destructive" />

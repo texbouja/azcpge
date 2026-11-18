@@ -131,3 +131,55 @@ demandera après les avoir vues. Chaque ajout s'écrit ici, en amendement.
 - Chaque commit de couche porte `Chantier: 0.68.1` et son lot.
 
 ## Amendements
+
+### 18 nov. 2026 — couche 1 livrée
+
+- `lib/formulaires/edition.ts` : `changerDeType` et la réserve (9 cas
+  testés : allers-retours entre tous les types, choix modifiés sous un
+  autre type à choix, détour par un type sans choix, bonne réponse dont le
+  choix a disparu, plusieurs bonnes vers un choix unique, tolérance, vrai/faux
+  à *Faux*, deux questions qui ne mêlent pas leurs réserves). La réserve
+  suit le brouillon de l'appareil, jamais le serveur.
+- `SurfaceSurveyJS` suit le *contenu* de la définition (son JSON), plus son
+  identité ; s'il se recrée, il reprend les réponses en cours ; les macros
+  du préambule se relisent par une référence (`locStrsChanged`), sans
+  recréer le modèle. Trois tests, qui échouent tous sur la version
+  d'avant.
+- `LmsApp` lit le store d'authentification et celui du courrier champ par
+  champ.
+- Recette au navigateur : l'aller-retour *Choix unique → Choix multiple →
+  Vrai/faux → Réponse courte → Choix unique* rend la question à l'identique ;
+  une copie d'essai tenue ouverte 16 minutes, au-delà d'un renouvellement
+  du jeton, garde ses réponses.
+
+### 18 nov. 2026 — couche 2 : l'éditeur
+
+Livrée avec la couche 1 : les deux répondent aux quatre premiers points du
+draft, et la barre d'outils porte *Annuler*, qui suppose l'état unique
+de la couche 1.
+
+- **Un état unique et son historique** (`historiqueNeuf`, `poser`,
+  `annuler`, `retablir`) : questions, réglages, réserve et public. Un
+  geste fait un pas ; la frappe continue dans un même champ (même clé, à
+  moins d'une seconde) s'y regroupe ; 200 pas au plus.
+- **L'état d'enregistrement** est une donnée : l'empreinte de ce qui a été
+  écrit au serveur, comparée à l'état présent (*Enregistré* ou *Non
+  enregistré*). La réserve n'entre pas dans l'empreinte.
+- **La barre fixe** en haut de la gestion : les vues (*Édition*, *Essayer*,
+  *Résultats*), l'état, *Annuler*, *Rétablir*, *Ajouter une question*,
+  *Dupliquer*, *Retirer*, *Enregistrer*, *Publier*. *Enregistrer* est
+  inactif quand rien n'attend.
+- **Les raccourcis** : Ctrl+S enregistre ; Ctrl+Z, Ctrl+Maj+Z et Ctrl+Y
+  annulent et rétablissent hors d'un champ de saisie. Dans un champ,
+  ils restent ceux du navigateur, sur le texte.
+- **Sur chaque question** : *Insérer une question avant*, *Insérer une
+  question après* (chacun avec le choix du type), *Dupliquer la question*,
+  *Monter*, *Descendre*, *Retirer*. La question insérée ou dupliquée vient
+  sous les yeux, son énoncé prêt à la frappe. Un nom neuf ne reprend
+  jamais un nom pris.
+- **Quitter** : le retour à la liste se confirme quand des modifications
+  attendent (elles restent dans le brouillon de l'appareil) ; fermer ou
+  recharger la page, le navigateur le demande.
+- Tests : 8 de plus sur les fonctions pures (insérer, nom neuf, dupliquer
+  sans partager les choix, déplacer aux bords, retirer, historique pas à
+  pas, regroupement de la frappe, profondeur), 4 sur l'éditeur monté.
