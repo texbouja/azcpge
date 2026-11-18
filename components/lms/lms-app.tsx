@@ -26,9 +26,10 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_CAHIER, HREF_CAHIERS, HREF_CORBEILLE, HREF_PUBLICATIONS, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
+import { HREF_CAHIER, HREF_CAHIERS, HREF_CORBEILLE, HREF_PUBLICATIONS, HREF_QUIZ, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
 import { LmsCorbeille } from "@/components/lms/lms-corbeille";
 import { LmsCahierDuProfesseur } from "@/components/lms/lms-cahier-du-professeur";
+import { LmsQuiz } from "@/components/lms/lms-quiz";
 import { LmsBanque } from "@/components/lms/lms-banque";
 import { LmsEditeur } from "@/components/lms/lms-editeur";
 import { cn } from "@/lib/utils";
@@ -138,6 +139,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
       cahiers: t("cahiers_de_texte"),
       cahier: t("cahier_de_textes"),
       corbeille: t("corbeille"),
+      quiz: t("onglet_quiz"),
       espaces: t("section_espaces"),
       profs: t("espace_profs"),
     }).map((s) => ({
@@ -233,6 +235,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_CAHIERS) return t("cahiers_de_texte");
     if (regardee.href === HREF_CAHIER) return t("cahier_de_textes");
     if (regardee.href === HREF_CORBEILLE) return t("corbeille");
+    if (regardee.href === HREF_QUIZ) return t("onglet_quiz");
     if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_SIMULATIONS) return t("mes_simulations");
     if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
@@ -408,6 +411,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
               <LmsBanque titre={titre} />
             ) : regardee?.href === HREF_PROGRAMME ? (
               <LmsProgrammeDeColle titre={titre} />
+            ) : regardee?.href === HREF_QUIZ ? (
+              <LmsQuiz titre={titre} donnees={donnees} />
             ) : regardee?.href === HREF_CORBEILLE ? (
               <LmsCorbeille titre={titre} />
             ) : regardee?.href === HREF_CAHIER ? (

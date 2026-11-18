@@ -19,7 +19,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
  * un formulaire s'ouvre pour y répondre, ou, pour qui le gère, pour l'écrire
  * et en lire les résultats. Le formulaire ouvert vit dans l'adresse.
  */
-export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire; nature: "sondage" | "quiz"; titre?: string }) {
+export function EspaceDeFormulaires({ ou, nature, titre, cadre = true }: { ou: OuDuFormulaire; nature: "sondage" | "quiz"; titre?: string; /** Sans cadre : l'écran qui l'accueille porte déjà sa largeur et ses marges (les quiz, 0.68.1). */ cadre?: boolean }) {
   const t = useTranslations("formulaires");
   const [ouvert, ouvrir] = useEtatFacultatifDeLEcran("formulaire");
   const [etat, setEtat] = useState<{ formulaires: FormulaireListe[]; ecrire: boolean; lire?: boolean } | "erreur" | null>(null);
@@ -52,7 +52,7 @@ export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire;
     const lecture = !!etat.lire && !etat.ecrire && !!f;
     const gerer = !lecture && ((etat.ecrire && ouvert === "nouveau") || f?.reponses !== undefined);
     return (
-      <div className="mx-auto max-w-3xl space-y-3 px-4 py-4">
+      <div className={cadre ? "mx-auto max-w-3xl space-y-3 px-4 py-4" : "space-y-3"}>
         <button type="button" onClick={() => (modifie ? setQuitter(true) : revenir())} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />
           {titre ?? t(nature === "quiz" ? "les_quiz" : "les_formulaires")}
@@ -73,7 +73,7 @@ export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire;
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-3 px-4 py-4">
+    <div className={cadre ? "mx-auto max-w-3xl space-y-3 px-4 py-4" : "space-y-3"}>
       <div className="flex items-center gap-2">
         {titre && <h2 className="hidden text-base font-semibold sm:block">{titre}</h2>}
         {etat.ecrire && (
@@ -88,8 +88,10 @@ export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire;
       ) : (
         <ul className="divide-y divide-border rounded-md border border-border">
           {etat.formulaires.map((f) => (
-            <li key={f.id}>
-              <button type="button" onClick={() => ouvrir(f.id)} className={cn("flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-muted/40", f.etat === "ferme" && "opacity-70")}>
+            // Le lien étiré : le bouton couvre la ligne, la description et les prérequis
+            // (des blocs markdown, qu'un bouton ne peut contenir) se lisent dessous (0.68.1).
+            <li key={f.id} className={cn("relative hover:bg-muted/40", f.etat === "ferme" && "opacity-70")}>
+              <button type="button" onClick={() => ouvrir(f.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-start after:absolute after:inset-0">
                 <ClipboardList className="h-4 w-4 flex-none text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <TexteEnLigne texte={f.titre} className="block truncate text-sm font-semibold" />
@@ -102,15 +104,15 @@ export function EspaceDeFormulaires({ ou, nature, titre }: { ou: OuDuFormulaire;
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
-                  {f.nature === "quiz" && (
-                    <span className="mt-1 block">
-                      <SectionsDuQuiz description={f.description} prerequis={f.prerequis} compact />
-                    </span>
-                  )}
                 </span>
                 {f.note !== null && <span className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary">{f.note}</span>}
                 {f.aRepondu && f.note === null && <Check className="h-4 w-4 flex-none text-emerald-600" aria-label={t("repondu")} />}
               </button>
+              {f.nature === "quiz" && (f.description || f.prerequis) && (
+                <div className="pointer-events-none -mt-1 px-3 pb-2.5 ps-10">
+                  <SectionsDuQuiz description={f.description} prerequis={f.prerequis} compact />
+                </div>
+              )}
             </li>
           ))}
         </ul>

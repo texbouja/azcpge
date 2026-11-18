@@ -4336,6 +4336,7 @@
     "indisponible": "The LMS module is unavailable. Try again later.",
     "sans_acces": "Your account has no access to the LMS.",
     "sans_cours": "No courses",
+    "quiz_pour": "Course or activity",
     "section_mes_cours": "My courses",
     "section_espaces": "Shared spaces",
     "espace_profs": "Teachers",

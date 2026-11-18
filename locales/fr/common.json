@@ -4336,6 +4336,7 @@
     "indisponible": "Le module LMS est indisponible. Réessayez plus tard.",
     "sans_acces": "Votre compte n’a pas accès au LMS.",
     "sans_cours": "Aucun cours",
+    "quiz_pour": "Cours ou activité",
     "section_mes_cours": "Mes cours",
     "section_espaces": "Espaces communs",
     "espace_profs": "Professeurs",

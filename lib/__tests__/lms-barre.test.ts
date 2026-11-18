@@ -71,4 +71,16 @@ describe('les espaces communs d’un professeur', () => {
     const cours = { annee: '2026-2027', classeId: 'k', classe: 'MP1', niveau: 'MP', matiereId: 'm', matiere: 'Maths', rang: 1 };
     expect(espacesDuProfesseur([cours]).map((e) => e.id)).toContain('profs');
   });
+
+  it('les quiz ont leur entrée (0.68.1) : professeur, élève, direction', () => {
+    const avecQuiz = { ...libelles, quiz: 'Quiz' };
+    const prof = monterLaBarre({ ...base, publier: true, cours: [c('2026-2027', 'MP2', 'MP', 'Maths')] }, '2026-2027', avecQuiz);
+    expect(prof[0].entrees.map((e) => e.libelle)).toEqual(['MP2 · Maths', 'Quiz', 'Cahier de textes', '/lms/corbeille']);
+    expect(prof[0].entrees[1].href).toBe('/lms/quiz');
+    const eleve = monterLaBarre({ ...base, cours: [c('2026-2027', 'MP2', 'MP', 'Maths'), c('2026-2027', 'MP2', 'MP', 'Physique'), c('2025-2026', 'MPSI1', 'MPSI', 'Maths')] }, '2026-2027', avecQuiz);
+    expect(eleve[0].entrees.map((e) => e.libelle)).toEqual(['Maths', 'Physique', 'Quiz']);
+    expect(eleve[1].entrees.map((e) => e.libelle)).toEqual(['MPSI1 · Maths']);
+    const direction = monterLaBarre({ ...base, tout: true, cours: [c('2026-2027', 'MP2', 'MP', 'Maths')] }, '2026-2027', avecQuiz);
+    expect(direction[0].entrees.map((e) => e.libelle)).toEqual(['Publications', 'Quiz', 'Cahiers de texte']);
+  });
 });

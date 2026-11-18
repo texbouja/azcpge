@@ -31,6 +31,8 @@ export interface Libelles {
   cahier?: string;
   /** La corbeille des publications du professeur (0.42, lot 8). */
   corbeille?: string;
+  /** Les quiz, un écran à eux (0.68.1) : sans libellé, pas d'entrée. */
+  quiz?: string;
   espaces: string;
   profs: string;
 }
@@ -51,6 +53,13 @@ export const HREF_CAHIERS = '/lms/cahiers';
 export const HREF_CAHIER = '/lms/cahier';
 /** Ses publications supprimées, trente jours (0.42, lot 8). */
 export const HREF_CORBEILLE = '/lms/corbeille';
+/**
+ * **Les quiz** (0.68.1, Sadik : « il mérite bien son propre écran dans *Mes
+ * cours* ») : un écran, tous les cours et activités, l'un choisi en tête —
+ * comme le cahier de textes. Le professeur l'a dans *Mes cours*, l'élève
+ * dans la section de sa classe, la direction dans *Cours*.
+ */
+export const HREF_QUIZ = '/lms/quiz';
 
 function parClasse(cours: Cours[]): Section[] {
   const sections = new Map<string, Section>();
@@ -72,6 +81,7 @@ export function monterLaBarre(donnees: DonneesLms, anneeVue: string, libelles: L
         titre,
         entrees: [
           { href: HREF_PUBLICATIONS, libelle: libelles.publications ?? HREF_PUBLICATIONS },
+          ...(libelles.quiz ? [{ href: HREF_QUIZ, libelle: libelles.quiz }] : []),
           { href: HREF_CAHIERS, libelle: libelles.cahiers ?? HREF_CAHIERS }
         ]
       }
@@ -88,6 +98,7 @@ export function monterLaBarre(donnees: DonneesLms, anneeVue: string, libelles: L
         titre: libelles.mesCours,
         entrees: [
           ...deLAnnee.map((c) => ({ href: hrefDuCours(c), libelle: `${c.classe} · ${c.matiere}` })),
+          ...(libelles.quiz ? [{ href: HREF_QUIZ, libelle: libelles.quiz }] : []),
           { href: HREF_CAHIER, libelle: libelles.cahier ?? HREF_CAHIER },
           { href: HREF_CORBEILLE, libelle: libelles.corbeille ?? HREF_CORBEILLE }
         ]
@@ -104,7 +115,10 @@ export function monterLaBarre(donnees: DonneesLms, anneeVue: string, libelles: L
       });
     }
   } else {
-    sections.push(...parClasse(deLAnnee));
+    const classes = parClasse(deLAnnee);
+    // Une entrée, à la fin de la (première) classe de l'année.
+    if (libelles.quiz && classes[0]) classes[0].entrees.push({ href: HREF_QUIZ, libelle: libelles.quiz });
+    sections.push(...classes);
   }
 
   for (const annee of donnees.annees.filter((a) => a !== donnees.anneeCourante)) {

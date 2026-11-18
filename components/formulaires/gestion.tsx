@@ -260,16 +260,18 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
     <div className="space-y-4">
       {/* La barre de l'éditeur (0.68.1) : fixe en haut, les vues et les gestes. */}
       <div className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
-          <div role="tablist" className="flex gap-0.5">
+        {/* Les vues du formulaire sont les onglets de premier niveau de l'écran (0.68.1),
+            posés sur le bord de la barre ; au téléphone, les gestes passent au-dessus. */}
+        <div className="flex flex-col-reverse gap-y-1 pt-1.5 sm:flex-row sm:items-end sm:gap-x-2">
+          <div role="tablist" className="flex gap-4 text-sm">
             {(["edition", "essai", ...(id ? (["resultats"] as const) : [])] as const).map((v) => (
-              <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={cn("rounded-md px-2 py-1 text-sm sm:px-2.5", vue === v ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+              <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={cn("-mb-px border-b-2 px-1 pb-2", vue === v ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
                 {t(`vue_${v}`)}
               </button>
             ))}
           </div>
           {vue !== "resultats" && (
-            <div className="ms-auto flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 self-end pb-1.5 sm:ms-auto">
               {/* L'état : en toutes lettres au bureau, une pastille au téléphone. */}
               <span role="status" className={cn("me-1 inline-flex items-center gap-1.5 text-xs", modifie ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")} title={`${t(modifie ? "non_enregistre" : "enregistre")} · ${t("questions_n", { n: questions.length })}`}>
                 <span aria-hidden className={cn("h-2 w-2 rounded-full sm:hidden", modifie ? "bg-amber-500" : "bg-emerald-500")} />
