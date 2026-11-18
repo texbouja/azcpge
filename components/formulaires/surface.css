@@ -100,3 +100,13 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
+
+/* **Les marges latérales au téléphone** (Sadik, 18 nov. 2026 : « comme pour
+   les callouts sur mobile ») : SurveyJS ajoute 16 px de chaque côté à la
+   gouttière de la page ; sous 40rem, 0,5rem suffit, comme un encadré. */
+@media (max-width: 40rem) {
+  .az-surface .sd-page__content,
+  .az-surface .sd-body__navigation {
+    padding-inline: 0.5rem !important;
+  }
+}
