@@ -30,15 +30,17 @@ const MEMOIRE = "azcpge.lms.quiz.pour";
 export type CibleDuQuiz = { cle: string; libelle: string; groupe: "cours" | "activites" } & ({ classeId: string; matiereId: string } | { cohorteId: string });
 
 /** Ce que l'on peut choisir : les cours de l'année, puis les activités vivantes. Pur. */
-export function ciblesDesQuiz(donnees: Pick<DonneesCours, "cours" | "cohortes" | "anneeCourante" | "aujourdhui">): CibleDuQuiz[] {
+export function ciblesDesQuiz(donnees: Pick<DonneesCours, "cours" | "cohortes" | "anneeCourante" | "aujourdhui" | "quizCours">): CibleDuQuiz[] {
   const annee = donnees.anneeCourante;
   const jour = donnees.aujourdhui ?? "";
+  // Les cours et activités ouverts aux quiz (0.68.2).
+  const ouverts = new Set(donnees.quizCours ?? []);
   return [
     ...donnees.cours
-      .filter((c) => c.annee === annee)
+      .filter((c) => c.annee === annee && ouverts.has(`${c.classeId}|${c.matiereId}`))
       .map((c) => ({ cle: `${c.classeId}|${c.matiereId}`, libelle: `${c.classe} · ${c.matiere}`, groupe: "cours" as const, classeId: c.classeId, matiereId: c.matiereId })),
     ...(donnees.cohortes ?? [])
-      .filter((k) => k.annee === annee && k.finLe >= jour)
+      .filter((k) => k.quiz && k.annee === annee && k.finLe >= jour)
       .map((k) => ({ cle: `activite:${k.id}`, libelle: k.nom, groupe: "activites" as const, cohorteId: k.id })),
   ];
 }

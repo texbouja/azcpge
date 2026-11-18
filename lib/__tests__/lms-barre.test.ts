@@ -76,17 +76,24 @@ describe('les espaces communs d’un professeur', () => {
     const avecQuiz = { ...libelles, quiz: 'Quiz' };
     const cours = [c('2026-2027', 'MP2', 'MP', 'Maths'), c('2026-2027', 'MP2', 'MP', 'Physique'), c('2025-2026', 'MPSI1', 'MPSI', 'Maths')];
     const cohortes = [
-      { id: 'k1', nom: 'Renforcement', annee: '2026-2027', finLe: '2026-12-20' },
-      { id: 'k2', nom: 'Finie', annee: '2026-2027', finLe: '2026-10-01' },
+      { id: 'k1', nom: 'Renforcement', annee: '2026-2027', finLe: '2026-12-20', quiz: true },
+      { id: 'k2', nom: 'Finie', annee: '2026-2027', finLe: '2026-10-01', quiz: true },
+      // Un DS, devoir sur table : sans la case, pas de rubrique (0.68.2).
+      { id: 'k3', nom: 'DS', annee: '2026-2027', finLe: '2026-12-20', quiz: false },
     ];
-    const prof = sectionDesQuiz({ ...base, publier: true, cours, cohortes, aujourdhui: '2026-11-18' }, 'Quiz');
+    // Les cours ouverts par leur professeur (0.68.2) : la physique ne l'est pas pour le professeur.
+    const quizCours = ['MP2-2026-2027|maths', 'MP2-2026-2027|physique'];
+    const prof = sectionDesQuiz({ ...base, publier: true, cours, cohortes, aujourdhui: '2026-11-18', quizCours }, 'Quiz');
     expect(prof?.entrees.map((e) => [e.href, e.libelle])).toEqual([
       ['/lms/quiz/cours/MP2-2026-2027/maths', 'MP2 · Maths'],
       ['/lms/quiz/cours/MP2-2026-2027/physique', 'MP2 · Physique'],
       ['/lms/quiz/activite/k1', 'Renforcement'],
     ]);
-    const eleve = sectionDesQuiz({ ...base, cours, cohortes, aujourdhui: '2026-11-18' }, 'Quiz');
+    const eleve = sectionDesQuiz({ ...base, cours, cohortes, aujourdhui: '2026-11-18', quizCours }, 'Quiz');
     expect(eleve?.entrees.map((e) => e.libelle)).toEqual(['Maths', 'Physique', 'Renforcement']);
+    // Un cours fermé n'a pas de rubrique ; rien d'ouvert, pas de section.
+    expect(sectionDesQuiz({ ...base, cours, cohortes: [], aujourdhui: '2026-11-18', quizCours: ['MP2-2026-2027|maths'] }, 'Quiz')?.entrees.map((e) => e.libelle)).toEqual(['Maths']);
+    expect(sectionDesQuiz({ ...base, cours, cohortes: [cohortes[2]], aujourdhui: '2026-11-18', quizCours: [] }, 'Quiz')).toBeNull();
     expect(sectionDesQuiz({ ...base, tout: true, cours }, 'Quiz')).toBeNull();
     expect(sectionDesQuiz({ ...base, cours: [] }, 'Quiz')).toBeNull();
     // Mes cours et la classe n'ont plus d'entrée Quiz ; la direction garde la sienne, dans Cours.

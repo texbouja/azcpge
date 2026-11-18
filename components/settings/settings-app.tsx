@@ -75,7 +75,7 @@ import { DownloadsSettings } from '@/components/settings/downloads-settings';
 import { ContactsSettings } from '@/components/settings/contacts-settings';
 import { SisAbsencesSettings, SisBaremesSettings, SisCentreSettings } from '@/components/settings/sis-settings';
 import { PageDAccueilSettings } from '@/components/settings/page-d-accueil-settings';
-import { LmsCollesSettings } from '@/components/settings/lms-settings';
+import { LmsCollesSettings, LmsQuizSettings } from '@/components/settings/lms-settings';
 import { EncadresSettings } from '@/components/settings/encadres-settings';
 import { PreambuleSettings } from '@/components/settings/preambule-settings';
 import { NaturesSettings } from '@/components/settings/natures-settings';
@@ -166,6 +166,7 @@ const tabIcons: Record<Tab, LucideIcon> = {
   sis_types: CalendarRange,
   sis_natures: Tags,
   lms_colles: ClipboardCheck,
+  lms_quiz: ClipboardList,
   lms_encadres: MessageSquareQuote,
   lms_preambule: Pi,
   lms_natures: Shapes,
@@ -617,6 +618,10 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
     ...(isFeatureEnabled('sisEnabled') && sisEcrans?.lms?.publier
       ? [{ id: 'lms_colles' as Tab, label: t('tabs.lms_colles'), icon: tabIcons.lms_colles, group: 'lms' as TabGroup }]
       : []),
+    // Les cours ouverts aux quiz (0.68.2) : à qui publie, pour ses cours.
+    ...(isFeatureEnabled('sisEnabled') && sisEcrans?.lms?.publier
+      ? [{ id: 'lms_quiz' as Tab, label: t('tabs.lms_quiz'), icon: tabIcons.lms_quiz, group: 'lms' as TabGroup }]
+      : []),
     // Les types d'encadré du centre (0.32.2) : une règle du centre, à l'administration seule.
     ...(isFeatureEnabled('sisEnabled') && sisRoles?.includes('admin')
       ? [{ id: 'lms_encadres' as Tab, label: t('tabs.lms_encadres'), icon: tabIcons.lms_encadres, group: 'lms' as TabGroup }]
@@ -785,6 +790,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'sis_types' && <NaturesDuTempsSettings key="regle" plan="regle" />}
       {effectiveActiveTab === 'sis_natures' && <NaturesDuTempsSettings key="periode" plan="periode" />}
       {effectiveActiveTab === 'lms_colles' && <LmsCollesSettings />}
+      {effectiveActiveTab === 'lms_quiz' && <LmsQuizSettings />}
       {effectiveActiveTab === 'lms_encadres' && <EncadresSettings />}
       {effectiveActiveTab === 'lms_preambule' && <PreambuleSettings />}
       {effectiveActiveTab === 'lms_natures' && <NaturesSettings />}

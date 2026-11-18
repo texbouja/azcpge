@@ -77,6 +77,8 @@ export interface ActiviteDesQuiz {
   nom: string;
   annee: string;
   finLe: string;
+  /** Ouverte aux quiz (0.68.2). */
+  quiz?: boolean;
 }
 
 /**
@@ -85,11 +87,13 @@ export interface ActiviteDesQuiz {
  * activités vivantes. Rien pour la direction (son écran est dans *Cours*),
  * rien sans cours ni activité. Pur.
  */
-export function sectionDesQuiz(donnees: DonneesLms & { cohortes?: ActiviteDesQuiz[]; aujourdhui?: string }, titre: string): Section | null {
+export function sectionDesQuiz(donnees: DonneesLms & { cohortes?: ActiviteDesQuiz[]; aujourdhui?: string; quizCours?: string[] }, titre: string): Section | null {
   if (donnees.tout) return null;
   const annee = donnees.anneeCourante;
-  const cours = donnees.cours.filter((c) => c.annee === annee);
-  const activites = (donnees.cohortes ?? []).filter((k) => k.annee === annee && k.finLe >= (donnees.aujourdhui ?? ''));
+  // Seuls les cours que leur professeur a ouverts, et les activités qui portent la case (0.68.2).
+  const ouverts = new Set(donnees.quizCours ?? []);
+  const cours = donnees.cours.filter((c) => c.annee === annee && ouverts.has(`${c.classeId}|${c.matiereId}`));
+  const activites = (donnees.cohortes ?? []).filter((k) => k.quiz && k.annee === annee && k.finLe >= (donnees.aujourdhui ?? ''));
   const entrees = [
     ...cours.map((c) => ({ href: hrefDesQuizDuCours(c), libelle: donnees.publier ? `${c.classe} · ${c.matiere}` : c.matiere })),
     ...activites.map((k) => ({ href: hrefDesQuizDeLActivite(k.id), libelle: k.nom })),

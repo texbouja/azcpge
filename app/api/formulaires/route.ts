@@ -14,6 +14,7 @@ import { acteurDe } from '@/lib/lms/acces';
 import { publicDemande } from '@/lib/lms/mur-route';
 import { entrer, lireLesReglages } from '@/lib/formulaires/route';
 import { CATEGORIES_DU_MUR, ecritAuMur, litLaCategorie, poseUnQuiz } from '@/lib/formulaires/acces';
+import { ouvertAuxQuiz } from '@/lib/lms/quiz-cours';
 import { creerLeFormulaire, formulairesDeLEspace, type PublicDuFormulaire } from '@/lib/formulaires/en-base';
 import { tracer } from '@/lib/sis/trace';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
@@ -75,6 +76,8 @@ export async function POST(request: NextRequest) {
       matiereId = typeof corps.matiereId === 'string' && corps.matiereId ? corps.matiereId : null;
       const ou = cohorteId ? { cohorteId } : { classeId, matiereId: matiereId ?? '' };
       if (!poseUnQuiz(acteur, ou)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      // Un cours, une activité qui ne sont pas ouverts aux quiz n'en reçoivent pas (0.68.2).
+      if (!(await ouvertAuxQuiz(e.base, cohorteId ? { cohorteId } : { annee: e.anneeCourante, classeId, matiereId: matiereId ?? '' }))) return NextResponse.json({ error: 'quiz_fermes' }, { status: 409 });
       espace = 'lms';
       lePublic = cohorteId ? { classes: [], cohortes: [cohorteId], personnes: [] } : { classes: [classeId], cohortes: [], personnes: [] };
     }

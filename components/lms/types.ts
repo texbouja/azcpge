@@ -31,7 +31,9 @@ export interface DonneesCours extends DonneesLms {
    * Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication ;
    * leur nature, et la catégorie de leur nature (0.20.3).
    */
-  cohortes?: Array<{ id: string; nom: string; annee: string; debutLe: string; finLe: string; objectifs: string; publier: boolean; nature: string; categorieId: string | null }>;
+  cohortes?: Array<{ id: string; nom: string; annee: string; debutLe: string; finLe: string; objectifs: string; publier: boolean; nature: string; categorieId: string | null; quiz?: boolean }>;
+  /** Les cours de l'année ouverts aux quiz (`classe|matière`, 0.68.2). */
+  quizCours?: string[];
 }
 
 /** Ce qu'on regarde : un cours, un espace commun, ce qu'on m'a partagé. */

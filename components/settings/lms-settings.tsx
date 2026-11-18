@@ -85,3 +85,68 @@ export function LmsCollesSettings() {
     </SettingsSection>
   );
 }
+
+/**
+ * **Paramètres › LMS › *Quiz*** (chantier 0.68.2) — le professeur ouvre ses
+ * cours aux quiz, un à un : ouvert, le cours a sa rubrique dans la section
+ * *Quiz* du LMS, pour lui et pour la classe. Refermé, la rubrique disparaît ;
+ * les quiz écrits restent. Un geste s'enregistre.
+ */
+interface CoursAuxQuiz {
+  classeId: string;
+  classe: string;
+  matiereId: string;
+  matiere: string;
+  ouvert: boolean;
+}
+
+export function LmsQuizSettings() {
+  const t = useTranslations('settings.lms');
+  const [cours, setCours] = useState<CoursAuxQuiz[] | null>(null);
+  const [erreur, setErreur] = useState(false);
+  const [envoi, setEnvoi] = useState<string | null>(null);
+
+  useEffect(() => {
+    void apiFetch('/api/lms/quiz-cours', { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (r.ok ? setCours(((await r.json()) as { cours: CoursAuxQuiz[] }).cours) : setErreur(true)))
+      .catch(() => setErreur(true));
+  }, []);
+
+  const basculer = async (c: CoursAuxQuiz) => {
+    const cle = `${c.classeId}|${c.matiereId}`;
+    if (envoi) return;
+    setEnvoi(cle);
+    setErreur(false);
+    try {
+      const r = await apiFetch('/api/lms/quiz-cours', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ classeId: c.classeId, matiereId: c.matiereId, ouvert: !c.ouvert })
+      });
+      if (!r.ok) return setErreur(true);
+      setCours(((await r.json()) as { cours: CoursAuxQuiz[] }).cours);
+    } catch {
+      setErreur(true);
+    } finally {
+      setEnvoi(null);
+    }
+  };
+
+  if (!cours && !erreur) return <Loader2 className="w-5 h-5 animate-spin mx-auto my-12 text-muted-foreground" />;
+
+  return (
+    <SettingsSection title={t('quiz_title')}>
+      {cours && cours.length === 0 && <p className="text-sm text-muted-foreground">{t('quiz_aucun_cours')}</p>}
+      <div className="space-y-1 max-w-md">
+        {(cours ?? []).map((c) => (
+          <label key={`${c.classeId}|${c.matiereId}`} title={t('quiz_cours_aide')} className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-muted">
+            <input type="checkbox" checked={c.ouvert} disabled={!!envoi} onChange={() => void basculer(c)} />
+            {c.classe} · {c.matiere}
+            {envoi === `${c.classeId}|${c.matiereId}` && <Loader2 className="ms-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+          </label>
+        ))}
+      </div>
+      {erreur && <p role="alert" className="mt-2 text-sm text-destructive">{t('quiz_erreur')}</p>}
+    </SettingsSection>
+  );
+}

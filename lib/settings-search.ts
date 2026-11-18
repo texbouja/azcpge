@@ -30,6 +30,7 @@ export type SettingsSearchTab =
   | 'sis_types'
   | 'sis_natures'
   | 'lms_colles'
+  | 'lms_quiz'
   | 'lms_encadres'
   | 'lms_preambule'
   | 'lms_natures'
@@ -150,6 +151,7 @@ export const tabSearchPaths: Record<Tab, string[]> = {
   sis_types: ['settings.natures_du_temps.types_title'],
   sis_natures: ['settings.natures_du_temps.natures_title'],
   lms_colles: ['settings.lms'],
+  lms_quiz: ['settings.lms'],
   lms_encadres: ['settings.encadres'],
   lms_preambule: ['settings.preambule'],
   lms_natures: ['settings.natures'],
@@ -190,6 +192,7 @@ export const tabKeywords: Record<Tab, string> = {
   sis_types: 'types seance emploi temps edt cours td tp preparation',
   sis_natures: 'natures periode agenda vacances devoir atelier concours',
   lms_colles: 'colles rapports publication enonces reports',
+  lms_quiz: 'quiz cours rubrique ouvrir questionnaire',
   lms_encadres: 'encadres callouts theoreme demonstration solution plier',
   lms_preambule: 'preambule katex macros commandes newcommand mathbb latex formules',
   lms_natures: 'natures activites atelier renforcement categorie',
