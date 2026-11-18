@@ -193,6 +193,42 @@ de la couche 1.
   l'insertion, et l'état revient à *Enregistré* ; *Rétablir* la remet ;
   le retour à la liste demande confirmation ; aucune erreur JS.
 
+### 18 nov. 2026 — amendement de Sadik : l'écran des quiz, le markdown
+
+> « Quiz semble parasiter Publication (il n'est pas concerné par le bouton
+> Publier par exemple). De toute façon il mérite bien son propre écran dans
+> Mes cours, on pourrait ainsi exploiter les onglets de premier niveau pour
+> ses propres vues. »
+> « description et prérequis passent par la chaine de rendu markdown »
+
+- **L'écran *Quiz*** (`/lms/quiz`, `components/lms/lms-quiz.tsx`), sur le
+  modèle du cahier de textes (0.25.2) : un cours ou une activité à la fois,
+  choisi en tête, le dernier choisi retrouvé. Son entrée :
+  - le professeur : dans *Mes cours*, après ses cours ;
+  - l'élève : à la fin de la section de sa classe ;
+  - la direction : dans *Cours*, entre *Publications* et *Cahiers de texte*.
+
+  Le choix vit dans l'adresse (`?pour=classe|matière`, ou
+  `?pour=activite:id`), avec le quiz ouvert (`&formulaire=`). On peut y
+  choisir les cours de l'année et les activités vivantes.
+- **L'onglet *Quiz* quitte l'écran d'un cours ou d'une activité.** Une
+  ancienne adresse `?vue=quiz` (et son `formulaire`) mène au nouvel écran.
+  La direction garde *Publications* et *Cahier* sur un cours ; sans le
+  cahier, la rangée d'onglets disparaît.
+- **Les onglets de premier niveau** : un quiz ouvert prend l'écran, et ses
+  vues (*Édition*, *Essayer*, *Résultats*) y sont des onglets soulignés,
+  posés sur le bord de la barre fixe. Au téléphone, les gestes passent
+  au-dessus et les onglets restent sur le bord.
+- **Description et Prérequis par la chaîne des documents**
+  (`TexteMarkdown` : `rendreMarkdown`, macros du préambule, encadrés
+  intégrés, `.md-rendu`). Sur l'accueil, en blocs. Sur la carte, en
+  version compacte (`.md-compact`, deux lignes). Dans l'éditeur, un aperçu
+  dès que le texte porte du balisage. La carte devient un « lien étiré » :
+  un bouton ne peut contenir les blocs du markdown.
+- **Une conséquence sur les données** : en markdown, un simple retour à
+  la ligne ne sépare plus. Les prérequis du quiz EVN (trois lignes) sont
+  réécrits en liste.
+
 ### Reste à faire
 
 - Couche 3 : le rendu élève à la charte.

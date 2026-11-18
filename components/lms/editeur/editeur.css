@@ -361,3 +361,8 @@
 /* Un bloc prend son sens de son texte (`dir="auto"`) ; une formule et du code
    gardent le leur, de gauche à droite, au milieu d'une phrase arabe. */
 .md-rendu pre, .md-rendu code { direction: ltr; unicode-bidi: isolate; }
+
+/* **Le rendu compact** (0.68.1) : un texte de l'auteur sur une carte —
+   les blocs serrés, les titres à la taille du texte. */
+.md-rendu.md-compact :is(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4) { margin: 0; }
+.md-rendu.md-compact :is(h1, h2, h3, h4) { font-size: 1em; }

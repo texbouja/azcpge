@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, BetweenHorizontalEnd, BetweenHorizontalStart, CopyPlus, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+import { TexteMarkdown } from "@/components/lms/texte-markdown";
 import { changerDeType, deplacer, dupliquerLaQuestion, inserer, questionNeuve, retirer, type Reserve } from "@/lib/formulaires/edition";
 import { MenuDesTypes } from "@/components/formulaires/menu-des-types";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,9 @@ export interface Reglages {
 const AVEC_CHOIX: TypeDeQuestion[] = ["radiogroup", "checkbox", "ranking"];
 /** Ce qui se corrige : le reste se lit, sans note. */
 const CORRIGEABLES: TypeDeQuestion[] = ["radiogroup", "checkbox", "boolean", "text"];
+
+/** Un texte qui porte du balisage markdown ou une formule : son aperçu se montre. */
+const BALISAGE = /[$*_`#>[\]|]|^\s*([-+]|\d+\.)\s|\n\s*\n/m;
 
 /** Ce que l'éditeur modifie, d'un seul geste (0.68.1) : un geste, un pas d'historique. */
 export interface EtatEdite {
@@ -106,7 +110,8 @@ export function EditeurDeFormulaire({
             <label key={cle} className="space-y-0.5 sm:col-span-2">
               <span className="block text-xs text-muted-foreground">{t(cle)}</span>
               <textarea dir="auto" value={reglages[cle]} onChange={(e) => regler({ [cle]: e.target.value }, cle)} rows={3} maxLength={4000} className={champ} />
-              {reglages[cle].includes("$") && <TexteEnLigne texte={reglages[cle]} as="p" className="max-w-[72ch] whitespace-pre-wrap text-sm text-muted-foreground" />}
+              {/* L'aperçu, par la chaîne des documents (0.68.1), dès que le texte porte du balisage. */}
+              {BALISAGE.test(reglages[cle]) && <TexteMarkdown texte={reglages[cle]} className="rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground" />}
             </label>
           ))}
         <label className="space-y-0.5">

@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { usePreambule } from "@/hooks/use-preambule";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+import { TexteMarkdown } from "@/components/lms/texte-markdown";
 import { questionsDe, type Definition } from "@/lib/formulaires/questions";
 import type { FormulaireDuRepondant } from "@/lib/formulaires/en-base";
 import { cn } from "@/lib/utils";
@@ -125,28 +126,30 @@ function AccueilDuQuiz({ f, onCommencer }: { f: FormulaireDuRepondant; onCommenc
   );
 }
 
-/** *Description* et *Prérequis* d'un quiz, ceux qui sont écrits. */
+/**
+ * *Description* et *Prérequis* d'un quiz, ceux qui sont écrits — par la
+ * chaîne de rendu des documents (0.68.1) : markdown, formules, encadrés.
+ */
 export function SectionsDuQuiz({ description, prerequis, compact = false }: { description: string | null; prerequis: string | null; compact?: boolean }) {
   const t = useTranslations("formulaires");
-  const sections = ([["description", description], ["prerequis", prerequis]] as const).filter(([, texte]) => !!texte);
+  const sections = ([["description", description], ["prerequis", prerequis]] as const).filter(([, texte]) => !!texte?.trim());
   if (!sections.length) return null;
-  const Bloc = compact ? "span" : "div";
   return (
-    <Bloc className={compact ? "block space-y-0.5" : "space-y-3"}>
+    <div className={compact ? "space-y-0.5" : "space-y-4"}>
       {sections.map(([cle, texte]) =>
         compact ? (
-          <span key={cle} className="line-clamp-2 block max-w-[72ch] text-xs text-muted-foreground">
-            <span className="font-medium text-foreground/80">{t(cle)} · </span>
-            <TexteEnLigne texte={texte!} />
-          </span>
+          <div key={cle} className="flex min-w-0 items-baseline gap-1.5 text-xs text-muted-foreground">
+            <span className="shrink-0 font-medium text-foreground/80">{t(cle)}</span>
+            <TexteMarkdown texte={texte!} compact className="min-w-0 flex-1" />
+          </div>
         ) : (
           <section key={cle} className="space-y-1">
             <h3 className="text-sm font-semibold">{t(cle)}</h3>
-            <TexteEnLigne texte={texte!} as="p" className="max-w-[72ch] whitespace-pre-wrap text-sm" />
+            <TexteMarkdown texte={texte!} className="text-sm" />
           </section>
         )
       )}
-    </Bloc>
+    </div>
   );
 }
 
