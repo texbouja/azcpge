@@ -237,6 +237,45 @@ de la couche 1.
   compact, coupe à deux lignes ; un clic sur sa description ouvre le quiz.
   L'entrée *Quiz* prenait l'icône des activités : elle a la sienne.
 
+### 18 nov. 2026 — second amendement de Sadik : la section *Quiz*, une question par écran
+
+> « Finalement Quiz a besoin d'une section à part dans LMS, les écrans
+> deviennent ceux des matières (MP2 Maths comme dans de Mes Cours par
+> exemple). »
+> « Pour les quiz vus par les élèves, les questions défilent écran par
+> écran avec un pager pour plus de lisibilité et une meilleure
+> concentration des élèves. Les formulaires du mur peuvent garder leur
+> présentation actuelle. »
+
+Il remplace l'entrée unique de l'amendement précédent.
+
+- **La section *Quiz*** (`sectionDesQuiz`, pure et testée), après les
+  cours de l'année et avant les années passées :
+  - le professeur : ses cours de l'année (« MP2 · Maths », la matière en
+    monogramme comme dans *Mes cours*), puis ses activités vivantes ;
+  - l'élève : les matières de sa classe, comme dans sa section, puis ses
+    activités vivantes.
+
+  Chaque entrée est l'écran des quiz de ce cours ou de cette activité :
+  `/lms/quiz/cours/<classe>/<matière>`, `/lms/quiz/activite/<id>`.
+- **La direction** voit tous les cours du centre : une entrée par cours
+  ferait une section de plusieurs dizaines de lignes. Elle garde l'écran à
+  sélecteur (`/lms/quiz`), dans *Cours*. Ce choix est à confirmer par
+  Sadik (journal).
+- **Les adresses d'avant** : `?vue=quiz` sur un cours ou une activité mène
+  à l'écran de ce cours (à celui de la direction pour elle) ; `/lms/quiz?pour=…`
+  hors de la direction aussi. Le quiz ouvert suit.
+- **Une question par écran**, pour les quiz seulement, par les moyens de
+  SurveyJS (règle de délégation). La définition est présentée en une page
+  par question à l'affichage (`enPagesDUneQuestion`), sans toucher à ce
+  qui est gardé et corrigé. La barre de progression numérotée sert de pager
+  (`progressBarType: "pages"`, `progressBarShowPageNumbers`), avec
+  *Précédent* et *Suivant* au pied. Toute la copie est vérifiée à l'envoi
+  (`checkErrorsMode: "onComplete"`), qui ramène à la première question en
+  défaut. Une copie rendue se relit sur une seule page. Si le modèle se
+  recrée, il reprend la question où l'on en était. Les formulaires du Mur
+  gardent la page unique. L'essai du professeur suit l'élève.
+
 ### Reste à faire
 
-- Couche 3 : le rendu élève à la charte.
+- Couche 3 : le rendu élève à la charte, pager compris.

@@ -53,4 +53,39 @@ describe('SurfaceSurveyJS', () => {
     expect(vus.at(-1)).toBe(premier);
     expect(premier.getValue('q2')).toBe('3');
   });
+
+  it('un quiz : une question par écran, la barre numérotée, toute la copie vérifiée à l’envoi', () => {
+    vus.length = 0;
+    render(<SurfaceSurveyJS definition={definition()} {...props} parQuestion />);
+    const m = vus.at(-1)!;
+    expect(m.pageCount).toBe(2);
+    expect(m.pages.map((p) => p.questions.map((q) => q.name))).toEqual([['q1'], ['q2']]);
+    expect(m.showProgressBar).toBe(true);
+    expect(m.progressBarType).toBe('pages');
+    expect(m.progressBarShowPageNumbers).toBe(true);
+    expect(m.checkErrorsMode).toBe('onComplete');
+  });
+
+  it('une copie rendue, un formulaire du Mur : la page unique', () => {
+    vus.length = 0;
+    render(<SurfaceSurveyJS definition={definition()} {...props} parQuestion lecture />);
+    expect(vus.at(-1)!.pageCount).toBe(1);
+    render(<SurfaceSurveyJS definition={definition()} {...props} />);
+    expect(vus.at(-1)!.pageCount).toBe(1);
+  });
+
+  it('se recrée sur la question où l’on en était, ses réponses gardées', () => {
+    vus.length = 0;
+    const { rerender } = render(<SurfaceSurveyJS definition={definition()} {...props} parQuestion />);
+    const premier = vus.at(-1)!;
+    premier.setValue('q1', '$|z|$');
+    premier.currentPageNo = 1;
+    const change = definition();
+    change.elements[1].title = 'Nombre entier';
+    rerender(<SurfaceSurveyJS definition={change} {...props} parQuestion />);
+    const second = vus.at(-1)!;
+    expect(second).not.toBe(premier);
+    expect(second.currentPageNo).toBe(1);
+    expect(second.getValue('q1')).toBe('$|z|$');
+  });
 });

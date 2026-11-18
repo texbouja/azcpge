@@ -102,7 +102,7 @@ export function Copie({ f, refuse, onEnvoyer, avant }: { f: FormulaireDuRepondan
       ) : corrige ? (
         <Correction definition={f.definition} donnees={f.reponse?.donnees ?? {}} parQuestion={corrige} />
       ) : (
-        <Surface definition={f.definition} donnees={f.reponse?.donnees ?? null} lecture={lecture} langue={locale} macros={macros} libelleEnvoyer={t(f.aRepondu ? "renvoyer" : "envoyer")} onEnvoyer={onEnvoyer} />
+        <Surface definition={f.definition} donnees={f.reponse?.donnees ?? null} lecture={lecture} langue={locale} macros={macros} libelleEnvoyer={t(f.aRepondu ? "renvoyer" : "envoyer")} onEnvoyer={onEnvoyer} parQuestion={f.nature === "quiz"} />
       )}
     </div>
   );
