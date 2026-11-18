@@ -1,0 +1,133 @@
+# 0.68.1 — L'éditeur des quiz
+
+Suite directe de 0.68 (les formulaires). Intention : `draft.md` (Sadik,
+18 nov. 2026). L'éditeur est **le nôtre** : 0.68 l'a écrit faute de
+licence pour `survey-creator`. Il doit être solide, complet et soigné
+dans le détail. Le travail se fait **par couches successives** : chacune
+se livre, se recette au navigateur (bureau et téléphone), puis se montre
+à Sadik avant la suivante.
+
+## Ce qui est en place (état au 18 nov.)
+
+- `components/formulaires/editeur-de-formulaire.tsx` : réglages, puis la
+  liste des questions (type, obligatoire, monter, descendre, retirer,
+  énoncé, choix, bonne réponse). Une rangée de boutons en bas de page pour
+  ajouter une question, toujours à la fin.
+- `components/formulaires/gestion.tsx` : onglets *Édition*, *Essayer*,
+  *Résultats* ; brouillon local à chaque frappe (`lib/lms/brouillons`) ;
+  boutons *Dupliquer*, *Enregistrer*, *Publier* au bas de la page.
+- `components/formulaires/surface-surveyjs.tsx` : le rendu élève, par
+  SurveyJS (thème *plain*, la couleur primaire et la police remplacées).
+- `components/formulaires/essai.tsx` : l'essai du professeur, qui
+  réutilise l'écran de l'élève (`Copie`) ; il corrige au navigateur.
+
+## Diagnostic (recette du 18 nov., compte de recette, quiz jetable)
+
+1. **Le changement de type efface les choix.** Il remplace la question par
+   une question neuve du nouveau type (`nouvelle(type)`) en ne gardant que
+   le nom et l'énoncé. Le cas reproduit : *Choix unique* → *Choix
+   multiple*, et les choix sont vides ; on revient à *Choix unique*, ils
+   restent vides. La bonne réponse, elle, survit, mais orpheline.
+2. **Le battement de l'essai.** `Essai` reconstruit la définition à chaque
+   rendu (`JSON.parse`), et `SurfaceSurveyJS` recrée le modèle SurveyJS
+   dès que l'identité de la définition change, c'est-à-dire avec une copie
+   vide. Le rendu vient d'en haut : `LmsApp` s'abonne au store
+   d'authentification **entier** (`useAuthStore()` sans sélecteur), et le
+   jeton se renouvelle toutes les 14 minutes environ. Chaque
+   renouvellement efface la copie d'essai. Le remplissage par l'élève n'est
+   pas touché (sa définition vient d'un état stable), mais il dépend de la
+   même mécanique fragile.
+3. **Pas d'insertion à une position donnée** : une question s'ajoute à la
+   fin, puis se remonte flèche par flèche.
+4. **Les actions sont au bas de la page** : sur un quiz de 24 questions,
+   *Enregistrer* est à plusieurs écrans de ce qu'on modifie, et rien ne dit
+   si des changements sont en attente.
+5. **Le rendu élève** garde la mise en page du thème *plain* de SurveyJS :
+   énoncés en gras de grande taille, astérisques rouges, pastilles et
+   espacements étrangers aux écrans Bulwark ; il ne suit pas un changement
+   de thème clair/sombre sans rechargement.
+
+## Principes
+
+- **La question est une donnée, l'éditeur en est la vue.** Toute
+  transformation (changer de type, insérer, dupliquer, déplacer, retirer)
+  est une fonction pure de `lib/formulaires/edition.ts`, testée seule.
+  Les composants ne font qu'appeler ces fonctions.
+- **Rien ne se perd par un geste réversible.** Ce qu'un changement de type
+  ne peut porter se garde dans une **réserve de l'éditeur**, par question
+  et par type, le temps de la session d'édition, et revient avec le type.
+  La réserve ne s'enregistre jamais : la colonne `definition` porte ce que
+  l'auteur a écrit pour le type choisi, rien d'autre (AGENTS.md, *Données
+  et présentation*).
+- **Le rendu ne recrée jamais une copie en cours.** Le modèle SurveyJS ne
+  se reconstruit que si le contenu de la définition change, et il garde
+  alors les réponses déjà données.
+- **SurveyJS garde le rendu élève**, habillé à la charte. C'est la règle
+  de délégation : la bibliothèque rend, nous écrivons l'intégration. Un
+  rendu maison n'est envisagé que si l'habillage échoue (voir le journal).
+- **L'écran ne commente pas** : barre d'outils, intitulés, `title` d'une
+  ligne ; l'état (enregistré, modifications en attente) est une donnée.
+
+## Couches
+
+### Couche 1 — La solidité
+
+1. **Le changement de type sans perte** : `changerDeType(q, type,
+   reserve)`. Entre choix unique, choix multiple et classement, les choix
+   passent tels quels ; la bonne réponse se convertit (une valeur ↔ une
+   liste) quand le sens le permet. Le reste (une bonne réponse que le
+   nouveau type ne peut porter, une tolérance, une échelle) va dans la
+   réserve et revient avec son type.
+2. **Le battement** : la définition de l'essai est stable (mémorisée sur
+   son contenu) ; `SurfaceSurveyJS` ne recrée le modèle que sur un
+   changement de contenu, et lui rend alors les réponses en cours ;
+   `LmsApp` ne lit plus que les champs du store dont il a besoin.
+3. **Les tests** : les fonctions d'édition, un aller-retour de type qui
+   rend la question à l'identique, et un re-rendu de l'essai qui garde la
+   copie.
+
+### Couche 2 — L'éditeur
+
+1. **Une barre d'outils fixe en haut** de la gestion : *Enregistrer*,
+   *Publier* ou *Retirer*, *Dupliquer* ; *Annuler* et *Rétablir* ;
+   l'état (*Enregistré* ou *Modifications non enregistrées*) ; le nombre
+   de questions. Les onglets *Édition*, *Essayer* et *Résultats* y
+   restent accessibles.
+2. **Insérer avant, insérer après** sur chaque question, chacun avec le
+   choix du type ; **Dupliquer la question**.
+3. **Annuler et Rétablir**, sur l'historique des états de l'éditeur
+   (questions et réglages), avec les raccourcis usuels.
+4. **Quitter avec des modifications non enregistrées** demande
+   confirmation.
+
+### Couche 3 — Le rendu élève à la charte
+
+1. Un thème SurveyJS écrit à partir des jetons de la plateforme : fond,
+   surfaces, bordures, rayons, couleur primaire, typographie, tailles et
+   espacements des écrans Bulwark ; clair et sombre, qui suivent un
+   changement de thème en direct.
+2. Énoncés en poids normal, numéro discret, marque d'obligation sobre,
+   choix aux dimensions des contrôles Bulwark, mesure de lecture de
+   72 caractères.
+3. Recette visuelle, bureau et téléphone, clair et sombre, comparée aux
+   écrans Bulwark.
+
+### Couche 4 — Les finitions
+
+Ce que les couches précédentes auront fait apparaître, et ce que Sadik
+demandera après les avoir vues. Chaque ajout s'écrit ici, en amendement.
+
+## Ce qu'on ne fait pas
+
+- Pas de `survey-creator` (licence commerciale, décision de 0.68).
+- Pas de nouveaux types de question dans ce chantier.
+- Pas de collaboration en temps réel sur un même quiz.
+
+## Documentation
+
+- Ce plan porte les couches et leurs **amendements**, datés, à la suite.
+- Le journal porte les Questions, les Contradictions et les chemins
+  écartés, en ajout seul.
+- Chaque commit de couche porte `Chantier: 0.68.1` et son lot.
+
+## Amendements
