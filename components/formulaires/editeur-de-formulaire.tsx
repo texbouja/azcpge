@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+import { changerDeType, proprietesNeuves, type Reserve } from "@/lib/formulaires/edition";
 import { cn } from "@/lib/utils";
 import { TYPES_ADMIS, type Definition, type Question, type TypeDeQuestion } from "@/lib/formulaires/questions";
 
@@ -34,10 +35,7 @@ const CORRIGEABLES: TypeDeQuestion[] = ["radiogroup", "checkbox", "boolean", "te
 const nouveauNom = () => `q${Math.random().toString(36).slice(2, 8)}`;
 
 function nouvelle(type: TypeDeQuestion): Question {
-  const q: Question = { type, name: nouveauNom(), title: "" };
-  if (AVEC_CHOIX.includes(type)) q.choices = ["", ""];
-  if (type === "rating") Object.assign(q, { rateMin: 1, rateMax: 5 });
-  return q;
+  return { type, name: nouveauNom(), title: "", ...proprietesNeuves(type) };
 }
 
 export function questionsEditables(d: Definition): Question[] {
@@ -50,12 +48,17 @@ export function EditeurDeFormulaire({
   onQuestions,
   reglages,
   onReglages,
+  reserve,
+  onReserve,
 }: {
   quiz: boolean;
   questions: Question[];
   onQuestions: (q: Question[]) => void;
   reglages: Reglages;
   onReglages: (r: Reglages) => void;
+  /** Ce que les changements de type ont mis de côté (0.68.1) : jamais enregistré. */
+  reserve: Reserve;
+  onReserve: (r: Reserve) => void;
 }) {
   const t = useTranslations("formulaires");
   const [aRetirer, setARetirer] = useState<number | null>(null);
@@ -120,7 +123,11 @@ export function EditeurDeFormulaire({
           <li key={q.name} className="space-y-2 rounded-md border border-border p-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold tabular-nums text-muted-foreground">{i + 1}</span>
-              <select value={q.type} onChange={(e) => changer(i, { ...nouvelle(e.target.value as TypeDeQuestion), name: q.name, title: q.title })} className="rounded-md border border-border bg-background px-2 py-1 text-xs">
+              <select value={q.type} onChange={(e) => {
+                  const suite = changerDeType(q, e.target.value as TypeDeQuestion, reserve);
+                  onReserve(suite.reserve);
+                  onQuestions(questions.map((x, j) => (j === i ? suite.question : x)));
+                }} className="rounded-md border border-border bg-background px-2 py-1 text-xs">
                 {TYPES_ADMIS.map((ty) => (
                   <option key={ty} value={ty}>
                     {t(`type_${ty}`)}

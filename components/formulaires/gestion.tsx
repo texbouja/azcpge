@@ -12,6 +12,7 @@ import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 import { Essai } from "@/components/formulaires/essai";
 import { EditeurDeFormulaire, questionsEditables, type Reglages } from "@/components/formulaires/editeur-de-formulaire";
 import type { Question } from "@/lib/formulaires/questions";
+import type { Reserve } from "@/lib/formulaires/edition";
 import type { PublicPossible } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
 import { plusUneSemaine } from "@/lib/formulaires/semaine";
@@ -47,6 +48,7 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
   const [vue, setVue] = useState<"edition" | "essai" | "resultats">("edition");
   const [lu, setLu] = useState<Lu | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [reserve, setReserve] = useState<Reserve>({});
   const [reglages, setReglages] = useState<Reglages>(VIDE);
   const [possible, setPossible] = useState<PublicPossible | null>(null);
   const [classes, setClasses] = useState<string[]>([]);
@@ -69,8 +71,9 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
     const lu = lireBrouillon(compte, cleDuBrouillon);
     if (!lu) return;
     try {
-      const b = JSON.parse(lu) as { questions: Question[]; reglages: Reglages; classes: string[]; professeurs: boolean };
+      const b = JSON.parse(lu) as { questions: Question[]; reglages: Reglages; classes: string[]; professeurs: boolean; reserve?: Reserve };
       setQuestions(b.questions);
+      setReserve(b.reserve ?? {});
       setReglages({ ...VIDE, ...b.reglages });
       setClasses(b.classes);
       setProfesseurs(b.professeurs);
@@ -82,8 +85,8 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
   }, [pret]);
   const [touche, setTouche] = useState(false);
   useEffect(() => {
-    if (pret && touche) garderBrouillon(compte, cleDuBrouillon, JSON.stringify({ questions, reglages, classes, professeurs }));
-  }, [pret, touche, compte, cleDuBrouillon, questions, reglages, classes, professeurs]);
+    if (pret && touche) garderBrouillon(compte, cleDuBrouillon, JSON.stringify({ questions, reglages, classes, professeurs, reserve }));
+  }, [pret, touche, compte, cleDuBrouillon, questions, reglages, classes, professeurs, reserve]);
 
   useEffect(() => {
     if (!id) return;
@@ -208,7 +211,7 @@ export function Gestion({ id, ou, nature, onFait }: { id: string | null; ou: OuD
               </label>
             </section>
           )}
-          <EditeurDeFormulaire quiz={nature === "quiz"} questions={questions} onQuestions={(x) => { setTouche(true); setQuestions(x); }} reglages={reglages} onReglages={(x) => { setTouche(true); setReglages(x); }} />
+          <EditeurDeFormulaire quiz={nature === "quiz"} questions={questions} onQuestions={(x) => { setTouche(true); setQuestions(x); }} reglages={reglages} onReglages={(x) => { setTouche(true); setReglages(x); }} reserve={reserve} onReserve={setReserve} />
           {erreur && <p role="alert" className="text-sm text-destructive">{t.has(`erreur_${erreur}`) ? t(`erreur_${erreur}`) : t("erreur_indisponible")}</p>}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {publie && (
