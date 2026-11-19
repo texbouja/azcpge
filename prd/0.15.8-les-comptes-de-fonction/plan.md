@@ -66,3 +66,12 @@ membre de l'équipe pédagogique : la restauration, l'internat, l'accueil…
 3. **Le contrôle** : Jouad Mazouz porte `fonction-restauration` et un mot de
    passe provisoire, remis à Sadik. Reste : son accord, puis l'invitation
    (qui efface ce mot de passe).
+
+### 19 nov. 2026 — l'invitation remise
+
+L'adresse du 17 n'existait pas chez Gmail (journal). Sadik donne la bonne,
+`jaouadmazouz9@gmail.com` : l'adresse du compte est corrigée, l'invitation
+renvoyée de `sisadmin@` et remise (19 nov., 10 h 22). Le compte n'a pas
+encore de mot de passe : M. Mazouz le choisit par le lien, valable sept
+jours.
+

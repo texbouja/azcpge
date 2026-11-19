@@ -40,3 +40,12 @@ effacé par `lienDInvitation` ; le compte n'a plus de mot de passe, un lien
 vivant (7 jours) qu'il n'a pas reçu. **Question** posée à Sadik : la bonne
 adresse. La corriger, c'est changer l'adresse du compte du socle, puis
 réinviter.
+
+## 19 nov. 2026
+
+**Réponse** (Sadik) à la question de l'adresse : `jaouadmazouz9@gmail.com`
+(avec un « a »). L'adresse du compte du socle est corrigée ; un nouveau lien
+d'invitation (7 jours) remplace celui du 17, qui est annulé ; l'invitation
+part de `sisadmin@` à 10 h 22 et Gmail l'accepte (`delivery.delivered`). Le
+courrier dit « Bonjour, » sans prénom : le compte écrit « Jouad », l'adresse
+« jaouad ».
