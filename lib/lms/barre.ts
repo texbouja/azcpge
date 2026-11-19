@@ -52,53 +52,17 @@ export const HREF_CAHIER = '/lms/cahier';
 /** Ses publications supprimées, trente jours (0.42, lot 8). */
 export const HREF_CORBEILLE = '/lms/corbeille';
 /**
- * **Les quiz** (0.68.1). Leur section à eux, une entrée par cours ou
- * activité (Sadik, 18 nov. : « Quiz a besoin d'une section à part dans LMS,
- * les écrans deviennent ceux des matières »). Pour tous, direction comprise :
- * les cours que leur professeur a ouverts (0.68.2). `HREF_QUIZ` seul, l'écran
- * à sélecteur d'hier, ne sert plus qu'à mener une adresse d'avant à son cours.
+ * **Les adresses de l'ancienne section *Quiz*** (0.68.1–0.68.3) : un quiz
+ * se publie désormais dans le fil de son cours ou de son activité (0.68.4).
+ * L'adresse d'un cours ou d'une activité mène à son fil, filtré sur *Quiz* ;
+ * celle de la section, à l'accueil du LMS. `null` : une autre adresse. Pur.
  */
-export const HREF_QUIZ = '/lms/quiz';
-export const hrefDesQuizDuCours = (c: Pick<Cours, 'classeId' | 'matiereId'>) => `${HREF_QUIZ}/cours/${c.classeId}/${c.matiereId}`;
-export const hrefDesQuizDeLActivite = (id: string) => `${HREF_QUIZ}/activite/${id}`;
-
-/** Ce que désigne l'adresse d'un écran de quiz : un cours, une activité ; `null` sinon. Pur. */
-export function cibleDesQuiz(href: string): { classeId: string; matiereId: string } | { cohorteId: string } | null {
+export function filDesQuizDAvant(href: string): string | null {
   const cours = /^\/lms\/quiz\/cours\/([^/]+)\/([^/]+)$/.exec(href);
-  if (cours) return { classeId: cours[1], matiereId: cours[2] };
+  if (cours) return `${hrefDuCours({ classeId: cours[1], matiereId: cours[2] })}?categorie=quiz`;
   const activite = /^\/lms\/quiz\/activite\/([^/]+)$/.exec(href);
-  return activite ? { cohorteId: activite[1] } : null;
-}
-
-/** Une activité, telle que la barre des quiz la lit. */
-export interface ActiviteDesQuiz {
-  id: string;
-  nom: string;
-  annee: string;
-  finLe: string;
-  /** Ouverte aux quiz (0.68.2). */
-  quiz?: boolean;
-}
-
-/**
- * **La section *Quiz*** : les cours de l'année ouverts aux quiz par leur
- * professeur (« MP2 · Maths » pour qui publie et pour la direction, la
- * matière seule pour l'élève, comme dans sa classe), puis les activités
- * vivantes qui portent la case. Rien sans cours ni activité ouverts. Pur.
- * La direction suit la même règle (Sadik, 18 nov. 2026 : « la rubrique du
- * cours s'ajoute à Quiz si le prof l'active dans ses paramètres »).
- */
-export function sectionDesQuiz(donnees: DonneesLms & { cohortes?: ActiviteDesQuiz[]; aujourdhui?: string; quizCours?: string[] }, titre: string): Section | null {
-  const annee = donnees.anneeCourante;
-  // Seuls les cours que leur professeur a ouverts, et les activités qui portent la case (0.68.2).
-  const ouverts = new Set(donnees.quizCours ?? []);
-  const cours = donnees.cours.filter((c) => c.annee === annee && ouverts.has(`${c.classeId}|${c.matiereId}`));
-  const activites = (donnees.cohortes ?? []).filter((k) => k.quiz && k.annee === annee && k.finLe >= (donnees.aujourdhui ?? ''));
-  const entrees = [
-    ...cours.map((c) => ({ href: hrefDesQuizDuCours(c), libelle: donnees.publier || donnees.tout ? `${c.classe} · ${c.matiere}` : c.matiere })),
-    ...activites.map((k) => ({ href: hrefDesQuizDeLActivite(k.id), libelle: k.nom })),
-  ];
-  return entrees.length ? { id: 'quiz', titre, entrees } : null;
+  if (activite) return `/lms/activite/${activite[1]}?categorie=quiz`;
+  return /^\/lms\/quiz(\/|$)/.test(href) ? '/lms' : null;
 }
 
 function parClasse(cours: Cours[]): Section[] {

@@ -60,7 +60,6 @@ export interface CohorteExistante {
   objectifs?: string;
   /** Tenue par des séances en présentiel (0.20.10). */
   presentiel?: boolean;
-  quiz?: boolean;
 }
 
 const DROITS = ["editer", "lire", "commenter"];
@@ -184,7 +183,6 @@ export function FormulaireCohorte({
   const [objectifs, setObjectifs] = useState(cohorte?.objectifs ?? "");
   // **Des séances en présentiel** (0.20.10) : l'activité devient une nature de l'Agenda, qui en programme les épreuves.
   const [presentiel, setPresentiel] = useState(cohorte?.presentiel ?? false);
-  const [quiz, setQuiz] = useState(cohorte?.quiz ?? false);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<{ error: string; noms?: string[] } | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -235,7 +233,7 @@ export function FormulaireCohorte({
           classeIds: [...classeIds],
           membres: [...membres],
           // Une cohorte officielle n'envoie pas ce qu'elle ne montre pas.
-          ...(professeur ? { animateurs, droitMembres, droitAnimateurs, objectifs, presentiel, quiz } : {}),
+          ...(professeur ? { animateurs, droitMembres, droitAnimateurs, objectifs, presentiel } : {}),
         }),
       });
       if (r.ok) return onEcrite(cohorte ? undefined : ((await r.json().catch(() => ({}))) as { id?: string }).id);
@@ -463,11 +461,6 @@ export function FormulaireCohorte({
                 <label className="flex items-center gap-2 text-sm" title={t("champ_presentiel_aide")}>
                   <input type="checkbox" checked={presentiel} onChange={(e) => setPresentiel(e.target.checked)} />
                   {t("champ_presentiel")}
-                </label>
-                {/* Les quiz (0.68.2) : un DS, devoir sur table, n'en a pas. */}
-                <label className="flex items-center gap-2 text-sm" title={t("champ_quiz_aide")}>
-                  <input type="checkbox" checked={quiz} onChange={(e) => setQuiz(e.target.checked)} />
-                  {t("champ_quiz")}
                 </label>
               </div>
 

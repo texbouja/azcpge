@@ -26,10 +26,9 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_CAHIER, HREF_CAHIERS, HREF_CORBEILLE, HREF_PUBLICATIONS, HREF_QUIZ, cibleDesQuiz, hrefDeLEspace, hrefDuCours, monterLaBarre, sectionDesQuiz } from "@/lib/lms/barre";
+import { HREF_CAHIER, HREF_CAHIERS, HREF_CORBEILLE, HREF_PUBLICATIONS, filDesQuizDAvant, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
 import { LmsCorbeille } from "@/components/lms/lms-corbeille";
 import { LmsCahierDuProfesseur } from "@/components/lms/lms-cahier-du-professeur";
-import { LmsQuiz } from "@/components/lms/lms-quiz";
 import { LmsBanque } from "@/components/lms/lms-banque";
 import { LmsEditeur } from "@/components/lms/lms-editeur";
 import { cn } from "@/lib/utils";
@@ -179,9 +178,6 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     activites.push(...natures.map((c) => ({ href: hrefDeLaNature(c.nature as string), libelle: c.nom })));
     if (gere || passees.length) activites.push({ href: HREF_ARCHIVES, libelle: t("archives") });
     if (activites.length) montees.push({ id: "activites", titre: t("section_activites"), entrees: activites } as (typeof montees)[number]);
-    // **Quiz** (0.68.1) : leur section, juste au-dessus des éditeurs (Sadik, 18 nov. 2026, 0.68.2).
-    const quiz = sectionDesQuiz(donnees, t("onglet_quiz"));
-    if (quiz) montees.push(quiz as (typeof montees)[number]);
     // **Les éditeurs** (0.32, 0.32.9) : à qui crée du contenu — professeurs, direction, colleurs, élèves.
     if (donnees.editeurs ?? (donnees.publier || donnees.tout || donnees.colles?.colleur)) {
       montees.push({
@@ -202,11 +198,14 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   // Ce qu'on regarde : le permalien s'il désigne une entrée de la barre, sinon
   // la première — un chemin hors de la barre ne mène nulle part.
   const { base: cheminDemande, publicationId, documentId } = lireLeChemin(linkSegments);
+  // **Les adresses de l'ancienne section *Quiz*** mènent au fil, filtré sur *Quiz* (0.68.4).
+  const versLeFil = filDesQuizDAvant(cheminDemande);
+  useEffect(() => {
+    if (versLeFil) router.replace(versLeFil as never);
+  }, [versLeFil, router]);
   // Le fil d'une archive n'a pas d'entrée dans la barre, mais son adresse mène ;
   // de même, pour la direction, chaque cours, qu'on ouvre depuis sa classe.
   const cachees = [
-    // L'écran des quiz à sélecteur : celui de la direction ; ailleurs, une adresse d'avant qui y mène encore.
-    { href: HREF_QUIZ, libelle: t("onglet_quiz") },
     ...(donnees?.cohortes ?? []).map((k) => ({ href: hrefDeLActivite(k.id), libelle: k.nom })),
     ...(donnees?.tout ? donnees.cours.filter((c) => c.annee === annee).map((c) => ({ href: hrefDuCours(c), libelle: c.matiere })) : []),
   ];
@@ -239,12 +238,6 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_CAHIERS) return t("cahiers_de_texte");
     if (regardee.href === HREF_CAHIER) return t("cahier_de_textes");
     if (regardee.href === HREF_CORBEILLE) return t("corbeille");
-    if (regardee.href === HREF_QUIZ) return t("onglet_quiz");
-    const desQuiz = cibleDesQuiz(regardee.href);
-    if (desQuiz) {
-      const nom = "cohorteId" in desQuiz ? donnees.cohortes?.find((k) => k.id === desQuiz.cohorteId)?.nom : (() => { const c = donnees.cours.find((x) => x.classeId === desQuiz.classeId && x.matiereId === desQuiz.matiereId); return c ? `${c.classe} · ${c.matiere}` : undefined; })();
-      return nom ? `${t("onglet_quiz")} · ${nom}` : t("onglet_quiz");
-    }
     if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_SIMULATIONS) return t("mes_simulations");
     if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
@@ -420,8 +413,6 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
               <LmsBanque titre={titre} />
             ) : regardee?.href === HREF_PROGRAMME ? (
               <LmsProgrammeDeColle titre={titre} />
-            ) : regardee?.href === HREF_QUIZ || cibleDesQuiz(regardee?.href ?? "") ? (
-              <LmsQuiz key={regardee.href} titre={titre} donnees={donnees} cible={cibleDesQuiz(regardee.href)} />
             ) : regardee?.href === HREF_CORBEILLE ? (
               <LmsCorbeille titre={titre} />
             ) : regardee?.href === HREF_CAHIER ? (

@@ -13,10 +13,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, desc, eq } from 'drizzle-orm';
 import { formulaires } from '@/db/schema';
-import { acteurDe } from '@/lib/lms/acces';
 import { entrer, lireLesReglages } from '@/lib/formulaires/route';
-import { CATEGORIES_DU_MUR, ecritAuMur, poseUnQuiz } from '@/lib/formulaires/acces';
-import { ouvertAuxQuiz } from '@/lib/lms/quiz-cours';
+import { CATEGORIES_DU_MUR, ecritAuMur } from '@/lib/formulaires/acces';
 import { creerLeFormulaire, publicDe, type PublicDuFormulaire } from '@/lib/formulaires/en-base';
 import { FORMULAIRES_MAX, lireUnFormulaire } from '@/lib/formulaires/import';
 import { tracer } from '@/lib/sis/trace';
@@ -48,16 +46,8 @@ export async function POST(request: NextRequest) {
       lePublic = dernier ? await publicDe(e.base, dernier.id) : { classes: [], cohortes: [], personnes: [] };
       if (!lePublic.classes.length && !lePublic.personnes.length) return NextResponse.json({ error: 'public_manquant' }, { status: 409 });
     } else {
-      const acteur = await acteurDe(request, e.garde);
-      if (!acteur) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
-      const cohorteId = typeof corps.cohorteId === 'string' ? corps.cohorteId : '';
-      const classeId = typeof corps.classeId === 'string' ? corps.classeId : '';
-      matiereId = typeof corps.matiereId === 'string' && corps.matiereId ? corps.matiereId : null;
-      const ou = cohorteId ? { cohorteId } : { classeId, matiereId: matiereId ?? '' };
-      if (!poseUnQuiz(acteur, ou)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
-      if (!(await ouvertAuxQuiz(e.base, cohorteId ? { cohorteId } : { annee: e.anneeCourante, classeId, matiereId: matiereId ?? '' }))) return NextResponse.json({ error: 'quiz_fermes' }, { status: 409 });
-      espace = 'lms';
-      lePublic = cohorteId ? { classes: [], cohortes: [cohorteId], personnes: [] } : { classes: [classeId], cohortes: [], personnes: [] };
+      // **Un quiz se publie dans le fil** de son cours ou de son activité (0.68.4) : par la fenêtre *Publier*.
+      return NextResponse.json({ error: 'quiz_par_publication' }, { status: 409 });
     }
     const attendue = espace === 'mur' ? 'sondage' : 'quiz';
 

@@ -137,6 +137,12 @@ export interface EntreePublication {
   pieces: PieceEntree[];
   /** **Le quiz qu'elle porte** (0.68.4), lu de son fichier ; catégorie *Quiz*. */
   quiz?: { corps: FormulaireImporte['corps']; document: string; fuseau: string };
+  /**
+   * **Un quiz d'avant** (0.68.4, lot 5) : déjà publié, ses copies rendues,
+   * il rejoint une publication sans renaître ni prévenir personne — elle
+   * paraît à sa date à lui.
+   */
+  quizDejaPublie?: { formulaireId: string; document: string; publieeLe: Date };
 }
 
 // ---------------------------------------------------------------- dossiers
@@ -728,6 +734,9 @@ export async function creerPublication(
         await tx.insert(lmsPublicationsCohortes).values(entree.cohorteIds.map((cohorteId) => ({ publicationId: id, cohorteId })));
       }
       if (pieces.length) await tx.insert(lmsPieces).values(pieces);
+      if (entree.quizDejaPublie) {
+        await tx.update(lmsPublications).set({ formulaireId: entree.quizDejaPublie.formulaireId, quizDocument: entree.quizDejaPublie.document }).where(eq(lmsPublications.id, id));
+      }
       if (entree.quiz) {
         await poserLeQuiz(tx, id, { quiz: entree.quiz.corps, document: entree.quiz.document, fuseau: entree.quiz.fuseau, auteur, annee: entree.annee, matiereId: entree.matiereId, classeIds: entree.classeIds, cohorteIds: entree.cohorteIds });
       }
@@ -753,7 +762,11 @@ export async function creerPublication(
       const { shareWith: desPieces } = await partageDe(ctx, ligne, false);
       await modifier(ctx.creds, ctx.lmsId, Object.fromEntries(posees.map((n) => [n, { shareWith: desPieces }])));
     }
-    inconnues = entree.programmeePour ? await appliquerLePartage(ctx, id, false) : await rendreVisible(ctx, id);
+    if (entree.quizDejaPublie) {
+      // Sans avis : les élèves l'avaient déjà ; elle paraît à la date du quiz.
+      inconnues = await appliquerLePartage(ctx, id, true);
+      await ctx.base.update(lmsPublications).set({ publieeLe: entree.quizDejaPublie.publieeLe }).where(eq(lmsPublications.id, id));
+    } else inconnues = entree.programmeePour ? await appliquerLePartage(ctx, id, false) : await rendreVisible(ctx, id);
   } catch (error) {
     // Trop de destinataires : rien ne se publie à moitié — ni ligne, ni dossier.
     if (error instanceof PublicationRefusee && error.code === 'trop_de_destinataires') {

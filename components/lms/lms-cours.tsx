@@ -7,7 +7,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { heureMuraleAffichee, jourMuralEnMots } from "@/lib/lms/affichage";
-import { HREF_CAHIER, HREF_QUIZ, hrefDesQuizDeLActivite, hrefDesQuizDuCours, hrefDuCours } from "@/lib/lms/barre";
+import { HREF_CAHIER, hrefDuCours } from "@/lib/lms/barre";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LmsAnnonce } from "@/components/lms/lms-annonce";
 import { LmsPublication } from "@/components/lms/lms-publication";
@@ -92,17 +92,16 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
     if (!publicationId) void charger();
   }, [charger, publicationId]);
 
-  // Une ancienne adresse `?vue=quiz` mène à l'écran des quiz (0.68.1), le quiz ouvert compris.
-  const versLesQuiz = vueLue === "quiz" && (portee.genre === "cours" || portee.genre === "cohorte");
+  // Une ancienne adresse `?vue=quiz` (0.68.1) : le fil, filtré sur *Quiz* (0.68.4).
+  const versLesQuiz = vueLue === "quiz";
   useEffect(() => {
     if (!versLesQuiz) return;
-    const q = new URLSearchParams();
-    const ouvert = parametres?.get("formulaire");
-    if (ouvert) q.set("formulaire", ouvert);
-    // L'écran des quiz du cours ou de l'activité, pour tous, direction comprise (0.68.2).
-    const ou = portee.genre === "cours" ? hrefDesQuizDuCours(portee) : portee.genre === "cohorte" ? hrefDesQuizDeLActivite(portee.id) : HREF_QUIZ;
-    router.replace(`${ou}${q.size ? `?${q}` : ""}` as never);
-  }, [versLesQuiz, portee, parametres, router]);
+    const q = new URLSearchParams(parametres?.toString() ?? "");
+    q.delete("vue");
+    q.delete("formulaire");
+    q.set("categorie", "quiz");
+    router.replace(`${hrefBase}?${q}` as never);
+  }, [versLesQuiz, hrefBase, parametres, router]);
 
   // Une ancienne adresse `?vue=cahier` d'un professeur mène à son écran.
   const versLeCahier = demandee && portee.genre === "cours" && !donnees.tout;

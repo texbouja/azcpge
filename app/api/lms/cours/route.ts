@@ -8,7 +8,9 @@ import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { cohortesDeLActeur } from '@/lib/lms/acces';
 import { colleEtEleve } from '@/lib/lms/colles';
-import { coursOuvertsAuxQuiz } from '@/lib/lms/quiz-cours';
+import { acteurDe } from '@/lib/lms/acces';
+import { aDesQuizDAvant, migrerLesQuizDeLAuteur } from '@/lib/lms/quiz-anciens';
+import type { Garde } from '@/lib/sis/garde';
 import {
   type Cours,
   coursEnseignes,
@@ -45,6 +47,8 @@ export async function GET(request: NextRequest) {
 
     const tout = !!garde.session.ecrans.lms?.consulter_tout;
     const publier = garde.peut('lms', 'publier');
+    // **Ses quiz d'avant rejoignent leur fil** (0.68.4, lot 5) : dans sa session, la réponse sans les attendre.
+    if (publier) void reprendreLesQuizDAvant(request, garde, base);
 
     let cours: Cours[] = [];
     let enseignes: Cours[] = [];
@@ -127,7 +131,6 @@ export async function GET(request: NextRequest) {
               debutLe: cohortes.debutLe,
               finLe: cohortes.finLe,
               objectifs: cohortes.objectifs,
-              quiz: cohortes.quiz,
               nature: cohortesSeries.nature,
               categorieId: lmsCategories.id
             })
@@ -172,8 +175,6 @@ export async function GET(request: NextRequest) {
       nouveaux,
       partages: !!partage,
       cohortes: lesCohortes.map((k) => ({ ...k, publier: siennes?.animees.get(k.id) === 'editer' })),
-      // Les cours de l'année ouverts aux quiz par leur professeur (0.68.2).
-      quizCours: await coursOuvertsAuxQuiz(base, anneeCourante),
       // La section « Colles » (0.22, lot 6) : dès qu'on en a une, même sans cours.
       colles: personneId ? await colleEtEleve(base, personneId, anneeCourante) : { colleur: false, eleve: false, programme: false, simulations: false },
       tout,
@@ -231,5 +232,15 @@ async function murSeul(request: NextRequest, refus: NextResponse): Promise<NextR
       return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
     }
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+async function reprendreLesQuizDAvant(request: NextRequest, garde: Garde, base: ReturnType<typeof baseSis>): Promise<void> {
+  try {
+    if (!(await aDesQuizDAvant(base, garde.adresse))) return;
+    const acteur = await acteurDe(request, garde);
+    if (acteur) await migrerLesQuizDeLAuteur(acteur);
+  } catch (error) {
+    logger.error('LMS : la reprise des quiz d’avant a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
   }
 }
