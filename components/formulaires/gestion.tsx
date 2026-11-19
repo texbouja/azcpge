@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Copy, Loader2, Maximize2, Plus, Redo2, Save, Undo2, X } from "lucide-react";
+import { CalendarPlus, Copy, Loader2, Maximize2, Plus, Redo2, Save, Undo2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -12,6 +12,7 @@ import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 import { Essai } from "@/components/formulaires/essai";
 import { EditeurDeFormulaire, questionsEditables, type EtatEdite, type Reglages } from "@/components/formulaires/editeur-de-formulaire";
 import { MenuDesTypes } from "@/components/formulaires/menu-des-types";
+import { NouvellePeriode, type FormulaireDeLaPeriode } from "@/components/formulaires/nouvelle-periode";
 import type { Question } from "@/lib/formulaires/questions";
 import { annuler, historiqueNeuf, poser, questionNeuve, retablir } from "@/lib/formulaires/edition";
 import type { PublicPossible } from "@/components/lms/types";
@@ -224,6 +225,28 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
     }
   };
 
+  /**
+   * **Une nouvelle période** (Sadik, 19 nov. 2026), à la place de *Dupliquer*
+   * au Mur : le même formulaire — public, réglages, repas — pour les jours
+   * choisis ; titre, questions, ouverture et fermeture calculés.
+   */
+  const [periode, setPeriode] = useState(false);
+  const creerLaPeriode = async (f: FormulaireDeLaPeriode): Promise<boolean> => {
+    setErreur(null);
+    const r = await apiFetch("/api/formulaires", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ ...corps(), titre: f.titre, definition: f.definition, ouvreLe: f.ouvreLe, fermeLe: f.fermeLe }),
+    }).catch(() => null);
+    const x = r ? ((await r.json().catch(() => ({}))) as { id?: string; error?: string }) : {};
+    if (!r?.ok || !x.id) {
+      setErreur(x.error ?? "indisponible");
+      return false;
+    }
+    onFait(x.id);
+    return true;
+  };
+
   const geste = async (action: "publier" | "retirer") => {
     const ecrit = action === "publier" ? await enregistrer() : id;
     if (!ecrit) return;
@@ -313,7 +336,13 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
                 <Redo2 className="h-4 w-4" />
               </button>
               {vue === "edition" && <MenuDesTypes icone={<Plus className="h-4 w-4" />} libelle={t("ajouter_question")} onChoisir={(ty) => { const q = questionNeuve(ty, questions); changer({ questions: [...questions, q] }); setFocaliser(q.name); }} />}
-              {id && (
+              {id && auMur && (
+                <button type="button" disabled={enCours} onClick={() => setPeriode(true)} title={t("nouvelle_periode_aide")} aria-label={t("nouvelle_periode")} className={bouton}>
+                  <CalendarPlus className="h-3.5 w-3.5 sm:hidden" />
+                  <span className="hidden sm:inline">{t("nouvelle_periode")}</span>
+                </button>
+              )}
+              {id && !auMur && (
                 <button type="button" disabled={enCours} onClick={() => void dupliquer()} title={t("dupliquer_aide")} aria-label={t("dupliquer")} className={bouton}>
                   <Copy className="h-3.5 w-3.5 sm:hidden" />
                   <span className="hidden sm:inline">{t("dupliquer")}</span>
@@ -356,6 +385,9 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
           )}
           <EditeurDeFormulaire quiz={nature === "quiz"} questions={questions} reglages={reglages} reserve={reserve} onChanger={changer} focaliser={focaliser} onFocaliser={setFocaliser} lecture={lectureSeule} />
         </>
+      )}
+      {periode && (
+        <NouvellePeriode modele={{ elements: questions }} reglages={{ ouvreLe: reglages.ouvreLe || null, fermeLe: reglages.fermeLe || null }} onCreer={creerLaPeriode} onFermer={() => setPeriode(false)} />
       )}
       <ConfirmDialog isOpen={aRetirer} onClose={() => setARetirer(false)} onConfirm={() => { setARetirer(false); void geste("retirer"); }} title={t("retirer")} message={t("retirer_message")} confirmText={t("retirer")} variant="destructive" />
     </div>
