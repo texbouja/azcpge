@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { ArrowLeft, Check, ClipboardList, Loader2, Plus } from "lucide-react";
+import { ArrowLeft, Check, ClipboardList, FileUp, Loader2, Plus } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
@@ -12,6 +12,7 @@ import { Gestion, Resultats, type OuDuFormulaire } from "@/components/formulaire
 import type { FormulaireListe } from "@/lib/formulaires/en-base";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ImportDeFormulaires } from "@/components/formulaires/import-de-formulaires";
 
 /**
  * **Un espace de formulaires** (chantier 0.68) — un écran de *Mur ›
@@ -41,6 +42,8 @@ export function EspaceDeFormulaires({ ou, nature, titre, cadre = true }: { ou: O
   };
   // Des modifications non enregistrées : quitter l'éditeur se confirme (0.68.1).
   const [modifie, setModifie] = useState(false);
+  const [importer, setImport] = useState(false);
+  const [importes, setImportes] = useState<number | null>(null);
   const [quitter, setQuitter] = useState(false);
 
   if (etat === null) return <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />;
@@ -78,12 +81,21 @@ export function EspaceDeFormulaires({ ou, nature, titre, cadre = true }: { ou: O
       <div className="flex items-center gap-2">
         {titre && <h2 className="hidden text-base font-semibold sm:block">{titre}</h2>}
         {etat.ecrire && (
-          <button type="button" onClick={() => ouvrir("nouveau")} className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted">
-            <Plus className="h-4 w-4" />
-            {t(nature === "quiz" ? "nouveau_quiz" : "nouveau_formulaire")}
-          </button>
+          <div className="ms-auto flex gap-2">
+            {/* L'import (0.68.3) : des fichiers au format azcpge.formulaire, en brouillon. */}
+            <button type="button" onClick={() => setImport(true)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted">
+              <FileUp className="h-4 w-4" />
+              {t("importer")}
+            </button>
+            <button type="button" onClick={() => ouvrir("nouveau")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted">
+              <Plus className="h-4 w-4" />
+              {t(nature === "quiz" ? "nouveau_quiz" : "nouveau_formulaire")}
+            </button>
+          </div>
         )}
       </div>
+      {importes !== null && <p role="status" className="text-sm text-muted-foreground">{t("import_fait", { n: importes })}</p>}
+      {importer && <ImportDeFormulaires ou={ou} nature={nature} onFermer={() => setImport(false)} onImporte={(n) => { setImportes(n); void charger(); }} />}
       {etat.formulaires.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">{t(nature === "quiz" ? "aucun_quiz" : "aucun_formulaire")}</p>
       ) : (

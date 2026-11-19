@@ -69,3 +69,29 @@ ne peut pas dériver de la règle.
   sert).
 
 ## Amendements
+
+### 19 nov. 2026 — livré
+
+- **Lot 1** : `lib/formulaires/import.ts` (format, règle, traduction en
+  SurveyJS). Stricte : une clé inconnue est une erreur. Une erreur dit son
+  chemin. Les noms manquants se donnent (q1, q2…, sans reprendre un nom
+  pris). Un vrai/faux porte « Vrai » et « Faux ». Une question est
+  obligatoire par défaut dans un quiz. 7 tests, dont la correction d'un
+  quiz importé par la même fonction que le serveur.
+- **Lot 2** : `POST /api/formulaires/import`. Les gardes de la création,
+  une fois pour le lot. Chaque formulaire passe la règle, puis la lecture
+  des réglages de l'éditeur (`lireLesReglages`). Les fautifs sont
+  refusés avec leurs erreurs (`refuses`), les autres naissent en brouillon
+  (`crees`), chacun avec sa trace.
+- **Lot 3** : *Importer*, à côté de *Nouveau*, pour qui écrit l'écran.
+  La fenêtre lit des `.json` et des `.zip` (fflate, chargé à la demande ;
+  les fichiers `.json` de l'archive seuls). Elle montre chaque formulaire,
+  valide ou avec ses erreurs, et refuse une nature qui n'est pas celle de
+  l'écran. Elle n'envoie que les valides ; un refus du serveur, qui fait
+  foi, s'inscrit sur sa ligne. 2 tests.
+- **Lot 4** : `lib/formulaires/guide-import.ts`, lu dans la fenêtre (texte
+  brut : c'est lui qu'on donne au modèle), copié, téléchargé
+  (`guide-import-formulaires.md`). Le guide tient dans un module livré
+  avec l'application, derrière la connexion ; pas de route à lui. Un test
+  fait passer ses trois exemples dans l'importeur et vérifie qu'il nomme
+  tous les types.
