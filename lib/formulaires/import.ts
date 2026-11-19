@@ -1,6 +1,8 @@
 /**
  * **L'import des formulaires** (chantier 0.68.3) — le format
- * `azcpge.formulaire`, version 1, et sa traduction en définition SurveyJS.
+ * `azcpge.formulaire`, version 1, et sa traduction en définition SurveyJS ;
+ * **l'export** (0.68.4), la traduction inverse : ce qu'on exporte se
+ * réimporte à l'identique.
  *
  * Un format à nous, aux clés françaises : un modèle d'IA le suit sans
  * connaître SurveyJS (voir `guide-import.ts`). La règle est stricte — une clé
@@ -8,7 +10,7 @@
  * corrige. Pure : l'aperçu de l'écran et le serveur, qui seul fait foi,
  * l'emploient tous deux.
  */
-import type { Definition, Question } from '@/lib/formulaires/questions';
+import { questionsDe, type Definition, type Question } from '@/lib/formulaires/questions';
 
 export const FORMAT = 'azcpge.formulaire';
 export const VERSION = 1;
@@ -160,30 +162,36 @@ function lireUneQuestion(brut: unknown, quiz: boolean, e: (chemin: string, messa
   if (AVEC_CHOIX.includes(type)) {
     if (!Array.isArray(brut.choix) || brut.choix.length < 2 || brut.choix.length > 20) err('choix', 'une liste de 2 à 20 textes');
     else {
-      choix = brut.choix.map((x) => (typeof x === 'string' ? x.trim() : ''));
+      // Gardés tels qu'écrits : les copies déjà rendues portent ces valeurs, espaces comprises (0.68.4).
+      choix = brut.choix.map((x) => (typeof x === 'string' ? x : ''));
       choix.forEach((x, j) => {
-        if (!x) err(`choix[${j}]`, 'un texte non vide');
+        if (!x.trim()) err(`choix[${j}]`, 'un texte non vide');
         else if (x.length > 500) err(`choix[${j}]`, '500 caractères au plus');
       });
-      if (new Set(choix).size !== choix.length) err('choix', 'deux choix identiques');
+      if (new Set(choix.map((x) => x.trim())).size !== choix.length) err('choix', 'deux choix identiques');
     }
   } else if (brut.choix !== undefined) err('choix', `sans objet pour « ${type} »`);
 
-  // La bonne réponse : un quiz, un type qui se corrige.
+  // La bonne réponse : un quiz, un type qui se corrige. Un choix se reconnaît aux espaces près.
+  const choixDe = (x: string) => choix.find((c) => c === x) ?? choix.find((c) => c.trim() === x.trim());
   let reponse: unknown;
   if (brut.reponse !== undefined) {
     if (!quiz) err('reponse', 'un sondage n’a pas de bonne réponse');
     else if (!AVEC_REPONSE.includes(type)) err('reponse', `sans objet pour « ${type} »`);
     else if (type === 'choix_unique') {
-      if (typeof brut.reponse !== 'string' || !choix.includes(brut.reponse.trim())) err('reponse', `« ${String(brut.reponse)} » n’est pas parmi les choix`);
-      else reponse = brut.reponse.trim();
+      const juste = typeof brut.reponse === 'string' ? choixDe(brut.reponse) : undefined;
+      if (juste === undefined) err('reponse', `« ${String(brut.reponse)} » n’est pas parmi les choix`);
+      else reponse = juste;
     } else if (type === 'choix_multiple') {
-      const l = Array.isArray(brut.reponse) ? brut.reponse.map((x) => (typeof x === 'string' ? x.trim() : '')) : null;
+      const l = Array.isArray(brut.reponse) ? brut.reponse.map((x) => (typeof x === 'string' ? x : '')) : null;
       if (!l || !l.length) err('reponse', 'une liste non vide de choix');
       else {
-        const hors = l.filter((x) => !choix.includes(x));
-        if (hors.length) err('reponse', `pas parmi les choix : ${hors.map((x) => `« ${x} »`).join(', ')}`);
-        else reponse = choix.filter((x) => l.includes(x));
+        const hors = l.filter((x) => choixDe(x) === undefined);
+        if (hors.length) err('reponse', `pas parmi les choix : ${hors.map((x) => `« ${x.trim()} »`).join(', ')}`);
+        else {
+          const justes = new Set(l.map(choixDe));
+          reponse = choix.filter((x) => justes.has(x));
+        }
       }
     } else if (type === 'vrai_faux') {
       if (typeof brut.reponse !== 'boolean') err('reponse', 'true ou false');
@@ -268,4 +276,74 @@ export function lireLeFichier(texteDuFichier: string): Contenu {
     return { ok: true, formulaires: objet.formulaires.map((brut) => ({ brut, enveloppe: true })) };
   }
   return { ok: true, formulaires: [{ brut: objet, enveloppe: false }] };
+}
+
+/** Ce que l'export lit : la nature et le corps, comme l'éditeur les tient (heures murales). */
+export type AExporter = FormulaireImporte['corps'] & { nature: 'quiz' | 'sondage' };
+
+const VERS_LE_FORMAT: Record<string, TypeImporte> = {
+  radiogroup: 'choix_unique',
+  checkbox: 'choix_multiple',
+  ranking: 'classement',
+  boolean: 'vrai_faux',
+  comment: 'texte_long',
+  rating: 'echelle',
+};
+/** Ce que la traduction porte déjà, ou que l'import repose de lui-même. */
+const PROPRIETES_TRADUITES = new Set(['type', 'name', 'title', 'isRequired', 'choices', 'correctAnswer', 'points', 'tolerance', 'inputType', 'rateMin', 'rateMax', 'labelTrue', 'labelFalse']);
+
+/**
+ * **Un formulaire, au format** (0.68.4) — l'inverse de `lireUnFormulaire` :
+ * les clés par défaut sont tues, les noms des questions gardés (les copies
+ * s'y rattachent). `ecartes` dit, par son chemin, ce que le format ne porte
+ * pas : une propriété SurveyJS posée hors de l'éditeur. Pur.
+ */
+export function ecrireUnFormulaire(f: AExporter): { objet: Record<string, unknown>; ecartes: string[] } {
+  const quiz = f.nature === 'quiz';
+  const ecartes: string[] = [];
+  const objet: Record<string, unknown> = { format: FORMAT, version: VERSION, nature: f.nature, titre: f.titre };
+  if (quiz && f.description?.trim()) objet.description = f.description.trim();
+  if (quiz && f.prerequis?.trim()) objet.prerequis = f.prerequis.trim();
+  if (quiz) objet.correction = f.correction;
+  if (!quiz && f.anonyme) objet.anonyme = true;
+  if (f.modifiable !== !quiz && !f.anonyme) objet.modifiable = f.modifiable;
+  if (f.ouvreLe) objet.ouvre_le = f.ouvreLe.slice(0, 16);
+  if (f.fermeLe) objet.ferme_le = f.fermeLe.slice(0, 16);
+  objet.questions = questionsDe(f.definition).map((q, i) => {
+    const c = `questions[${i}]`;
+    const type: TypeImporte = q.type === 'text' ? (q.inputType === 'number' ? 'nombre' : 'texte_court') : VERS_LE_FORMAT[q.type];
+    if (!type) {
+      ecartes.push(`${c}.type : « ${q.type} »`);
+      return { type: 'texte_long', nom: q.name, enonce: String(q.title ?? '') };
+    }
+    const sortie: Record<string, unknown> = { type, nom: q.name, enonce: String(q.title ?? q.name) };
+    if (AVEC_CHOIX.includes(type)) {
+      sortie.choix = ((q.choices as unknown[] | undefined) ?? []).map((x, j) => {
+        if (typeof x === 'string') return x;
+        const o = x as { value?: unknown; text?: unknown };
+        if (o?.text !== undefined && o.text !== o.value) ecartes.push(`${c}.choix[${j}] : texte affiché`);
+        return String(o?.value ?? '');
+      });
+    }
+    if (quiz && AVEC_REPONSE.includes(type) && q.correctAnswer !== undefined && q.correctAnswer !== null && q.correctAnswer !== '') {
+      const n = Number(q.correctAnswer);
+      sortie.reponse = type === 'nombre' && Number.isFinite(n) ? n : q.correctAnswer;
+      if (q.points !== undefined) sortie.points = Number(q.points);
+    }
+    if (type === 'nombre' && typeof q.tolerance === 'number') sortie.tolerance = q.tolerance;
+    if (type === 'echelle') {
+      if (q.rateMin !== undefined && q.rateMin !== 1) sortie.min = q.rateMin;
+      if (q.rateMax !== undefined && q.rateMax !== 5) sortie.max = q.rateMax;
+    }
+    if (!!q.isRequired !== quiz) sortie.obligatoire = !!q.isRequired;
+    for (const cle of Object.keys(q)) if (!PROPRIETES_TRADUITES.has(cle)) ecartes.push(`${c}.${cle}`);
+    return sortie;
+  });
+  return { objet, ecartes };
+}
+
+/** Le nom du fichier exporté : le titre, sans ce qu'un système de fichiers refuse ; `.quiz.json` ou `.sondage.json`. Pur. */
+export function nomDuFichierExporte(titre: string, nature: 'quiz' | 'sondage'): string {
+  const propre = [...titre].map((c) => (c.charCodeAt(0) < 32 ? ' ' : c)).join('').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'formulaire';
+  return `${propre}.${nature}.json`;
 }

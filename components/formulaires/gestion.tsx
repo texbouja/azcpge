@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { CalendarPlus, Copy, Loader2, Maximize2, Plus, Redo2, Save, Undo2, X } from "lucide-react";
+import { CalendarPlus, Copy, FileDown, Loader2, Maximize2, Plus, Redo2, Save, Undo2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -18,6 +18,7 @@ import { annuler, historiqueNeuf, poser, questionNeuve, retablir } from "@/lib/f
 import type { PublicPossible } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
 import { plusUneSemaine } from "@/lib/formulaires/semaine";
+import { ecrireUnFormulaire, nomDuFichierExporte } from "@/lib/formulaires/import";
 import { useAuthStore } from "@/stores/auth-store";
 import { garderBrouillon, lireBrouillon, oublierBrouillon } from "@/lib/lms/brouillons";
 
@@ -294,8 +295,28 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
 
   if (id && !lu && !erreur) return <Loader2 className="mx-auto my-8 h-5 w-5 animate-spin text-muted-foreground" />;
   const publie = lu && lu.etat !== "brouillon";
+  /** **Exporter** (0.68.4) : le formulaire tel qu'il est à l'écran, au format que l'import lit. */
+  const exporter = () => {
+    const { objet } = ecrireUnFormulaire({
+      ...reglages,
+      description: reglages.description || null,
+      prerequis: reglages.prerequis || null,
+      ouvreLe: reglages.ouvreLe || null,
+      fermeLe: reglages.fermeLe || null,
+      nature,
+      definition: { elements: questions },
+    });
+    const url = URL.createObjectURL(new Blob([`${JSON.stringify(objet, null, 2)}\n`], { type: "application/json;charset=utf-8" }));
+    Object.assign(document.createElement("a"), { href: url, download: nomDuFichierExporte(reglages.titre, nature) }).click();
+    URL.revokeObjectURL(url);
+  };
   const bouton = "inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-sm hover:bg-muted disabled:opacity-50 sm:px-2.5";
   const icone = "rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent";
+  const boutonExporter = (
+    <button type="button" onClick={exporter} title={t("exporter_format")} aria-label={t("exporter_format")} className={icone}>
+      <FileDown className="h-4 w-4" />
+    </button>
+  );
   // Le plein écran, au téléphone (Sadik, 18 nov. 2026) : comme l'éditeur markdown.
   const boutonPlein = (
     <button type="button" onClick={() => setPleinEcran((x) => !x)} title={t(pleinEcran ? "quitter_plein_ecran" : "plein_ecran")} aria-label={t(pleinEcran ? "quitter_plein_ecran" : "plein_ecran")} className={cn(icone, "md:hidden")}>
@@ -318,7 +339,7 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
             ))}
           </div>
           {lectureSeule ? (
-            <span className="flex items-center gap-1.5 self-end pb-1.5 text-xs text-muted-foreground sm:ms-auto">{t("lecture_seule")}{boutonPlein}</span>
+            <span className="flex items-center gap-1.5 self-end pb-1.5 text-xs text-muted-foreground sm:ms-auto">{t("lecture_seule")}{boutonExporter}{boutonPlein}</span>
           ) : vue === "resultats" ? (
             <span className="self-end pb-1.5 sm:ms-auto">{boutonPlein}</span>
           ) : (
@@ -335,6 +356,7 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
               <button type="button" onClick={revenirEnAvant} disabled={!h.futur.length} title={t("retablir_raccourci")} aria-label={t("retablir")} className={icone}>
                 <Redo2 className="h-4 w-4" />
               </button>
+              {boutonExporter}
               {vue === "edition" && <MenuDesTypes icone={<Plus className="h-4 w-4" />} libelle={t("ajouter_question")} onChoisir={(ty) => { const q = questionNeuve(ty, questions); changer({ questions: [...questions, q] }); setFocaliser(q.name); }} />}
               {id && auMur && (
                 <button type="button" disabled={enCours} onClick={() => setPeriode(true)} title={t("nouvelle_periode_aide")} aria-label={t("nouvelle_periode")} className={bouton}>
