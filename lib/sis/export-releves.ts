@@ -17,7 +17,7 @@ import type { TableauDeColles } from '@/lib/sis/tableau-de-colles';
 /** Une cellule de `write-excel-file` : ce que nous en employons. */
 export interface Cellule {
   value?: string | number | boolean | null;
-  type?: typeof String | typeof Number | typeof Boolean;
+  type?: typeof String | typeof Number | typeof Boolean | 'Formula';
   format?: string;
   fontWeight?: 'bold';
   align?: 'left' | 'center' | 'right';
@@ -25,6 +25,8 @@ export interface Cellule {
   columnSpan?: number;
   rowSpan?: number;
   textColor?: string;
+  /** La valeur d'une formule, gardée dans le fichier pour qui ne calcule pas (`figerLesValeurs`). */
+  cache?: number;
 }
 export interface Feuille {
   sheet: string;

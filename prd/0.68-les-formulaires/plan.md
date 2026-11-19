@@ -125,3 +125,33 @@ plus (images, matrices).
   lignes d'en-tête. Les quiz gardent une colonne par question. Vérifié sur
   le formulaire du 23 au 28 novembre (36 copies) : fusions B1:D1… Q1:S1,
   totaux par repas.
+
+## Ajouté le 19 nov. 2026 (Sadik) — le classeur, suite
+
+> « Finalement les booleans ne sont pas plus lisibles que ta solution
+> initiale (1 pour vrai, rien pour faux). On revient à la forme
+> précédente, par contre sur la ligne des totaux on place une formule
+> SOMME au lieu d'un nombre statique. Les feuilles s'appellent 'Détails' et
+> 'Résumé'. Sur Résumé les valeurs doivent être dynamiques dans le cas où
+> une modification manuelle est effectuée dans 'Détails'. »
+
+- *Détails* : un 1 par choix coché, rien sinon ; au pied, `=SUM(…)` par
+  colonne.
+- *Résumé* (formulaires du Mur) : une ligne par question, une colonne par
+  choix. Chaque case renvoie au total de *Détails* (`='Détails'!B39`) ;
+  une question sans cases compte ses réponses (`=COUNTA(…)`). Les quiz
+  gardent leur résumé et leur feuille *Points*, sous les mêmes noms
+  *Détails* et *Résumé*.
+- Deux pièges de la bibliothèque (write-excel-file 4.1.1) :
+  - une formule s'écrit **sans** « = » dans le XML (sa documentation
+    montre « =AVERAGE(…) », qu'elle recopie tel quel : `<f>=SUM…</f>`,
+    qu'Excel répare) ;
+  - elle écrit les formules sans leur résultat : un aperçu (messagerie,
+    visionneuse) montrerait des cases vides. `figerLesValeurs` glisse dans
+    le XML le résultat connu de l'export (`<v>`) et pose
+    `<calcPr fullCalcOnLoad="1"/>` : juste partout, recalculé à
+    l'ouverture.
+- Vérifié sur le classeur du 23 au 28 novembre (formules, valeurs en
+  cache, recalcul demandé). Le recalcul effectif après une retouche n'a pas
+  été éprouvé par un tableur : la machine n'en a pas (OnlyOffice `x2t`
+  convertit sans calculer).

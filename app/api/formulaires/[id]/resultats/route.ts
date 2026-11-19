@@ -11,7 +11,7 @@ import { formulaires } from '@/db/schema';
 import { entrer } from '@/lib/formulaires/route';
 import { litLesResultats } from '@/lib/formulaires/acces';
 import { resultatsDuFormulaire } from '@/lib/formulaires/en-base';
-import { feuillesDesResultats } from '@/lib/formulaires/export';
+import { feuillesDesResultats, figerLesValeurs } from '@/lib/formulaires/export';
 import { segment } from '@/lib/sis/nom-d-export';
 import { logger } from '@/lib/logger';
 
@@ -27,7 +27,9 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
     const resultats = await resultatsDuFormulaire(e.base, id);
     if (!resultats) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     if (request.nextUrl.searchParams.get('format') !== 'xlsx') return NextResponse.json({ nature: f.nature, anonyme: f.anonyme, titre: f.titre, ...resultats });
-    const octets = await writeExcelFile(feuillesDesResultats(f, resultats) as never).toBuffer();
+    const feuilles = feuillesDesResultats(f, resultats);
+    // Les résultats des formules, gardés dans le fichier pour qui ne calcule pas.
+    const octets = Buffer.from(figerLesValeurs(new Uint8Array(await writeExcelFile(feuilles as never).toBuffer()), feuilles, await import('fflate')));
     const nom = `${f.nature === 'quiz' ? 'quiz' : 'formulaire'}_${segment(f.titre).slice(0, 60)}_${f.annee.slice(0, 4)}.xlsx`;
     return new NextResponse(new Uint8Array(octets), {
       headers: {
