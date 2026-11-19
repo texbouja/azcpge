@@ -29,7 +29,11 @@ ENV TYPES_VERIFIES=$TYPES_VERIFIES
 # (0.10.10) : seul ce qui a changé se recompile. Il vit dans le cache de
 # BuildKit, hors de l'image ; `docker builder prune --filter
 # type=exec.cachemount` le vide.
-RUN --mount=type=cache,id=azcpge-next-cache,target=/app/.next/cache npx next build --webpack
+#
+# Le tas de Node, porté à 4 Go pour la seule construction : le plafond par
+# défaut de V8 (~2 Go) a été franchi le 19 nov. 2026, deux routes de plus
+# suffisant. La machine en a 12 ; le conteneur en ligne garde le sien.
+RUN --mount=type=cache,id=azcpge-next-cache,target=/app/.next/cache NODE_OPTIONS=--max-old-space-size=4096 npx next build --webpack
 
 FROM node:24-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1 AS runner
 
