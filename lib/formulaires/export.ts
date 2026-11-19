@@ -8,7 +8,7 @@ import { questionsDe, type Definition } from '@/lib/formulaires/definition';
 import { pointsDe } from '@/lib/formulaires/questions';
 import type { ResultatsDuFormulaire } from '@/lib/formulaires/en-base';
 
-const gras = (value: string): Cellule => ({ value, type: String, fontWeight: 'bold' });
+const gras = (value: string, plus: Partial<Cellule> = {}): Cellule => ({ value, type: String, fontWeight: 'bold', ...plus });
 const texte = (v: unknown): Cellule | null => {
   if (v === undefined || v === null || v === '') return null;
   if (typeof v === 'number') return { value: v, type: Number };
@@ -43,7 +43,40 @@ export function feuillesDesResultats(f: { nature: string; anonyme: boolean; defi
         stickyColumnsCount: f.anonyme ? 0 : 1,
       }
     : null;
-  const copies: Feuille = {
+  // **Une question à cases, éclatée en ses choix** (Sadik, 19 nov. 2026 :
+  // la restauration) : au Mur, son titre se fusionne au-dessus de ses choix,
+  // une sous-colonne par choix, un 1 pour chaque choix coché, un total au pied.
+  // Les quiz gardent une colonne par question.
+  const choixDe = (q: (typeof questions)[number]): string[] | null =>
+    !quiz && q.type === 'checkbox' && Array.isArray(q.choices) && q.choices.length ? (q.choices as unknown[]).map((c) => (typeof c === 'object' && c ? String((c as { value?: unknown }).value ?? '') : String(c))) : null;
+  const eclatee = questions.some((q) => choixDe(q));
+  const coche = (v: unknown, c: string) => (Array.isArray(v) ? v.map(String).includes(c) : String(v ?? '') === c);
+  const copies: Feuille = eclatee
+    ? {
+        sheet: nomDeFeuille('Réponses', pris),
+        data: [
+          [
+            ...(f.anonyme ? [] : [gras('Répondant', { rowSpan: 2, alignVertical: 'center' })]),
+            ...questions.flatMap((q) => {
+              const choix = choixDe(q);
+              return choix ? [gras(q.title ?? q.name, { columnSpan: choix.length, align: 'center' }), ...choix.slice(1).map(() => null)] : [gras(q.title ?? q.name, { rowSpan: 2, alignVertical: 'center' })];
+            }),
+          ],
+          [...(f.anonyme ? [] : [null]), ...questions.flatMap((q) => choixDe(q)?.map((c) => gras(c, { align: 'center' })) ?? [null])],
+          ...r.copies.map((c) => [
+            ...(f.anonyme ? [] : [texte(c.nom)]),
+            ...questions.flatMap((q) => choixDe(q)?.map((ch) => (coche(c.donnees[q.name], ch) ? ({ value: 1, type: Number, align: 'center' } as Cellule) : null)) ?? [texte(c.donnees[q.name])]),
+          ]),
+          [
+            ...(f.anonyme ? [] : [gras('Total')]),
+            ...questions.flatMap((q) => choixDe(q)?.map((ch) => ({ value: r.copies.filter((c) => coche(c.donnees[q.name], ch)).length, type: Number, fontWeight: 'bold', align: 'center' }) as Cellule) ?? [null]),
+          ],
+        ],
+        columns: [...(f.anonyme ? [] : [{ width: 28 }]), ...questions.flatMap((q) => choixDe(q)?.map(() => ({ width: 14 })) ?? [{ width: 22 }])],
+        stickyRowsCount: 2,
+        stickyColumnsCount: f.anonyme ? 0 : 1,
+      }
+    : {
     sheet: nomDeFeuille('Réponses', pris),
     data: [
       [...(f.anonyme ? [] : [gras('Répondant')]), ...questions.map((q) => gras(q.title ?? q.name)), ...(quiz ? [gras('Note /20')] : [])],

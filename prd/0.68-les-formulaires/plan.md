@@ -95,3 +95,33 @@ plus (images, matrices).
   l'éditeur, enregistré ou non. La copie d'essai ne part pas au serveur :
   ni gardée, ni comptée ; la correction se fait au navigateur, par la même
   `corriger` qu'au serveur, aussitôt quel que soit le réglage.
+
+## Ajouté le 19 nov. 2026 (Sadik)
+
+> « Dupliquer n'est pas très adapté parce qu'il demande ensuite de réécrire
+> toutes les dates. Le remplacer par un bouton qui crée le formulaire pour
+> une semaine donnée (ou pour une période). »
+> « dans le xlsx exporté, j'aimerais que chaque cellule qui identifie un
+> jour donné soit la fusion de trois cellules et qu'ensuite les
+> sous-colonnes portent individuellement 'Petit-déjeuner', 'Déjeuner' ou
+> 'Dîner'. »
+
+- **Nouvelle période** remplace *Dupliquer* pour les formulaires du Mur
+  (les quiz le gardent). Le formulaire ouvert sert de modèle : son public,
+  ses réglages, ses repas (sa première question à cases). On choisit *Du*,
+  *Au* et les jours de la semaine. Le reste se calcule
+  (`lib/formulaires/periode.ts`, pur, testé) :
+  - une question par jour, nommée en toutes lettres (« Lundi 30 novembre ») ;
+  - le titre (« Réservations du 30 novembre au 5 décembre ») ;
+  - l'ouverture et la fermeture, décalées du nombre de jours qui sépare le
+    premier jour de la période de celui du modèle (relu dans l'énoncé de sa
+    première question, l'année la plus proche de ses heures).
+
+  La semaine qui suit le modèle est proposée. La copie naît en brouillon et
+  s'ouvre.
+- **L'export** : au Mur, une question à cases s'éclate en ses choix. Son
+  titre est fusionné au-dessus, une sous-colonne par choix, un 1 par choix
+  coché, une ligne *Total* au pied. *Répondant* se fusionne sur les deux
+  lignes d'en-tête. Les quiz gardent une colonne par question. Vérifié sur
+  le formulaire du 23 au 28 novembre (36 copies) : fusions B1:D1… Q1:S1,
+  totaux par repas.

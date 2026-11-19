@@ -21,6 +21,7 @@ export interface Cellule {
   format?: string;
   fontWeight?: 'bold';
   align?: 'left' | 'center' | 'right';
+  alignVertical?: 'top' | 'center' | 'bottom';
   columnSpan?: number;
   rowSpan?: number;
   textColor?: string;
