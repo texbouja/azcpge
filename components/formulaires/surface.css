@@ -139,3 +139,87 @@
 .az-quiz .sd-element__num + span {
   display: none !important;
 }
+
+/* **L'interrupteur Vrai/Faux garde ses mots entiers** (Sadik, 19 nov.
+   2026). Sa pastille est posée en absolu contre le bord droit : la règle
+   « rien ne se tronque » ci-dessus lui laissait couper n'importe où, et
+   « Vrai » tombait en une lettre par ligne. */
+.az-surface .sd-boolean :is(.sv-string-viewer, .sd-boolean__label, .sd-boolean__thumb) {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  max-width: none !important;
+}
+
+/* **Le rail des questions** (Sadik, 19 nov. 2026) : il suit la question en
+   cours (surface-surveyjs.tsx), qui se détache à la couleur de la
+   plateforme ; plus serré, sans barre de défilement. */
+.az-quiz .sd-progress-buttons {
+  padding: 0.25rem 0 0 !important;
+}
+.az-quiz .sd-progress-buttons__list-container {
+  padding: 0.125rem 0.375rem 0.25rem !important;
+  scrollbar-width: none;
+}
+.az-quiz .sd-progress-buttons__list-container::-webkit-scrollbar {
+  display: none;
+}
+.az-quiz .sd-progress-buttons__list li {
+  min-width: 2.75rem !important;
+}
+.az-quiz .sd-progress-buttons__button {
+  width: 2rem !important;
+  height: 2rem !important;
+  margin-top: 0.25rem !important;
+  font-variant-numeric: tabular-nums;
+  transition: transform 150ms, background-color 150ms, color 150ms;
+}
+.az-quiz .sd-progress-buttons__list-element--passed .sd-progress-buttons__button {
+  color: var(--color-foreground) !important;
+}
+.az-quiz .sd-progress-buttons__list-element--current .sd-progress-buttons__button,
+.az-quiz .sd-progress-buttons__list-element--current .sd-progress-buttons__button:hover {
+  border-color: var(--color-primary) !important;
+  background: var(--color-primary) !important;
+  color: var(--color-primary-foreground) !important;
+  transform: scale(1.15);
+}
+
+/* **La copie lancée occupe l'écran** (Sadik, 19 nov. 2026) : la hauteur
+   visible (surface-surveyjs.tsx la mesure), le rail en tête, *Précédent* et
+   *Suivant* fixes au pied ; la question défile entre eux. */
+.az-quiz--pagine {
+  height: var(--az-quiz-hauteur, 80dvh);
+}
+.az-quiz--pagine :is(.sd-root-modern, .sv-scroll__wrapper, .sv-scroll__scroller, .sv-scroll__container, .sd-root-modern__wrapper, form, .sd-container-modern, .sv-components-row, .sv-components-column--expandable, .sd-body) {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100%;
+  max-width: 100%;
+}
+.az-quiz--pagine .sv-scroll__scroller {
+  overflow: hidden !important;
+}
+.az-quiz--pagine .sv-scroll__scrollbar,
+.az-quiz--pagine .sv_custom_header {
+  display: none !important;
+}
+.az-quiz--pagine .sd-body {
+  padding-block: 0 !important;
+}
+.az-quiz--pagine .sd-body__page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: 0.75rem !important;
+}
+.az-quiz--pagine .sv-components-container-contentBottom,
+.az-quiz--pagine .sd-progress-buttons {
+  flex: none !important;
+}
+.az-quiz--pagine .sd-body__navigation {
+  border-top: 1px solid var(--color-border);
+  padding-block: 0.5rem !important;
+}

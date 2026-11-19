@@ -123,9 +123,72 @@ export default function SurfaceSurveyJS({ definition, donnees, lecture, langue, 
     return () => modele.onCompleting.remove(envoi as never);
   }, [modele, onEnvoyer]);
 
+  const cadre = useRef<HTMLDivElement>(null);
+  const pagine = parQuestion && !lecture;
+  useCadreDuQuiz(cadre, modele, pagine);
+
   return (
-    <div className={parQuestion ? "az-surface az-quiz" : "az-surface"}>
+    <div ref={cadre} className={`az-surface${parQuestion ? " az-quiz" : ""}${pagine ? " az-quiz--pagine" : ""}`}>
       <Survey model={modele} />
     </div>
   );
+}
+
+/** L'ancêtre qui défile (le `<main>` d'un module), sinon la fenêtre. */
+function ancetreQuiDefile(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) return p;
+  }
+  return null;
+}
+
+/**
+ * **La copie occupe l'écran** (Sadik, 19 nov. 2026) : lancée, elle prend la
+ * hauteur visible de ce qui défile — le rail en tête, *Précédent* et
+ * *Suivant* toujours au même endroit, la question défilant entre eux. Le
+ * rail suit la question en cours.
+ */
+function useCadreDuQuiz(cadre: React.RefObject<HTMLDivElement | null>, modele: Model, actif: boolean) {
+  useEffect(() => {
+    const el = cadre.current;
+    if (!actif || !el) return;
+    const defile = ancetreQuiDefile(el);
+    const mesurer = () => {
+      // Une barre collante en tête de ce qui défile (l'éditeur de quiz) couvrirait le rail.
+      const collees = defile ? [...defile.querySelectorAll<HTMLElement>(":scope > *, :scope > * > *")].filter((x) => !x.contains(el) && getComputedStyle(x).position === "sticky") : [];
+      const tete = collees.reduce((s, x) => s + x.offsetHeight, 0);
+      const h = defile ? defile.clientHeight : window.innerHeight;
+      el.style.scrollMarginTop = `${tete + 8}px`;
+      el.style.setProperty("--az-quiz-hauteur", `${Math.max(320, h - tete - 16)}px`);
+    };
+    mesurer();
+    el.scrollIntoView?.({ block: "start" });
+    const vue = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(mesurer);
+    if (defile) vue?.observe(defile);
+    window.addEventListener("resize", mesurer);
+    return () => {
+      vue?.disconnect();
+      window.removeEventListener("resize", mesurer);
+    };
+  }, [cadre, actif]);
+
+  useEffect(() => {
+    const el = cadre.current;
+    if (!actif || !el) return;
+    const suivre = (doux: boolean) => {
+      const rail = el.querySelector<HTMLElement>(".sd-progress-buttons__list-container");
+      const pastille = el.querySelector<HTMLElement>(`.sd-progress-buttons__button[data-page-index="${modele.currentPageNo}"]`)?.closest("li");
+      if (!rail || !pastille) return;
+      rail.scrollTo?.({ left: pastille.offsetLeft - (rail.clientWidth - pastille.offsetWidth) / 2, behavior: doux ? "smooth" : "auto" });
+      // La question nouvelle se lit depuis son début.
+      el.querySelector(".sd-body__page")?.scrollTo?.({ top: 0 });
+    };
+    const premier = requestAnimationFrame(() => suivre(false));
+    const changement = () => requestAnimationFrame(() => suivre(true));
+    modele.onCurrentPageChanged.add(changement);
+    return () => {
+      cancelAnimationFrame(premier);
+      modele.onCurrentPageChanged.remove(changement);
+    };
+  }, [cadre, modele, actif]);
 }
