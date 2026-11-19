@@ -35,7 +35,7 @@ export interface LmsFormulaireProps {
   /** En correction : la publication telle qu'elle est. */
   detail?: Detail;
   /** Reprendre une publication d'archive : ses champs et ses pièces, à modifier. */
-  reprise?: { titre: string; description: string | null; categorieId: string; pieces: Array<{ id: string; nom: string }>; documents?: DocumentLie[] };
+  reprise?: { titre: string; description: string | null; categorieId: string; pieces: Array<{ id: string; nom: string }>; documents?: DocumentLie[]; quizDocument?: string | null };
   onFerme: () => void;
   onFait: (id: string) => void;
 }
@@ -89,14 +89,16 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
    */
   const estQuiz = categorieId === CATEGORIE_QUIZ;
   const fichierDuQuiz = pub?.quizDocument ?? null;
+  // Reprendre un quiz d'archive : son fichier sert de départ ; la reprise en écrit un neuf.
+  const fichierLu = fichierDuQuiz ?? reprise?.quizDocument ?? null;
   const [quiz, setQuiz] = useState<QuizEdite | null>(null);
   const [quizLu, setQuizLu] = useState<string | null>(null);
-  const [quizChargement, setQuizChargement] = useState(!!fichierDuQuiz);
+  const [quizChargement, setQuizChargement] = useState(!!fichierLu);
   const [quizErreurs, setQuizErreurs] = useState<string[]>([]);
   useEffect(() => {
-    if (!fichierDuQuiz) return;
+    if (!fichierLu) return;
     let vivant = true;
-    void apiFetch(`/api/lms/contenu/quiz/${encodeURIComponent(fichierDuQuiz)}`, { headers: getActiveAccountSlotHeaders() })
+    void apiFetch(`/api/lms/contenu/quiz/${encodeURIComponent(fichierLu)}`, { headers: getActiveAccountSlotHeaders() })
       .then(async (r) => {
         if (!r.ok || !vivant) return;
         const { texte } = (await r.json()) as { texte: string };
@@ -110,7 +112,7 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
     return () => {
       vivant = false;
     };
-  }, [fichierDuQuiz]);
+  }, [fichierLu]);
   /** Le quiz tel qu'il partira : le titre et la description de la fenêtre font foi. */
   const quizAEcrire = (): QuizEdite => {
     const q = quiz ?? QUIZ_VIDE;

@@ -4108,6 +4108,14 @@
     "tutoriels": "Tutorials"
   },
   "lms": {
+    "quiz_copies": "{n, plural, =0 {No submissions} one {# submission} other {# submissions}}",
+    "quiz_rendu": "Submitted",
+    "quiz_note": "{note}/20",
+    "quiz_a_faire": "To do",
+    "quiz_a_venir": "Upcoming",
+    "quiz_ferme": "Closed",
+    "quiz_essayer": "Try",
+    "quiz_resultats": "Results",
     "champ_quiz": "Quiz",
     "quiz_charger": "Load a file",
     "quiz_editer": "Edit",

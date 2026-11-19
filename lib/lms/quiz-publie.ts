@@ -1,8 +1,8 @@
-import { and, eq, inArray, isNull, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, isNotNull, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { formulaires, formulairesClasses, formulairesCohortes, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes } from '@/db/schema';
-import { creerLeFormulaire, modifierLeFormulaire, type Reglages } from '@/lib/formulaires/en-base';
+import { formulaires, formulairesClasses, formulairesCohortes, formulairesParticipations, formulairesReponses, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes } from '@/db/schema';
+import { creerLeFormulaire, etatDOuverture, modifierLeFormulaire, type EtatDOuverture, type Reglages } from '@/lib/formulaires/en-base';
 import { lireLeFichier, lireUnFormulaire, type FormulaireImporte } from '@/lib/formulaires/import';
 import { verifierLaDefinition } from '@/lib/formulaires/definition';
 import { instantDeLHeureMurale } from '@/lib/sis/horloge';
@@ -164,4 +164,55 @@ export async function ouvrirLeQuizDeLActeur(acteur: Acteur, document: string): P
   }
   if (!estASoi(f, document)) return { ok: false, erreurs: ['quiz : le fichier d’un autre compte ne se publie pas'] };
   return lireLeQuiz(await lireLeTexte(acteur, f, document));
+}
+
+/** **Le quiz sur la carte du fil** (0.68.4) : pour l'élève, à faire, rendu (et sa note), fermé ; pour qui l'écrit, ses copies. */
+export interface EtatDuQuiz {
+  ouverture: EtatDOuverture;
+  rendu: boolean;
+  note: number | null;
+  copies?: number;
+}
+
+/** Une ligne de la carte, pure : ce que l'élève en voit, ou ce que l'auteur en compte. */
+export function etatDuQuiz(f: { publieLe: Date | null; retireLe: Date | null; ouvreLe: Date | null; fermeLe: Date | null }, maintenant: Date, siens: { rendu: boolean; note: number | null } | null, copies?: number): EtatDuQuiz {
+  return { ouverture: etatDOuverture(f, maintenant), rendu: !!siens?.rendu, note: siens?.note ?? null, ...(copies !== undefined ? { copies } : {}) };
+}
+
+/**
+ * **Les états des quiz d'un fil**, par formulaire : `personneId` pour un
+ * élève (sa copie, sa note — visible dès la copie rendue, 0.68.2) ; `ecrit`
+ * pour ceux que l'acteur écrit (leurs copies).
+ */
+export async function etatsDesQuiz(base: Base, formulaireIds: string[], personneId: string | null, ecrit: Set<string>, maintenant: Date): Promise<Map<string, EtatDuQuiz>> {
+  const etats = new Map<string, EtatDuQuiz>();
+  if (!formulaireIds.length) return etats;
+  const [lus, copies, siennes] = await Promise.all([
+    base.select({ id: formulaires.id, publieLe: formulaires.publieLe, retireLe: formulaires.retireLe, ouvreLe: formulaires.ouvreLe, fermeLe: formulaires.fermeLe }).from(formulaires).where(inArray(formulaires.id, formulaireIds)),
+    ecrit.size
+      ? base.select({ id: formulairesParticipations.formulaireId, n: sql<number>`count(*)::int` }).from(formulairesParticipations).where(inArray(formulairesParticipations.formulaireId, [...ecrit])).groupBy(formulairesParticipations.formulaireId)
+      : Promise.resolve([]),
+    personneId
+      ? base
+          .select({ id: formulairesReponses.formulaireId, note: formulairesReponses.note })
+          .from(formulairesReponses)
+          .where(and(inArray(formulairesReponses.formulaireId, formulaireIds), eq(formulairesReponses.personneId, personneId)))
+          .orderBy(desc(formulairesReponses.soumiseLe))
+      : Promise.resolve([])
+  ]);
+  const nCopies = new Map(copies.map((c) => [c.id, c.n]));
+  const sienne = new Map<string, { rendu: boolean; note: number | null }>();
+  for (const r of siennes) if (!sienne.has(r.id)) sienne.set(r.id, { rendu: true, note: r.note === null ? null : Number(r.note) });
+  for (const f of lus) etats.set(f.id, etatDuQuiz(f, maintenant, sienne.get(f.id) ?? null, ecrit.has(f.id) ? nCopies.get(f.id) ?? 0 : undefined));
+  return etats;
+}
+
+/**
+ * **La direction et le quiz d'une publication** (0.68.4) : les droits sont
+ * ceux de la publication. Fermée à la direction par son auteur (0.20.7),
+ * son quiz l'est aussi — ses résultats compris. Vrai : l'accès est refusé.
+ */
+export async function quizFermeA(base: Base, formulaireId: string, adresse: string): Promise<boolean> {
+  const [pub] = await base.select({ auteur: lmsPublications.auteur, directionAccede: lmsPublications.directionAccede }).from(lmsPublications).where(eq(lmsPublications.formulaireId, formulaireId)).limit(1);
+  return !!pub && !pub.directionAccede && pub.auteur.toLowerCase() !== adresse.toLowerCase();
 }

@@ -11,7 +11,8 @@ import { MAX_PIECES, lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree
 import { lireNoeuds } from '@/lib/lms/fichiers';
 import { coursDans } from '@/lib/lms/cours';
 import { compteDeSesFichiers, creerPublication, piecesDe, refusDeLEspace, type EntreePublication } from '@/lib/lms/publications';
-import { CATEGORIE_QUIZ, ouvrirLeQuizDeLActeur } from '@/lib/lms/quiz-publie';
+import { CATEGORIE_QUIZ, etatsDesQuiz, ouvrirLeQuizDeLActeur } from '@/lib/lms/quiz-publie';
+import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { MAX_DOCUMENTS, documentsDeLActeur, documentsDesPublications, lierDesDocuments } from '@/lib/lms/documents-publies';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
@@ -108,6 +109,19 @@ export async function GET(request: NextRequest) {
         .onConflictDoUpdate({ target: [lmsVisites.adresse, lmsVisites.classeId, lmsVisites.matiereId], set: { vueLe: new Date() } });
     }
 
+    // **Les quiz du fil** (0.68.4) : l'élève voit le sien — à faire, rendu, sa note ; qui l'écrit, ses copies.
+    const avecQuiz = lisibles.filter((l) => l.formulaireId);
+    const lElevePeutRepondre = !acteur.publier && !acteur.tout;
+    const etats = avecQuiz.length
+      ? await etatsDesQuiz(
+          base,
+          avecQuiz.map((l) => l.formulaireId as string),
+          lElevePeutRepondre ? await personneParAdresse(base, acteur.adresse) : null,
+          new Set(avecQuiz.filter((l) => peutEcrire(acteur, l, relations)).map((l) => l.formulaireId as string)),
+          new Date()
+        )
+      : new Map();
+
     return NextResponse.json({
       publications: lisibles.map((l) => {
         const ecrit = peutEcrire(acteur, l, relations);
@@ -125,7 +139,8 @@ export async function GET(request: NextRequest) {
           echec: ecrit ? l.echec : null,
           pieces: siennes.filter((x) => !x.rattacheeA && (ecrit || !x.enAttente)).length + (documents.get(l.id)?.length ?? 0),
           nouveau: eleve && !!l.publieeLe && (!vueLe || l.publieeLe > vueLe),
-          modifiable: ecrit
+          modifiable: ecrit,
+          ...(l.formulaireId && etats.has(l.formulaireId) ? { quiz: etats.get(l.formulaireId) } : {})
         };
       })
     });

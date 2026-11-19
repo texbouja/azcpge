@@ -16,6 +16,7 @@ import { etatDOuverture, formulaireDuRepondant, modifierLeFormulaire, publicDe, 
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
+import { quizFermeA } from '@/lib/lms/quiz-publie';
 
 const INTROUVABLE = () => NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
@@ -26,7 +27,9 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
   try {
     const [f] = await e.base.select().from(formulaires).where(eq(formulaires.id, id)).limit(1);
     if (!f) return INTROUVABLE();
-    if (gereLeFormulaire(e.garde, f)) {
+    // Le quiz d'une publication fermée à la direction l'est aussi (0.68.4) : on n'y lit que sa copie.
+    const ferme = f.espace === 'lms' && (await quizFermeA(e.base, id, e.garde.adresse));
+    if (!ferme && gereLeFormulaire(e.garde, f)) {
       const mural = (d: Date | null) => (d ? heureMuraleDuCentre(d, e.fuseau) : null);
       return NextResponse.json({
         gerer: true,

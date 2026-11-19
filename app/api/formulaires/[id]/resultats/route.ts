@@ -14,6 +14,7 @@ import { resultatsDuFormulaire } from '@/lib/formulaires/en-base';
 import { feuillesDesResultats, figerLesValeurs } from '@/lib/formulaires/export';
 import { segment } from '@/lib/sis/nom-d-export';
 import { logger } from '@/lib/logger';
+import { quizFermeA } from '@/lib/lms/quiz-publie';
 
 export const runtime = 'nodejs';
 
@@ -24,6 +25,8 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
   try {
     const [f] = await e.base.select().from(formulaires).where(eq(formulaires.id, id)).limit(1);
     if (!f || !litLesResultats(e.garde, f)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    // Le quiz d'une publication fermée à la direction l'est aussi (0.68.4).
+    if (f.espace === 'lms' && (await quizFermeA(e.base, id, e.garde.adresse))) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     const resultats = await resultatsDuFormulaire(e.base, id);
     if (!resultats) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     if (request.nextUrl.searchParams.get('format') !== 'xlsx') return NextResponse.json({ nature: f.nature, anonyme: f.anonyme, titre: f.titre, ...resultats });

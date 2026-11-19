@@ -58,6 +58,8 @@ export interface Resume {
   pieces: number;
   nouveau: boolean;
   modifiable: boolean;
+  /** Son quiz (0.68.4) : son ouverture ; pour l'élève, sa copie et sa note ; pour qui l'écrit, ses copies. */
+  quiz?: { ouverture: "brouillon" | "a_venir" | "ouvert" | "ferme" | "retire"; rendu: boolean; note: number | null; copies?: number };
 }
 
 export interface Detail {

@@ -24,6 +24,8 @@ import { DisqueCategorie } from "@/components/lms/lms-categorie";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { Categorie, Detail, Portee } from "@/components/lms/types";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+import { cn } from "@/lib/utils";
+import { QuizDeLaPage } from "@/components/lms/quiz-de-la-page";
 
 /**
  * **La page d'une publication** : ce que l'auteur a écrit, puis les pièces.
@@ -229,9 +231,11 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
 
       <TexteEnLigne as="h2" texte={pub.titre} className="text-xl font-semibold break-words" />
       {pub.echec && <p className="text-sm text-red-500">{t("echec_minuteur")}</p>}
-      {pub.description && <TexteEnLigne as="p" texte={pub.description} className="max-w-[72ch] text-sm whitespace-pre-wrap break-words" />}
+      {/* Un quiz a son accueil, qui porte sa description (0.68.4). */}
+      {pub.description && !pub.formulaireId && <TexteEnLigne as="p" texte={pub.description} className="max-w-[72ch] text-sm whitespace-pre-wrap break-words" />}
+      {pub.formulaireId && <QuizDeLaPage formulaireId={pub.formulaireId} />}
 
-      <ul className="divide-y divide-border rounded-md border border-border">
+      <ul className={cn("divide-y divide-border rounded-md border border-border", !documents.length && !pieces.length && "hidden")}>
         {documents.map((d) => (
           <li key={d.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
             {/*
@@ -440,7 +444,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
           categories={categories}
           cibles={destinations[reprendre.index].cibles}
           ciblesParDefaut={destinations[reprendre.index].ciblesParDefaut}
-          reprise={{ titre: pub.titre, description: pub.description, categorieId: pub.categorieId, pieces: pieces.map((p) => ({ id: p.id, nom: p.nom })), documents: documents.filter((d) => d.document && d.nom).map((d) => ({ id: d.document as string, nom: d.nom as string })) }}
+          reprise={{ titre: pub.titre, description: pub.description, categorieId: pub.categorieId, pieces: pieces.map((p) => ({ id: p.id, nom: p.nom })), documents: documents.filter((d) => d.document && d.nom).map((d) => ({ id: d.document as string, nom: d.nom as string })), quizDocument: pub.quizDocument }}
           onFerme={() => setReprendre(null)}
           onFait={(nouvelle) => {
             const vers = destinations[reprendre.index].href;

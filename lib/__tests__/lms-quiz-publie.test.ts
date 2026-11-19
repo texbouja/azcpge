@@ -69,3 +69,18 @@ describe('le quiz dans le Contenu', () => {
     expect(() => nomDeQuiz(f, 'q', '  ')).toThrow();
   });
 });
+
+describe('le quiz sur la carte du fil', () => {
+  const ouvert = { publieLe: new Date('2026-11-18T10:00:00Z'), retireLe: null, ouvreLe: null, fermeLe: new Date('2026-11-25T18:00:00Z') };
+  it('l’élève : à faire, puis rendu avec sa note ; fermé', async () => {
+    const { etatDuQuiz } = await import('@/lib/lms/quiz-publie');
+    const maintenant = new Date('2026-11-20T08:00:00Z');
+    expect(etatDuQuiz(ouvert, maintenant, null)).toEqual({ ouverture: 'ouvert', rendu: false, note: null });
+    expect(etatDuQuiz(ouvert, maintenant, { rendu: true, note: 14.5 })).toEqual({ ouverture: 'ouvert', rendu: true, note: 14.5 });
+    expect(etatDuQuiz(ouvert, new Date('2026-11-26T08:00:00Z'), null).ouverture).toBe('ferme');
+  });
+  it('qui l’écrit : ses copies', async () => {
+    const { etatDuQuiz } = await import('@/lib/lms/quiz-publie');
+    expect(etatDuQuiz(ouvert, new Date('2026-11-20T08:00:00Z'), null, 11)).toMatchObject({ copies: 11 });
+  });
+});

@@ -213,6 +213,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
                           </span>
                         ) : null}
                         {p.retireeLe && <span>{t("etat_retiree")}</span>}
+                        {p.quiz && <EtatDuQuiz quiz={p.quiz} locale={locale} />}
                         {p.echec && <AlertTriangle className="w-3 h-3 text-red-500" aria-label={t("echec_minuteur")} />}
                       </p>
                     </div>
@@ -294,4 +295,16 @@ export function reglagesDe(
       return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: donnees.publier && !!cohorte?.publier && vivante };
     }
     return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: false };
+}
+
+/** **Le quiz sur sa carte** (0.68.4) : l'élève y lit ce qu'il a à faire, ou sa note ; qui l'écrit, ses copies. */
+function EtatDuQuiz({ quiz, locale }: { quiz: NonNullable<Resume["quiz"]>; locale: string }) {
+  const t = useTranslations("lms");
+  if (quiz.copies !== undefined) return <span className="tabular-nums">{t("quiz_copies", { n: quiz.copies })}</span>;
+  if (quiz.rendu)
+    return <span className="font-medium tabular-nums text-foreground">{quiz.note === null ? t("quiz_rendu") : t("quiz_note", { note: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(quiz.note) })}</span>;
+  if (quiz.ouverture === "ouvert") return <span className="font-medium text-primary">{t("quiz_a_faire")}</span>;
+  if (quiz.ouverture === "a_venir") return <span>{t("quiz_a_venir")}</span>;
+  if (quiz.ouverture === "ferme") return <span>{t("quiz_ferme")}</span>;
+  return null;
 }
