@@ -84,6 +84,10 @@ export interface Detail {
     auteurEstMoi: boolean;
     /** Adressée à des activités toutes passées leur fin : elle se reprend, ne se modifie plus. */
     archivee?: boolean;
+    /** Le quiz qu'elle porte (0.68.4) : celui que les élèves remplissent. */
+    formulaireId?: string | null;
+    /** Le fichier `.quiz.json` de son quiz, à son auteur seul : de quoi le corriger. */
+    quizDocument?: string | null;
   };
   lmsId: string | null;
   /** Les documents de Contenu liés (0.32.5) ; un nom nul : le document n'y est plus. */

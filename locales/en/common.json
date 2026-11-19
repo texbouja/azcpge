@@ -4108,6 +4108,23 @@
     "tutoriels": "Tutorials"
   },
   "lms": {
+    "champ_quiz": "Quiz",
+    "quiz_charger": "Load a file",
+    "quiz_editer": "Edit",
+    "quiz_guide": "Guide for an AI model",
+    "quiz_guide_aide": "The quiz file format, to give to the assistant",
+    "quiz_resume": "{n, plural, one {# question} other {# questions}} · {bareme} points",
+    "quiz_n_questions": "{n, plural, one {# question} other {# questions}}",
+    "quiz_trop_gros": "file larger than 2 MB",
+    "quiz_archive_vide": "no .json file in the archive",
+    "quiz_archive_illisible": "unreadable archive",
+    "erreur_quiz_non_ecrit": "The quiz was not saved.",
+    "erreur_quiz_illisible": "The quiz was rejected.",
+    "erreur_quiz_manquant": "The quiz is missing.",
+    "erreur_quiz_hors_categorie": "A quiz is published in the Quiz category.",
+    "erreur_quiz_entre_professeurs": "A quiz is not published between teachers.",
+    "erreur_quiz_categorie_figee": "A quiz keeps its category.",
+    "erreur_categorie_inconnue": "Unknown category.",
     "fil_de_colle": "Comments",
     "publier": "Publish",
     "publication_enonce": "Problems on screen",
@@ -5819,6 +5836,8 @@
     "non_lues": "{{count}} unread"
   },
   "formulaires": {
+    "editer_le_quiz": "Edit the quiz",
+    "terminer": "Done",
     "ajouter_choix": "Add a choice",
     "anonyme": "Anonymous",
     "anonyme_aide": "The answer does not keep its author",

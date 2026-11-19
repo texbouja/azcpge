@@ -5,7 +5,8 @@ import { ChampDesDroits } from "@/components/lms/champ-des-droits";
 import { DepuisContenu, type DocumentLie } from "@/components/lms/depuis-contenu";
 import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { FORMAT_SUR_SITE, FORMATS_DE_PIECE } from "@/lib/files/formats";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CATEGORIE_QUIZ } from "@/lib/lms/categorie-quiz";
 import { useTranslations } from "next-intl";
 import { Globe, Loader2, Paperclip, Plus, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -13,6 +14,8 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn, formatFileSize } from "@/lib/utils";
 import { donneesDuRefus, refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
+import { QuizDeLaPublication } from "@/components/lms/quiz-de-la-publication";
+import { erreursDuQuiz, quizDuTexte, QUIZ_VIDE, texteDuQuiz, type QuizEdite } from "@/lib/formulaires/quiz-fichier";
 import type { Detail, Portee } from "@/components/lms/types";
 
 /**
@@ -43,11 +46,18 @@ interface Fichier {
 }
 
 export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres = [], categories: toutes, cibles, ciblesParDefaut, detail, reprise, onFerme, onFait }: LmsFormulaireProps) {
-  // Les catégories de *Mes cours* ; celles des natures d'activité (0.20.3) n'y figurent pas.
-  const categories = toutes.filter((c) => !c.nature);
+  const pub = detail?.publication;
+  /**
+   * **Les catégories de *Mes cours***, dans un cours comme dans une activité,
+   * quelle que soit sa nature (Sadik, 19 nov. 2026, chantier 0.68.4) : une
+   * activité propose des cours, des exercices, des quiz… *Quiz* demande des
+   * élèves : pas dans un espace entre professeurs. Une publication garde
+   * ce qu'elle est : un quiz le reste, une autre ne le devient pas.
+   */
+  const entreCollegues = portee.genre === "espace" || !!pub?.espace;
+  const categories = toutes.filter((c) => !c.nature && (pub ? (c.id === CATEGORIE_QUIZ) === (pub.categorieId === CATEGORIE_QUIZ) : !(entreCollegues && c.id === CATEGORIE_QUIZ)));
   const t = useTranslations("lms");
   const client = useAuthStore((s) => s.client);
-  const pub = detail?.publication;
   const [categorieId, setCategorieId] = useState(pub?.categorieId ?? reprise?.categorieId ?? categories[0]?.id ?? "");
   const [titre, setTitre] = useState(pub?.titre ?? reprise?.titre ?? "");
   // Dans une activité, la matière se choisit (0.20.10) ; ailleurs, c'est celle du cours.
@@ -71,6 +81,47 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
   const [fautifs, setFautifs] = useState<string[]>([]);
   const entree = useRef<HTMLInputElement>(null);
   const [naissance, setNaissance] = useState(false);
+
+  /**
+   * **Le quiz** (0.68.4) : chargé d'un fichier ou écrit dans l'éditeur ; à
+   * la publication, il naît en fichier dans `Contenu/Quiz/`. Une publication
+   * *Quiz* qu'on corrige relit le sien, que son auteur seul enregistre.
+   */
+  const estQuiz = categorieId === CATEGORIE_QUIZ;
+  const fichierDuQuiz = pub?.quizDocument ?? null;
+  const [quiz, setQuiz] = useState<QuizEdite | null>(null);
+  const [quizLu, setQuizLu] = useState<string | null>(null);
+  const [quizChargement, setQuizChargement] = useState(!!fichierDuQuiz);
+  const [quizErreurs, setQuizErreurs] = useState<string[]>([]);
+  useEffect(() => {
+    if (!fichierDuQuiz) return;
+    let vivant = true;
+    void apiFetch(`/api/lms/contenu/quiz/${encodeURIComponent(fichierDuQuiz)}`, { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => {
+        if (!r.ok || !vivant) return;
+        const { texte } = (await r.json()) as { texte: string };
+        const [lu] = quizDuTexte("quiz", texte);
+        if (lu?.lecture.ok) {
+          setQuiz(lu.lecture.quiz);
+          setQuizLu(texteDuQuiz(lu.lecture.quiz));
+        }
+      })
+      .finally(() => vivant && setQuizChargement(false));
+    return () => {
+      vivant = false;
+    };
+  }, [fichierDuQuiz]);
+  /** Le quiz tel qu'il partira : le titre et la description de la fenêtre font foi. */
+  const quizAEcrire = (): QuizEdite => {
+    const q = quiz ?? QUIZ_VIDE;
+    return { ...q, reglages: { ...q.reglages, titre: titre.trim(), description } };
+  };
+  const recevoirLeQuiz = (q: QuizEdite) => {
+    setQuiz(q);
+    setQuizErreurs([]);
+    if (q.reglages.titre.trim()) setTitre(q.reglages.titre);
+    setDescription(q.reglages.description);
+  };
 
   const lierLeDocument = (d: DocumentLie) => setDocuments((v) => (v.some((x) => x.id === d.id) ? v : [...v, d]));
   /**
@@ -122,6 +173,40 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
       }
       const liens = documents.map((d) => d.id);
 
+      // Le quiz d'abord, vérifié par la règle de l'import : neuf, il naît en fichier ; corrigé, son fichier s'enregistre.
+      let quizId: string | null = null;
+      if (estQuiz && (!pub || fichierDuQuiz)) {
+        const q = quizAEcrire();
+        const fautes = erreursDuQuiz(q);
+        if (fautes.length) {
+          setQuizErreurs(fautes);
+          setFautifs(["quiz"]);
+          return;
+        }
+        const texte = texteDuQuiz(q);
+        if (!pub) {
+          const r = await apiFetch("/api/lms/contenu/quiz", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+            body: JSON.stringify({ nom: q.reglages.titre, texte }),
+          });
+          if (!r.ok) return setErreur("quiz_non_ecrit");
+          quizId = ((await r.json()) as { id: string }).id;
+        } else if (fichierDuQuiz && texte !== quizLu) {
+          const r = await apiFetch(`/api/lms/contenu/quiz/${encodeURIComponent(fichierDuQuiz)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+            body: JSON.stringify({ texte }),
+          });
+          if (!r.ok) {
+            const c = (await r.json().catch(() => ({}))) as { erreurs?: string[] };
+            setQuizErreurs(c.erreurs ?? []);
+            return setErreur("quiz_non_ecrit");
+          }
+          setQuizLu(texte);
+        }
+      }
+
       const champs = {
         categorieId,
         titre,
@@ -149,10 +234,12 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
               documents: liens,
               droits,
               pieces,
+              ...(quizId ? { quiz: quizId } : {}),
             }),
           });
 
-      const corps = (await reponse.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[]; max?: number };
+      const corps = (await reponse.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[]; max?: number; erreurs?: string[] };
+      if (corps.erreurs?.length) setQuizErreurs(corps.erreurs);
       if (!reponse.ok || !corps.id) {
         setErreur(corps.error ?? "indisponible");
         setRefus(refusDeQuota(corps));
@@ -181,17 +268,14 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
         </header>
 
         <div className="space-y-3 px-4 py-4">
-          {/* Dans une activité, la catégorie est sa nature (0.20.3) : le socle la pose. */}
-          {portee.genre !== "cohorte" && (
-            <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_categorie")}</span>
-              <select value={categorieId} onChange={(e) => setCategorieId(e.target.value)} className={champ("categorieId")}>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.nom}</option>
-                ))}
-              </select>
-            </label>
-          )}
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground">{t("champ_categorie")}</span>
+            <select value={categorieId} onChange={(e) => setCategorieId(e.target.value)} disabled={categories.length < 2} className={champ("categorieId")}>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.nom}</option>
+              ))}
+            </select>
+          </label>
 
           {portee.genre === "cohorte" && !pub && (
             <label className="block space-y-1">
@@ -231,6 +315,10 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
                 ))}
               </div>
             </fieldset>
+          )}
+
+          {estQuiz && (!pub || fichierDuQuiz) && (
+            <QuizDeLaPublication quiz={quiz} titre={titre} description={description} onQuiz={recevoirLeQuiz} chargement={quizChargement} erreurs={quizErreurs} />
           )}
 
           <div className="space-y-1">
@@ -344,7 +432,7 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
           </button>
           <button
             type="submit"
-            disabled={enCours || naissance || (!pub && fichiers.length === 0 && reprises.length === 0 && documents.length === 0)}
+            disabled={enCours || naissance || quizChargement || (!pub && (estQuiz ? !(quiz?.questions.length) : fichiers.length === 0 && reprises.length === 0 && documents.length === 0))}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}

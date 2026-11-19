@@ -2,7 +2,7 @@ import { downloadFileBlob, uploadFileBlob } from '@/lib/wopi/files';
 import { NextRequest, NextResponse } from 'next/server';
 import { adresseInconnue } from '@/lib/lms/droits-nommes';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { cohortes, cohortesSeries, lmsCategories, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites, matieres } from '@/db/schema';
+import { cohortes, lmsCategories, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { noter } from '@/lib/sis/evenements';
@@ -187,17 +187,6 @@ export async function POST(request: NextRequest) {
         const [connue] = await acteur.base.select({ id: matieres.id }).from(matieres).where(eq(matieres.id, matiereId)).limit(1);
         if (!connue) return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
       }
-      // **Sa catégorie est sa nature** (0.20.3) : non choisie.
-      if (!classeIds.length && champs.ok) {
-        const [lue] = await acteur.base
-          .select({ categorieId: lmsCategories.id })
-          .from(cohortes)
-          .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
-          .innerJoin(lmsCategories, eq(lmsCategories.nature, cohortesSeries.nature))
-          .where(eq(cohortes.id, cohorteIds[0]))
-          .limit(1);
-        if (lue) champs.valeur.categorieId = lue.categorieId;
-      }
     }
 
     // **La portée de l'auteur, pas celle qu'il déclare.** Ses cours de l'année,
@@ -269,6 +258,11 @@ export async function POST(request: NextRequest) {
       );
       if (pieces.valeur.length > MAX_PIECES) return NextResponse.json({ error: 'trop_de_pieces', champs: ['pieces'] }, { status: 400 });
     }
+
+    // **Les catégories de *Mes cours***, pour un cours comme pour une activité, quelle que soit sa
+    // nature (Sadik, 19 nov. 2026, 0.68.4) : celles des natures ne reçoivent plus de publication.
+    const [categorie] = await acteur.base.select({ nature: lmsCategories.nature }).from(lmsCategories).where(eq(lmsCategories.id, champs.valeur.categorieId)).limit(1);
+    if (!categorie || categorie.nature) return NextResponse.json({ error: 'categorie_inconnue', champs: ['categorieId'] }, { status: 400 });
 
     // **Un quiz** (0.68.4) : la catégorie *Quiz*, et son fichier du Contenu de qui publie, lu par la règle de l'import.
     const quizVoulu = typeof corps.quiz === 'string' && corps.quiz ? corps.quiz : null;

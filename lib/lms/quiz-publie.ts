@@ -26,7 +26,7 @@ import { ContenuRefuse, estASoi, leQuiz, lesFiles, lireLeTexte } from '@/lib/lms
 type Base = PostgresJsDatabase<typeof schema>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
 
-export const CATEGORIE_QUIZ = 'quiz';
+export { CATEGORIE_QUIZ } from '@/lib/lms/categorie-quiz';
 
 export type LectureDuQuiz = { ok: true; quiz: FormulaireImporte['corps'] } | { ok: false; erreurs: string[] };
 

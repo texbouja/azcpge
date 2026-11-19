@@ -4108,6 +4108,23 @@
     "tutoriels": "Tutoriels"
   },
   "lms": {
+    "champ_quiz": "Quiz",
+    "quiz_charger": "Charger un fichier",
+    "quiz_editer": "Éditer",
+    "quiz_guide": "Guide pour un modèle d’IA",
+    "quiz_guide_aide": "Le format des fichiers de quiz, à donner à l’assistant",
+    "quiz_resume": "{n, plural, one {# question} other {# questions}} · barème {bareme}",
+    "quiz_n_questions": "{n, plural, one {# question} other {# questions}}",
+    "quiz_trop_gros": "fichier de plus de 2 Mo",
+    "quiz_archive_vide": "aucun fichier .json dans l’archive",
+    "quiz_archive_illisible": "archive illisible",
+    "erreur_quiz_non_ecrit": "Le quiz n’a pas été enregistré.",
+    "erreur_quiz_illisible": "Le quiz est refusé.",
+    "erreur_quiz_manquant": "Le quiz manque.",
+    "erreur_quiz_hors_categorie": "Un quiz se publie dans la catégorie Quiz.",
+    "erreur_quiz_entre_professeurs": "Un quiz ne se publie pas entre professeurs.",
+    "erreur_quiz_categorie_figee": "Un quiz garde sa catégorie.",
+    "erreur_categorie_inconnue": "Catégorie inconnue.",
     "fil_de_colle": "Commentaires",
     "publier": "Publier",
     "publication_enonce": "Énoncés à l’écran",
@@ -5819,6 +5836,8 @@
     "non_lues": "{{count}} non lue(s)"
   },
   "formulaires": {
+    "editer_le_quiz": "Éditer le quiz",
+    "terminer": "Terminer",
     "ajouter_choix": "Ajouter un choix",
     "anonyme": "Anonyme",
     "anonyme_aide": "La réponse ne garde pas son auteur",

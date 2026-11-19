@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { CATEGORIE_QUIZ } from '@/lib/lms/quiz-publie';
 import { adresseInconnue } from '@/lib/lms/droits-nommes';
 import { eq } from 'drizzle-orm';
-import { lmsPieces, lmsPublications } from '@/db/schema';
+import { lmsCategories, lmsPieces, lmsPublications } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { acteurDe, contexteDe, estArchivee, peutEcrire, peutLire, relationsDe, ouverteALaDirection } from '@/lib/lms/acces';
@@ -83,7 +83,9 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         droits: ecrit ? relations.droits.get(id) ?? [] : [],
         modifiable: ecrit,
         auteurEstMoi: pub.auteur === acteur.adresse,
-        archivee: estArchivee(acteur, pub, relations)
+        archivee: estArchivee(acteur, pub, relations),
+        formulaireId: pub.formulaireId,
+        quizDocument: pub.auteur === acteur.adresse ? pub.quizDocument : null
       },
       lmsId: compte,
       // Le nœud du document, à son auteur seul : de quoi reprendre la publication.
@@ -131,6 +133,11 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
       modification.description = 'description' in brut ? champs.valeur.description : undefined;
       // **Un quiz le reste** (0.68.4) : sa catégorie tient à son quiz, qui naît avec la publication.
       if ((champs.valeur.categorieId === CATEGORIE_QUIZ) !== (pub.categorieId === CATEGORIE_QUIZ)) return NextResponse.json({ error: 'quiz_categorie_figee', champs: ['categorieId'] }, { status: 400 });
+      // Une autre catégorie : de *Mes cours* (0.68.4) ; une publication d'avant garde la sienne.
+      if (champs.valeur.categorieId !== pub.categorieId) {
+        const [categorie] = await acteur.base.select({ nature: lmsCategories.nature }).from(lmsCategories).where(eq(lmsCategories.id, champs.valeur.categorieId)).limit(1);
+        if (!categorie || categorie.nature) return NextResponse.json({ error: 'categorie_inconnue', champs: ['categorieId'] }, { status: 400 });
+      }
       modification.categorieId = champs.valeur.categorieId;
       if ('prevenir' in brut) modification.prevenir = champs.valeur.prevenir;
       // **Ouverte ou fermée à la direction** (0.20.7) : le choix de l'auteur, sur son œuvre.
