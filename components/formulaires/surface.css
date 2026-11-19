@@ -223,3 +223,11 @@
   border-top: 1px solid var(--color-border);
   padding-block: 0.5rem !important;
 }
+
+/* **L'énoncé d'une question de quiz en graisse normale** (Sadik, 19 nov.
+   2026 : le gras « manque d'harmonie avec les maths ») : seule la pastille
+   du numéro reste appuyée. */
+.az-quiz .sd-question__title,
+.az-quiz .sd-question__title .sv-string-viewer {
+  font-weight: 400 !important;
+}
