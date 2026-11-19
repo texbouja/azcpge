@@ -95,3 +95,13 @@ ne peut pas dériver de la règle.
   avec l'application, derrière la connexion ; pas de route à lui. Un test
   fait passer ses trois exemples dans l'importeur et vérifie qu'il nomme
   tous les types.
+- Recette au navigateur (Mur › Restauration, par la direction ; bureau,
+  et téléphone en sombre) : le guide se lit dans la fenêtre. Deux
+  fichiers : l'exemple de restauration du guide, reconnu (3 questions), et
+  une copie fautive, refusée avec son message (« questions[0].reponse : un
+  sondage n'a pas de bonne réponse »). *Importer 1 brouillon* crée le
+  brouillon : titre, heures, trois jours, le public des 9 classes du
+  dernier formulaire, la trace « importé ». La liste dit « 1 formulaire
+  importé en brouillon ». Les brouillons de recette sont effacés. L'import
+  d'un quiz ne se recette pas ici (le compte de recette n'enseigne pas) :
+  il est tenu par les tests de la règle et de la fenêtre.
