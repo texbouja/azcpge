@@ -18,6 +18,10 @@ import type { PieceTypst } from '@/lib/sis/planche';
 export const DOSSIER = 'Contenu';
 export const BANQUE = 'Banque';
 const MD = /\.md$/i;
+/** **Un quiz** (0.68.4) : un fichier au format `azcpge.formulaire`, rangé dans le Contenu comme un `.md`. */
+export const QUIZ = /\.quiz\.json$/i;
+/** Le dossier des quiz neufs : `Contenu/Quiz/`. */
+export const DOSSIER_DES_QUIZ = 'Quiz';
 
 export class ContenuRefuse extends Error {
   constructor(readonly code: 'compte_absent' | 'introuvable' | 'nom_invalide' | 'lecture_seule') {
@@ -80,9 +84,26 @@ export function documentsDe(f: Files): Document[] {
     .sort((a, b) => a.chemin.localeCompare(b.chemin, 'fr') || a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
 }
 
-/** Les fichiers d'un dossier qui ne sont pas des documents : ce qu'un document y inclut. */
+/** **Les quiz** (0.68.4) : tous les `.quiz.json` que *Files* montre, comme les documents. */
+export function quizDe(f: Files): Document[] {
+  return f.noeuds
+    .filter((n) => n.blobId && QUIZ.test(n.name))
+    .flatMap((n) => {
+      const chemin = cheminDe(f, n.parentId);
+      return chemin === null ? [] : [{ id: n.id, nom: n.name, chemin, parentId: n.parentId! }];
+    })
+    .sort((a, b) => a.chemin.localeCompare(b.chemin, 'fr') || a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
+}
+
+export function leQuiz(f: Files, id: string): Document {
+  const d = quizDe(f).find((x) => x.id === id);
+  if (!d) throw new ContenuRefuse('introuvable');
+  return d;
+}
+
+/** Les fichiers d'un dossier qui ne sont ni des documents ni des quiz : ce qu'un document y inclut. */
 export function imagesDuDossier(f: Files, parentId: string): Noeud[] {
-  return f.noeuds.filter((n) => n.parentId === parentId && n.blobId && !MD.test(n.name));
+  return f.noeuds.filter((n) => n.parentId === parentId && n.blobId && !MD.test(n.name) && !QUIZ.test(n.name));
 }
 
 export function leDocument(f: Files, id: string): Document {
@@ -133,6 +154,39 @@ export async function enregistrerLeDocument(acteur: Acteur, f: Files, id: string
   const ou = reel(f, id);
   const blob = await uploadFileBlob(acteur.creds, ou.compte, octetsDe(texte), 'text/markdown');
   await updateFileNodeBlob(acteur.creds, ou.compte, ou.id, blob.blobId);
+}
+
+/** Un nom de quiz : `.quiz.json` ajouté, ni `/` ni `\`, et libre dans son dossier. */
+export function nomDeQuiz(f: Files, parentId: string, voulu: string): string {
+  const propre = voulu.replace(/[/\\]/g, '-').replace(/\s+/g, ' ').trim().replace(QUIZ, '').replace(/\.json$/i, '');
+  if (!propre) throw new ContenuRefuse('nom_invalide');
+  // `nomLibre` numéroterait avant la dernière extension (`Normes.quiz (2).json`), qui n'est plus un quiz.
+  const pris = new Set(f.noeuds.filter((n) => n.parentId === parentId).map((n) => n.name.toLocaleLowerCase('fr')));
+  for (let i = 1; ; i++) {
+    const nom = i === 1 ? `${propre}.quiz.json` : `${propre} (${i}).quiz.json`;
+    if (!pris.has(nom.toLocaleLowerCase('fr'))) return nom;
+  }
+}
+
+/** **Un quiz naît** dans `Contenu/Quiz/` (0.68.4), son texte au format `azcpge.formulaire`. */
+export async function creerLeQuiz(acteur: Acteur, f: Files, nom: string, texte: string): Promise<Document> {
+  const parentId = await sousDossier(acteur, f, DOSSIER_DES_QUIZ);
+  const libre = nomDeQuiz(f, parentId, nom);
+  const blob = await uploadFileBlob(acteur.creds, f.compte, octetsDe(texte), 'application/json');
+  const [id] = await creer(acteur.creds, f.compte, [{ name: libre, parentId, blobId: blob.blobId, type: 'application/json' }]);
+  f.noeuds.push({ id, name: libre, parentId, blobId: blob.blobId, type: 'application/json' });
+  return leQuiz(f, id);
+}
+
+/** **Enregistrer un quiz** : seul son propriétaire l'écrit, comme un document. */
+export async function enregistrerLeQuiz(acteur: Acteur, f: Files, id: string, texte: string): Promise<void> {
+  leQuiz(f, id);
+  if (!estASoi(f, id)) throw new ContenuRefuse('lecture_seule');
+  const ou = reel(f, id);
+  const blob = await uploadFileBlob(acteur.creds, ou.compte, octetsDe(texte), 'application/json');
+  await updateFileNodeBlob(acteur.creds, ou.compte, ou.id, blob.blobId);
+  const n = f.noeuds.find((x) => x.id === id);
+  if (n) n.blobId = blob.blobId;
 }
 
 /** Déposer un fichier dans un dossier de `Contenu/` ; son nom y devient libre (`figure (2).png`). */

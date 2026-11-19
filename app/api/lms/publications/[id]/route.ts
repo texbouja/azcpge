@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { CATEGORIE_QUIZ } from '@/lib/lms/quiz-publie';
 import { adresseInconnue } from '@/lib/lms/droits-nommes';
 import { eq } from 'drizzle-orm';
 import { lmsPieces, lmsPublications } from '@/db/schema';
@@ -128,6 +129,8 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
       if (!champs.ok) return NextResponse.json({ error: champs.erreur, champs: [champs.champ] }, { status: 400 });
       modification.titre = champs.valeur.titre;
       modification.description = 'description' in brut ? champs.valeur.description : undefined;
+      // **Un quiz le reste** (0.68.4) : sa catégorie tient à son quiz, qui naît avec la publication.
+      if ((champs.valeur.categorieId === CATEGORIE_QUIZ) !== (pub.categorieId === CATEGORIE_QUIZ)) return NextResponse.json({ error: 'quiz_categorie_figee', champs: ['categorieId'] }, { status: 400 });
       modification.categorieId = champs.valeur.categorieId;
       if ('prevenir' in brut) modification.prevenir = champs.valeur.prevenir;
       // **Ouverte ou fermée à la direction** (0.20.7) : le choix de l'auteur, sur son œuvre.

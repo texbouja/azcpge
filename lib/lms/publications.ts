@@ -45,6 +45,8 @@ import {
   tousLesNoeuds
 } from '@/lib/lms/fichiers';
 import { logger } from '@/lib/logger';
+import type { FormulaireImporte } from '@/lib/formulaires/import';
+import { poserLeQuiz, rendreLeQuizVisible, retirerLeQuiz, suivreLePublic } from '@/lib/lms/quiz-publie';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -133,6 +135,8 @@ export interface EntreePublication {
   directionAccede: boolean;
   droits: DroitEntree[];
   pieces: PieceEntree[];
+  /** **Le quiz qu'elle porte** (0.68.4), lu de son fichier ; catégorie *Quiz*. */
+  quiz?: { corps: FormulaireImporte['corps']; document: string; fuseau: string };
 }
 
 // ---------------------------------------------------------------- dossiers
@@ -568,6 +572,8 @@ export async function rendreVisible(ctx: Contexte, publicationId: string): Promi
     .update(lmsPublications)
     .set({ publieeLe: new Date(), echec: null })
     .where(eq(lmsPublications.id, publicationId));
+  // Son quiz s'ouvre avec elle (0.68.4).
+  await rendreLeQuizVisible(ctx.base, publicationId);
 
   const [pub] = await ctx.base.select({ prevenir: lmsPublications.prevenir }).from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (pub?.prevenir) {
@@ -722,6 +728,9 @@ export async function creerPublication(
         await tx.insert(lmsPublicationsCohortes).values(entree.cohorteIds.map((cohorteId) => ({ publicationId: id, cohorteId })));
       }
       if (pieces.length) await tx.insert(lmsPieces).values(pieces);
+      if (entree.quiz) {
+        await poserLeQuiz(tx, id, { quiz: entree.quiz.corps, document: entree.quiz.document, fuseau: entree.quiz.fuseau, auteur, annee: entree.annee, matiereId: entree.matiereId, classeIds: entree.classeIds, cohorteIds: entree.cohorteIds });
+      }
       if (entree.droits.length) {
         await tx.insert(lmsDroits).values(
           entree.droits.map((d) => ({ publicationId: id, adresse: d.adresse.toLowerCase(), acces: d.acces }))
@@ -860,6 +869,8 @@ export async function supprimerPublication(ctx: Contexte, publicationId: string)
   await ctx.base.transaction(async (tx) => {
     // La corbeille d'abord, trente jours (0.42, lot 8) : ce qu'elle est en base, fil compris.
     await mettreALaCorbeille(tx, pub);
+    // Son quiz se retire ; ses copies restent, et il revient avec elle (0.68.4).
+    await retirerLeQuiz(tx, pub.formulaireId);
     // Les fils n'ont pas de clé vers leur objet ; leurs messages suivent le fil.
     await tx.delete(fils).where(and(eq(fils.nature, 'publication'), eq(fils.objetId, publicationId)));
     // Classes, cohortes, droits et pièces suivent la publication.
@@ -920,6 +931,7 @@ export async function modifierPublication(ctx: Contexte, publicationId: string, 
       if (m.classeIds.length) {
         await tx.insert(lmsPublicationsClasses).values(m.classeIds.map((classeId) => ({ publicationId, classeId })));
       }
+      await suivreLePublic(tx, publicationId);
     }
     if (m.droits) {
       await tx.delete(lmsDroits).where(eq(lmsDroits.publicationId, publicationId));

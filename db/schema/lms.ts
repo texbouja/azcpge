@@ -10,6 +10,7 @@ import { boolean, index, integer, jsonb, pgTable, primaryKey, text, type AnyPgCo
 import { heureMurale, instant } from './colonnes';
 import { classes, matieres } from './personnes';
 import { cohortes, cohortesNatures } from './cohortes';
+import { formulaires } from './formulaires';
 
 export const lmsCategories = pgTable('lms_categories', {
   id: text('id').primaryKey(),
@@ -67,6 +68,15 @@ export const lmsPublications = pgTable(
     partageArchiveLe: instant('partage_archive_le'),
     /** Le compte où vit le dossier (0.42, lot 10.3 ; migration 0178) : nul, le compte `lms`. */
     compte: text('compte'),
+    /**
+     * **Le quiz qu'elle porte** (0.68.4, migration 0191) : catégorie *Quiz*,
+     * tiré du fichier `.quiz.json` lié ; les copies des élèves s'y rangent.
+     */
+    formulaireId: text('formulaire_id')
+      .unique()
+      .references((): AnyPgColumn => formulaires.id),
+    /** Le fichier `.quiz.json` du quiz, son nœud dans le Contenu de l'auteur : la référence (0.68.4). */
+    quizDocument: text('quiz_document'),
     /** Les entrées que le LMS a posées en dernier sur le dossier (0.42, lot 8) : les autres sont à l'auteur. */
     partagePose: jsonb('partage_pose').$type<Record<string, { mayRead: boolean; mayAddChildren: boolean; mayRename: boolean; mayDelete: boolean; mayModifyContent: boolean; mayShare: boolean }>>()
   },

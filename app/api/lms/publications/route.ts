@@ -10,7 +10,8 @@ import { acteurDe, contexteDe, peutEcrire, peutLire, relationsDe } from '@/lib/l
 import { MAX_PIECES, lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree';
 import { lireNoeuds } from '@/lib/lms/fichiers';
 import { coursDans } from '@/lib/lms/cours';
-import { compteDeSesFichiers, creerPublication, piecesDe, refusDeLEspace } from '@/lib/lms/publications';
+import { compteDeSesFichiers, creerPublication, piecesDe, refusDeLEspace, type EntreePublication } from '@/lib/lms/publications';
+import { CATEGORIE_QUIZ, ouvrirLeQuizDeLActeur } from '@/lib/lms/quiz-publie';
 import { MAX_DOCUMENTS, documentsDeLActeur, documentsDesPublications, lierDesDocuments } from '@/lib/lms/documents-publies';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
@@ -269,8 +270,22 @@ export async function POST(request: NextRequest) {
       if (pieces.valeur.length > MAX_PIECES) return NextResponse.json({ error: 'trop_de_pieces', champs: ['pieces'] }, { status: 400 });
     }
 
+    // **Un quiz** (0.68.4) : la catégorie *Quiz*, et son fichier du Contenu de qui publie, lu par la règle de l'import.
+    const quizVoulu = typeof corps.quiz === 'string' && corps.quiz ? corps.quiz : null;
+    if ((champs.valeur.categorieId === CATEGORIE_QUIZ) !== !!quizVoulu) {
+      return NextResponse.json({ error: quizVoulu ? 'quiz_hors_categorie' : 'quiz_manquant', champs: ['quiz'] }, { status: 400 });
+    }
+    let quiz: EntreePublication['quiz'];
+    if (quizVoulu) {
+      if (espace) return NextResponse.json({ error: 'quiz_entre_professeurs', champs: ['quiz'] }, { status: 400 });
+      const lu = await ouvrirLeQuizDeLActeur(acteur, quizVoulu);
+      if (!lu.ok) return NextResponse.json({ error: 'quiz_illisible', champs: ['quiz'], erreurs: lu.erreurs }, { status: 400 });
+      quiz = { corps: lu.quiz, document: quizVoulu, fuseau: acteur.fuseau };
+    }
+
     const entree = {
       ...champs.valeur,
+      ...(quiz ? { quiz } : {}),
       annee: acteur.anneeCourante,
       matiereId,
       classeIds,

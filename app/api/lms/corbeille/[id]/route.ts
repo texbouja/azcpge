@@ -1,3 +1,4 @@
+import { retablirLeQuiz } from '@/lib/lms/quiz-publie';
 import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { lmsPieces, lmsPublications } from '@/db/schema';
@@ -26,6 +27,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     if (!acteur) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
     try {
       await retablir(acteur.base, id, acteur.adresse, new Date());
+      await retablirLeQuiz(acteur.base, id);
     } catch (error) {
       if (error instanceof RetablissementRefuse) return NextResponse.json({ error: error.code }, { status: error.code === 'expiree' ? 410 : 404 });
       throw error;
