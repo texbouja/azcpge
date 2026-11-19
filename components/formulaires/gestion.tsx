@@ -348,7 +348,7 @@ export function Gestion({ id, ou, nature, onFait, onModifie }: { id: string | nu
                   <span className="hidden sm:inline">{t("dupliquer")}</span>
                 </button>
               )}
-              {publie && (
+              {id && (
                 <button type="button" onClick={() => setARetirer(true)} className="rounded-md border border-destructive/40 px-2.5 py-1 text-sm text-destructive hover:bg-destructive/10">
                   {t("retirer")}
                 </button>
