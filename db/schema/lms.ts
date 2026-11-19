@@ -282,21 +282,3 @@ export const lmsSujetsProposes = pgTable(
   },
   (table) => [index('lms_sujets_proposes_etat').on(table.etat, table.proposeLe), index('lms_sujets_proposes_auteur').on(table.auteur, table.proposeLe)]
 );
-
-/**
- * **Les cours ouverts aux quiz** (0.68.2, migration 0190) — par le professeur,
- * dans *Paramètres › LMS* : un cours n'est pas une ligne en base (il naît des
- * enseignements), son ouverture en est une. Sans elle, le cours n'a pas de
- * rubrique dans la section *Quiz*, et le serveur refuse d'y écrire un quiz.
- */
-export const lmsQuizCours = pgTable(
-  'lms_quiz_cours',
-  {
-    annee: text('annee').notNull(),
-    classeId: text('classe_id').notNull(),
-    matiereId: text('matiere_id').notNull(),
-    ouvertPar: text('ouvert_par').notNull(),
-    ouvertLe: instant('ouvert_le').notNull().default(sql`now()`)
-  },
-  (t) => [primaryKey({ columns: [t.annee, t.classeId, t.matiereId] })]
-);
