@@ -37,3 +37,14 @@ seconde migration de chaque quiz publié entre-temps. Le lien passe par
 des normes a un choix à espace finale (`qwr3j41`), porté par ses copies.
 L'import garde désormais les choix tels qu'écrits, la bonne réponse se
 reconnaît aux espaces près.
+
+**Contradiction** (lot 2, bascule) : `next build` sort en `heap out of
+memory` (V8 ~2 Go) deux fois de suite après l'ajout de
+`app/api/lms/contenu/quiz/**`. Rien de serveur n'entre dans un bundle
+client (les imports de `formulaires/en-base` y sont des `import type`) :
+plafond atteint, pas défaut. `NODE_OPTIONS=--max-old-space-size=4096` sur
+la seule étape de construction du `Dockerfile` (commit `build(docker)`).
+
+**Contradiction** (lot 2) : `nomLibre` numérote avant la dernière
+extension — `Normes.quiz (2).json` ne serait plus reconnu (`QUIZ`).
+`nomDeQuiz` numérote avant `.quiz.json`.
