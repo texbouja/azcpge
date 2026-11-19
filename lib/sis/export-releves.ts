@@ -16,8 +16,8 @@ import type { TableauDeColles } from '@/lib/sis/tableau-de-colles';
 
 /** Une cellule de `write-excel-file` : ce que nous en employons. */
 export interface Cellule {
-  value?: string | number | null;
-  type?: typeof String | typeof Number;
+  value?: string | number | boolean | null;
+  type?: typeof String | typeof Number | typeof Boolean;
   format?: string;
   fontWeight?: 'bold';
   align?: 'left' | 'center' | 'right';

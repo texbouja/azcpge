@@ -45,7 +45,8 @@ export function feuillesDesResultats(f: { nature: string; anonyme: boolean; defi
     : null;
   // **Une question à cases, éclatée en ses choix** (Sadik, 19 nov. 2026 :
   // la restauration) : au Mur, son titre se fusionne au-dessus de ses choix,
-  // une sous-colonne par choix, un 1 pour chaque choix coché, un total au pied.
+  // une sous-colonne par choix, un booléen par choix (VRAI coché, FAUX sinon :
+  // toute la colonne d'un même type, que le tableur filtre), un total au pied.
   // Les quiz gardent une colonne par question.
   const choixDe = (q: (typeof questions)[number]): string[] | null =>
     !quiz && q.type === 'checkbox' && Array.isArray(q.choices) && q.choices.length ? (q.choices as unknown[]).map((c) => (typeof c === 'object' && c ? String((c as { value?: unknown }).value ?? '') : String(c))) : null;
@@ -65,7 +66,7 @@ export function feuillesDesResultats(f: { nature: string; anonyme: boolean; defi
           [...(f.anonyme ? [] : [null]), ...questions.flatMap((q) => choixDe(q)?.map((c) => gras(c, { align: 'center' })) ?? [null])],
           ...r.copies.map((c) => [
             ...(f.anonyme ? [] : [texte(c.nom)]),
-            ...questions.flatMap((q) => choixDe(q)?.map((ch) => (coche(c.donnees[q.name], ch) ? ({ value: 1, type: Number, align: 'center' } as Cellule) : null)) ?? [texte(c.donnees[q.name])]),
+            ...questions.flatMap((q) => choixDe(q)?.map((ch) => ({ value: coche(c.donnees[q.name], ch), type: Boolean, align: 'center' }) as Cellule) ?? [texte(c.donnees[q.name])]),
           ]),
           [
             ...(f.anonyme ? [] : [gras('Total')]),

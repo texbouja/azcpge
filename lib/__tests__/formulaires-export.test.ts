@@ -18,15 +18,16 @@ const r: ResultatsDuFormulaire = {
 };
 
 describe('le classeur des résultats', () => {
-  it('au Mur, un jour fusionné au-dessus de ses repas, un 1 par repas, un total', () => {
+  it('au Mur, un jour fusionné au-dessus de ses repas, un booléen par repas, un total', () => {
     const [reponses] = feuillesDesResultats({ nature: 'sondage', anonyme: false, definition }, r);
     const v = (l: number) => reponses.data[l].map((c) => (c ? c.value : null));
     expect(reponses.data[0][0]).toMatchObject({ value: 'Répondant', rowSpan: 2 });
     expect(reponses.data[0][1]).toMatchObject({ value: 'Lundi 30 novembre', columnSpan: 3 });
     expect(v(0)).toEqual(['Répondant', 'Lundi 30 novembre', null, null, 'Mardi 1 décembre', null, null]);
     expect(v(1)).toEqual([null, ...repas, ...repas]);
-    expect(v(2)).toEqual(['Ali', null, 1, 1, 1, null, null]);
-    expect(v(3)).toEqual(['Sara', null, 1, null, null, null, null]);
+    expect(v(2)).toEqual(['Ali', false, true, true, true, false, false]);
+    expect(v(3)).toEqual(['Sara', false, true, false, false, false, false]);
+    expect(reponses.data[2][1]).toMatchObject({ type: Boolean });
     expect(v(4)).toEqual(['Total', 0, 2, 1, 1, 0, 0]);
     expect(reponses.stickyRowsCount).toBe(2);
     expect(reponses.columns).toHaveLength(7);
