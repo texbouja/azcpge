@@ -28,6 +28,8 @@ Ce guide s'adresse à un modèle d'IA chargé de rédiger un **quiz** ou un **so
 
 Dans une liste, "format" et "version" se mettent une fois, en tête. Plusieurs fichiers peuvent aussi être réunis dans une archive ".zip".
 
+**Un quiz se publie seul** : la plateforme en retient un par publication, et le range dans un fichier à son nom. Pour un quiz, rends de préférence un fichier par quiz, nommé d'après son titre, terminé par ".quiz.json" (par exemple "Normes et distances.quiz.json").
+
 ## Un formulaire
 
 | Clé | Obligatoire | Valeur |

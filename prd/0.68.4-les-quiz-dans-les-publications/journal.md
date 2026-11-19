@@ -48,3 +48,14 @@ la seule étape de construction du `Dockerfile` (commit `build(docker)`).
 **Contradiction** (lot 2) : `nomLibre` numérote avant la dernière
 extension — `Normes.quiz (2).json` ne serait plus reconnu (`QUIZ`).
 `nomDeQuiz` numérote avant `.quiz.json`.
+
+**Chemin écarté** (lot 5) : migrer le quiz des normes par un script. Son
+fichier doit naître dans les Files de l'auteur : il aurait fallu un jeton à
+son nom. Retenu : `migrerLesQuizDeLAuteur`, déclenché par `GET
+/api/lms/cours` dans la session de l'auteur (une requête de garde,
+`aDesQuizDAvant`, puis le travail sans retarder la réponse).
+
+**Chemin écarté** (lot 7) : retirer les clés de locale par un aller-retour
+JSON. `fr` et `en` portent un doublon antérieur (`erreur_date_invalide`) que
+le parseur fond, les 25 autres langues sont en CRLF qu'une lecture en mode
+texte convertit. Retrait ligne à ligne, `newline=''`.

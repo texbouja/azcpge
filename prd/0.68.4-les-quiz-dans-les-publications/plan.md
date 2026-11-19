@@ -189,3 +189,28 @@ lot 2 ; sans cela, chaque quiz aurait été migré deux fois.*
      assistant d'IA et l'importer » et du guide.
 
 Chaque lot est vérifié au téléphone avant d'être dit livré.
+
+## État (19 nov. 2026)
+
+Les sept lots sont livrés.
+
+| Lot | Ce qui a eu lieu |
+|---|---|
+| 1 | *Exporter (.json)* dans l'éditeur ; l'import garde les choix tels qu'écrits (une espace finale portée par des copies) |
+| 2 | La catégorie *Quiz*, le fichier `.quiz.json` dans `Contenu/Quiz/`, la publication qui le porte (migration 0191). La construction de l'image a dû passer à 4 Go de tas |
+| 3 | La fenêtre *Publier* : *Charger un fichier*, *Éditer*, le guide ; l'activité publie dans les catégories de *Mes cours*, garde *Matière*, se filtre |
+| 4 | Le quiz dans la page de sa publication (l'élève le remplit ; l'auteur et la direction : *Résultats*, *Essayer*) ; son état sur la carte ; *La direction peut accéder* vaut pour le quiz ; la reprise d'un quiz d'archive part de son fichier |
+| 5 | La section *Quiz*, le réglage et la case retirés ; les anciennes adresses mènent au fil filtré ; les 5 publications de nature rangées en DS, Exercices, Sujets de synthèse (migration 0192) |
+| 6 | Un `.quiz.json` s'ouvre depuis Files dans l'*Éditeur de quiz* ; *Depuis Fichiers* dans la fenêtre |
+| 7 | La table et la colonne de l'ouverture aux quiz supprimées (migration 0193, après le déploiement du code qui les ignorait) ; le tutoriel et le guide mis à jour |
+
+**Ce qui diffère du plan.**
+- Le quiz des normes rejoint son fil **à la prochaine ouverture du LMS par son
+  auteur**, dans sa session : son fichier naît dans son Contenu, et le socle
+  n'agit jamais au nom d'un membre. Entre la bascule du lot 5 et cette
+  ouverture, les élèves ne l'atteignent pas.
+- Les dossiers Files des 5 publications rangées en catégorie de nature
+  gardent le nom de l'ancienne catégorie : les déplacer demandait d'agir au
+  nom de leurs auteurs. Le LMS n'en dépend pas.
+- *Concentration → Sujets de synthèse* n'a pas reçu de confirmation : à
+  corriger par *Corriger* si Sadik en décide autrement.
