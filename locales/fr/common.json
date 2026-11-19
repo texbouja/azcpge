@@ -4108,6 +4108,8 @@
     "tutoriels": "Tutoriels"
   },
   "lms": {
+    "editeur_quiz": "Éditeur de quiz",
+    "quiz_introuvable": "Quiz introuvable.",
     "quiz_copies": "{n, plural, =0 {Aucune copie} one {# copie} other {# copies}}",
     "quiz_rendu": "Rendu",
     "quiz_note": "{note}/20",

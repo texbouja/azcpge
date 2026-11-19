@@ -4108,6 +4108,8 @@
     "tutoriels": "Tutorials"
   },
   "lms": {
+    "editeur_quiz": "Quiz editor",
+    "quiz_introuvable": "Quiz not found.",
     "quiz_copies": "{n, plural, =0 {No submissions} one {# submission} other {# submissions}}",
     "quiz_rendu": "Submitted",
     "quiz_note": "{note}/20",

@@ -31,6 +31,7 @@ import { LmsCorbeille } from "@/components/lms/lms-corbeille";
 import { LmsCahierDuProfesseur } from "@/components/lms/lms-cahier-du-professeur";
 import { LmsBanque } from "@/components/lms/lms-banque";
 import { LmsEditeur } from "@/components/lms/lms-editeur";
+import { LmsEditeurDuQuiz } from "@/components/lms/lms-editeur-du-quiz";
 import { cn } from "@/lib/utils";
 
 /**
@@ -54,6 +55,8 @@ const HREF_SIMULATIONS = "/lms/simulations";
 const HREF_BANQUE = "/lms/colles/banque";
 const HREF_MARKDOWN = "/lms/editeurs/markdown";
 const HREF_TEXTE_RICHE = "/lms/editeurs/texte-riche";
+/** Un fichier quiz ouvert depuis Files (0.68.4) : sans entrée dans la barre. */
+const HREF_EDITEUR_QUIZ = "/lms/editeurs/quiz";
 /** La liste des activités d'une nature (0.20.3) ; et la modale d'une activité nouvelle. */
 const hrefDeLaNature = (nature: string) => `/lms/activites/${nature}`;
 const HREF_NOUVELLE_ACTIVITE = "/lms/nouvelle-activite";
@@ -207,6 +210,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   // de même, pour la direction, chaque cours, qu'on ouvre depuis sa classe.
   const cachees = [
     ...(donnees?.cohortes ?? []).map((k) => ({ href: hrefDeLActivite(k.id), libelle: k.nom })),
+    ...(donnees && (donnees.editeurs ?? (donnees.publier || donnees.tout)) ? [{ href: HREF_EDITEUR_QUIZ, libelle: t("editeur_quiz") }] : []),
     ...(donnees?.tout ? donnees.cours.filter((c) => c.annee === annee).map((c) => ({ href: hrefDuCours(c), libelle: c.matiere })) : []),
   ];
   const toutes = [
@@ -243,6 +247,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
     if (regardee.href === HREF_BANQUE) return t("ma_banque");
     if (regardee.href === HREF_MARKDOWN) return t("editeur_markdown");
+    if (regardee.href === HREF_EDITEUR_QUIZ) return t("editeur_quiz");
     if (regardee.href === HREF_TEXTE_RICHE) return t("editeur_texte_riche");
     if (regardee.href === HREF_NOUVELLE_ACTIVITE) return t("nouvelle_activite");
     const nature = donnees.categories.find((c) => c.nature && hrefDeLaNature(c.nature) === regardee.href);
@@ -409,6 +414,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
               <LmsColles key="simulations" titre={titre} nature="simulation" />
             ) : regardee?.href === HREF_MARKDOWN || regardee?.href === HREF_TEXTE_RICHE ? (
               <LmsEditeur key={regardee.href} genre={regardee.href === HREF_MARKDOWN ? "markdown" : "riche"} titre={titre} />
+            ) : regardee?.href === HREF_EDITEUR_QUIZ ? (
+              <LmsEditeurDuQuiz titre={titre} />
             ) : regardee?.href === HREF_BANQUE ? (
               <LmsBanque titre={titre} />
             ) : regardee?.href === HREF_PROGRAMME ? (

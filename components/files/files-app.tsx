@@ -643,7 +643,8 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   const aLesEditeurs = !!useSisStore((s) => s.session)?.ecrans?.lms?.consulter;
   const documentAOuvrir = (name: string): string | null => {
     // Les éditeurs vont avec le LMS consulté (0.32.9) : le staff, qui n'a que le mur, garde l'aperçu.
-    if (isEmbedded || !aLesEditeurs || !/\.md$/i.test(name)) return null;
+    // Un `.md` dans l'éditeur Markdown ; un `.quiz.json` dans l'éditeur des quiz (0.68.4).
+    if (isEmbedded || !aLesEditeurs || !/\.(md|quiz\.json)$/i.test(name)) return null;
     return resources.find((r) => r.name === name && !r.isDirectory)?.id ?? null;
   };
 
@@ -767,7 +768,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
                   isOpenableInEditor={(name) => documentAOuvrir(name) !== null}
                   onOpenInEditor={(name) => {
                     const id = documentAOuvrir(name);
-                    if (id) router.push(`/lms/editeurs/markdown?doc=${encodeURIComponent(id)}` as never);
+                    if (id) router.push(`/lms/editeurs/${/\.quiz\.json$/i.test(name) ? "quiz" : "markdown"}?doc=${encodeURIComponent(id)}` as never);
                   }}
                   onCreateTextFile={handleCreateTextFile}
                   documentsNeufs={wopiStatus?.newExtensions ?? []}

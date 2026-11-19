@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, FileDown, Plus, Redo2, Undo2 } from "lucide-react";
+import { Check, FileDown, Loader2, Plus, Redo2, Undo2 } from "lucide-react";
 import { EditeurDeFormulaire, type EtatEdite } from "@/components/formulaires/editeur-de-formulaire";
 import { Essai } from "@/components/formulaires/essai";
 import { MenuDesTypes } from "@/components/formulaires/menu-des-types";
@@ -19,7 +19,22 @@ const champDeSaisie = (el: EventTarget | null) => el instanceof HTMLElement && (
  * la fenêtre lui confie, avec son historique ; *Terminer* le lui rend.
  * Rien ne s'écrit ici : la fenêtre enregistre le fichier en publiant.
  */
-export function EditeurDeQuiz({ initial, onTerminer, lecture = false }: { initial: QuizEdite; onTerminer: (q: QuizEdite) => void; lecture?: boolean }) {
+export function EditeurDeQuiz({
+  initial,
+  onTerminer,
+  enregistrer,
+  lecture = false,
+}: {
+  initial: QuizEdite;
+  onTerminer: (q: QuizEdite) => void;
+  /**
+   * **Ouvert sur un fichier** (0.68.4, depuis Files) : *Terminer* l'enregistre
+   * d'abord ; ses erreurs (la règle de l'import, un quiz publié qui la suit)
+   * gardent l'éditeur ouvert.
+   */
+  enregistrer?: (q: QuizEdite) => Promise<string[]>;
+  lecture?: boolean;
+}) {
   const t = useTranslations("formulaires");
   const [vue, setVue] = useState<"edition" | "essai">("edition");
   const [h, setH] = useState(() => historiqueNeuf<EtatEdite>({ ...initial, reserve: {} }));
@@ -27,7 +42,18 @@ export function EditeurDeQuiz({ initial, onTerminer, lecture = false }: { initia
   const [focaliser, setFocaliser] = useState<string | null>(null);
 
   const changer = useCallback((partiel: Partial<EtatEdite>, cle: string | null = null) => setH((x) => poser(x, { ...x.present, ...partiel }, cle, Date.now())), []);
-  const terminer = useCallback(() => onTerminer({ questions: h.present.questions, reglages: h.present.reglages }), [h.present, onTerminer]);
+  const [erreurs, setErreurs] = useState<string[]>([]);
+  const [enCours, setEnCours] = useState(false);
+  const terminer = useCallback(async () => {
+    const q = { questions: h.present.questions, reglages: h.present.reglages };
+    if (enregistrer && !lecture) {
+      setEnCours(true);
+      const fautes = await enregistrer(q).finally(() => setEnCours(false));
+      setErreurs(fautes);
+      if (fautes.length) return;
+    }
+    onTerminer(q);
+  }, [h.present, onTerminer, enregistrer, lecture]);
 
   // Au-dessus de la fenêtre : la page dessous ne défile plus ; Échap termine ; Ctrl+Z, Ctrl+Y hors d'un champ.
   const gestes = useRef({ terminer, annuler: () => setH((x) => annuler(x)), retablir: () => setH((x) => retablir(x)) });
@@ -36,7 +62,7 @@ export function EditeurDeQuiz({ initial, onTerminer, lecture = false }: { initia
     const avant = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     const touche = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return gestes.current.terminer();
+      if (e.key === "Escape") return void gestes.current.terminer();
       if (lecture || !(e.ctrlKey || e.metaKey) || e.altKey || champDeSaisie(e.target)) return;
       const k = e.key.toLowerCase();
       if (k !== "z" && k !== "y") return;
@@ -88,13 +114,18 @@ export function EditeurDeQuiz({ initial, onTerminer, lecture = false }: { initia
               <button type="button" onClick={exporter} title={t("exporter_format")} aria-label={t("exporter_format")} className={icone}>
                 <FileDown className="h-4 w-4" />
               </button>
-              <button type="button" onClick={terminer} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-sm text-primary-foreground hover:bg-primary/90">
-                <Check className="h-3.5 w-3.5" />
-                {t("terminer")}
+              <button type="button" onClick={() => void terminer()} disabled={enCours} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+                {enCours ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                {t(enregistrer && !lecture ? "enregistrer" : "terminer")}
               </button>
             </div>
           </div>
         </div>
+        {erreurs.length > 0 && (
+          <ul role="alert" className="space-y-0.5 font-mono text-xs text-destructive">
+            {erreurs.slice(0, 12).map((e, i) => <li key={i} className="break-words">{e}</li>)}
+          </ul>
+        )}
         {vue === "essai" ? (
           <Essai nature="quiz" questions={questions} reglages={reglages} />
         ) : (

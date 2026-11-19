@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Download, FileUp, Loader2, Pencil, X } from "lucide-react";
 import { EditeurDeQuiz } from "@/components/formulaires/editeur-de-quiz";
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
+import { FORMAT_DE_QUIZ } from "@/lib/files/formats";
 import { OCTETS_MAX } from "@/lib/formulaires/import";
 import { GUIDE_D_IMPORT } from "@/lib/formulaires/guide-import";
 import { pointsDe } from "@/lib/formulaires/questions";
@@ -43,8 +45,7 @@ export function QuizDeLaPublication({
   const [trouves, setTrouves] = useState<QuizTrouve[]>([]);
   const [edition, setEdition] = useState(false);
 
-  const charger = async (fichiers: FileList | null) => {
-    const f = fichiers?.[0];
+  const charger = async (f: File | undefined) => {
     if (!f) return;
     setLecture(true);
     try {
@@ -87,6 +88,8 @@ export function QuizDeLaPublication({
             {lecture ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
             {t("quiz_charger")}
           </button>
+          {/* Un quiz rangé dans Files : son Contenu, ou ce qu'on lui partage (0.68.4). */}
+          <DepuisFichiers formats={[FORMAT_DE_QUIZ]} onFichier={(f) => void charger(f)} disabled={lecture || chargement} className={petit} />
           <button type="button" onClick={() => setEdition(true)} disabled={chargement} className={petit}>
             {chargement ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
             {t("quiz_editer")}
@@ -95,7 +98,7 @@ export function QuizDeLaPublication({
             <Download className="h-3.5 w-3.5" />
             {t("quiz_guide")}
           </button>
-          <input ref={entree} type="file" accept=".json,.zip,application/json,application/zip" className="sr-only" onChange={(e) => { void charger(e.target.files); e.target.value = ""; }} />
+          <input ref={entree} type="file" accept=".json,.zip,application/json,application/zip" className="sr-only" onChange={(e) => { void charger(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
         {quiz && <p className="text-sm tabular-nums text-muted-foreground">{t("quiz_resume", { n: quiz.questions.length, bareme: baremeDu(quiz) })}</p>}
         {trouves.length > 0 && (
