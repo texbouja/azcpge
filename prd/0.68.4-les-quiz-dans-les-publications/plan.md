@@ -152,23 +152,40 @@ prend.
 
 ## Lots
 
+*Revus le 19 nov., après l'arbitrage A : le fichier étant la référence, il
+doit exister dès le premier quiz publié. L'ancien lot 6 (Files) rejoint le
+lot 2 ; sans cela, chaque quiz aurait été migré deux fois.*
+
 1. **L'export** : un quiz ou un sondage vers `azcpge.formulaire`, et le
-   test d'aller-retour. *Exporter (.json)* dans l'éditeur. Il se livre
-   seul, sans rien changer d'autre.
-2. **La catégorie *Quiz* et le lien publication ↔ quiz**, en base, sans
-   écran : la publication porte son quiz ; publier, programmer, retirer et
-   mettre à la corbeille agissent sur les deux.
-3. **La fenêtre *Publier*** : la catégorie *Quiz*, *Charger un fichier*,
-   *Éditer*. L'activité adopte les catégories de *Mes cours*.
+   test d'aller-retour. *Exporter (.json)* dans l'éditeur. **Livré le
+   19 nov.**
+2. **Le quiz, fichier du Contenu, et sa publication** — sans écran :
+   - la catégorie *Quiz* ;
+   - un fichier `Titre.quiz.json` se crée, se lit et s'enregistre dans
+     `Contenu/`, comme un `.md` ;
+   - une publication *Quiz* lie un tel fichier. À la publication, la
+     plateforme le lit, le vérifie et en tire le quiz que les élèves
+     remplissent ;
+   - publier, programmer, changer les classes, mettre à la corbeille et
+     rétablir agissent sur le quiz ;
+   - enregistrer le fichier met à jour le quiz publié. Les copies déjà
+     rendues gardent leur version.
+3. **La fenêtre *Publier*** :
+   - la catégorie *Quiz*, *Charger un fichier*, *Éditer* (l'éditeur
+     ouvert sur le fichier) ;
+   - l'activité adopte les catégories de *Mes cours*.
 4. **La lecture** : le quiz dans la page de la publication, l'état sur la
    carte du fil, la direction.
-5. **La bascule** : migration du quiz existant et des 5 publications de
-   nature (arbitrage C), retrait de la section, des réglages et de la
-   case, redirection des anciennes adresses.
-6. **Files** : le fichier dans `Contenu/`, ouvert par l'éditeur
-   des quiz, suivi par la publication.
-7. **Le second passage** : suppression des données devenues inutiles.
-   Mise à jour du tutoriel « Préparer un formulaire avec un assistant
-   d'IA et l'importer » et du guide.
+5. **La bascule** :
+   - la migration du quiz existant (son fichier naît dans le Contenu de
+     son auteur) et des 5 publications de nature (arbitrage C) ;
+   - le retrait de la section, des réglages et de la case ;
+   - la redirection des anciennes adresses.
+6. **Files** : un `.quiz.json` ouvert depuis Files s'ouvre dans l'éditeur
+   des quiz ; *Depuis Fichiers* l'accepte dans la fenêtre.
+7. **Le second passage** :
+   - la suppression des données devenues inutiles ;
+   - la mise à jour du tutoriel « Préparer un formulaire avec un
+     assistant d'IA et l'importer » et du guide.
 
 Chaque lot est vérifié au téléphone avant d'être dit livré.

@@ -25,3 +25,15 @@ activité publie dans les catégories de *Mes cours*, *Quiz* compris ; les 5
 publications de nature y passent (correspondance proposée au plan,
 Concentration → `synthese` à confirmer) ; D — catégories de nature gardées
 dans *Paramètres*, usage à repenser plus tard.
+
+**Chemin écarté** : publication *Quiz* liée directement à une ligne
+`formulaires`, le fichier de `Contenu/` venant au lot 6. Abandonné : avec
+l'arbitrage A le fichier fait référence ; le poser après aurait imposé une
+seconde migration de chaque quiz publié entre-temps. Le lien passe par
+`lms_documents_publies` (le fichier) et `lms_publications.formulaire_id`
+(l'instance notée).
+
+**Contradiction** (lot 1) : `lireUnFormulaire` rognait les choix ; le quiz
+des normes a un choix à espace finale (`qwr3j41`), porté par ses copies.
+L'import garde désormais les choix tels qu'écrits, la bonne réponse se
+reconnaît aux espaces près.
