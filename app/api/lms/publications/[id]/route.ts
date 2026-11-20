@@ -78,6 +78,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         modifieeLe: pub.modifieeLe,
         prevenir: pub.prevenir,
         directionAccede: pub.directionAccede,
+        solutions: pub.solutions,
         echec: ecrit ? pub.echec : null,
         classeIds: relations.classes.get(id) ?? [],
         droits: ecrit ? relations.droits.get(id) ?? [] : [],
@@ -145,6 +146,7 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
         if (pub.auteur !== acteur.adresse) return NextResponse.json({ error: 'choix_de_l_auteur' }, { status: 403 });
         modification.directionAccede = champs.valeur.directionAccede;
       }
+      if ('solutions' in brut) modification.solutions = champs.valeur.solutions;
       if ('programmeePour' in brut) {
         if (pub.auteur !== acteur.adresse) return NextResponse.json({ error: 'heure_de_l_auteur' }, { status: 403 });
         if (pub.publieeLe) return NextResponse.json({ error: 'deja_publiee' }, { status: 409 });

@@ -73,6 +73,8 @@ export interface ChampsPublication {
   prevenir: boolean;
   /** Absente : ouverte (0.20.7). */
   directionAccede: boolean;
+  /** Absente : montrées (0194). */
+  solutions: boolean;
 }
 
 export function lireChamps(corps: Record<string, unknown>, maintenant: string): Lecture<ChampsPublication> {
@@ -86,5 +88,5 @@ export function lireChamps(corps: Record<string, unknown>, maintenant: string): 
   if (programmeePour && (!HEURE_MURALE.test(programmeePour) || programmeePour <= maintenant)) {
     return { ok: false, erreur: 'heure_invalide', champ: 'programmeePour' };
   }
-  return { ok: true, valeur: { categorieId, titre, description, programmeePour, prevenir: corps.prevenir === true, directionAccede: corps.directionAccede !== false } };
+  return { ok: true, valeur: { categorieId, titre, description, programmeePour, prevenir: corps.prevenir === true, directionAccede: corps.directionAccede !== false, solutions: corps.solutions !== false } };
 }

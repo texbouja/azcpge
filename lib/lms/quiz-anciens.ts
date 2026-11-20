@@ -98,6 +98,7 @@ async function migrer(acteur: Acteur): Promise<number> {
           programmeePour: null,
           prevenir: false,
           directionAccede: true,
+          solutions: true,
           droits: [],
           pieces: [],
           quizDejaPublie: { formulaireId: f.id, document: fichier.id, publieeLe: f.publieLe as Date }

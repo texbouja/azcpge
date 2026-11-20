@@ -4398,6 +4398,8 @@
     "prevenir": "Prévenir les élèves par courrier",
     "direction_peut_acceder": "La direction peut accéder",
     "direction_peut_acceder_aide": "Décochée : seuls les élèves visés la lisent",
+    "montrer_solutions": "Montrer les solutions",
+    "montrer_solutions_aide": "Décochée : les encadrés Solution n’arrivent qu’aux auteurs",
     "annuler": "Annuler",
     "enregistrer": "Enregistrer",
     "enregistre": "Enregistré",

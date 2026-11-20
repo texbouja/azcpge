@@ -55,6 +55,8 @@ export const lmsPublications = pgTable(
     prevenir: boolean('prevenir').notNull().default(false),
     /** La direction (et l'administrateur) la lit ; l'auteur seul la ferme (0.20.7). */
     directionAccede: boolean('direction_accede').notNull().default(true),
+    /** Ses lecteurs voient les encadrés `[!solution]` de ses documents ; faux, le socle les retire du texte servi (0194). */
+    solutions: boolean('solutions').notNull().default(true),
     /** Vide tant que la publication n'est pas visible. */
     publieeLe: instant('publiee_le'),
     /** Ce qui a empêché le minuteur de la publier. */

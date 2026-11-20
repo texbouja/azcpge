@@ -4398,6 +4398,8 @@
     "prevenir": "Notify students by email",
     "direction_peut_acceder": "The management may access",
     "direction_peut_acceder_aide": "Unchecked: only the targeted students read it",
+    "montrer_solutions": "Show solutions",
+    "montrer_solutions_aide": "Unchecked: Solution callouts reach the authors only",
     "annuler": "Cancel",
     "enregistrer": "Save",
     "enregistre": "Saved",

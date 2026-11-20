@@ -73,6 +73,7 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
   const [heure, setHeure] = useState(pub?.programmeePour?.slice(0, 16) ?? "");
   const [prevenir, setPrevenir] = useState(pub?.prevenir ?? false);
   const [directionAccede, setDirectionAccede] = useState(pub?.directionAccede ?? true);
+  const [solutions, setSolutions] = useState(pub?.solutions ?? true);
   const [droits, setDroits] = useState(pub?.droits ?? []);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -215,6 +216,7 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
         description,
         prevenir: visePromotions && prevenir,
         ...(choixDeLAuteur ? { directionAccede } : {}),
+        ...(estQuiz ? {} : { solutions }),
         ...(heureModifiable ? { programmeePour: programmer && heure ? heure : null } : {}),
       };
       const reponse = pub
@@ -416,6 +418,13 @@ export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres =
             <label className="flex items-center gap-2 text-sm" title={t("direction_peut_acceder_aide")}>
               <input type="checkbox" checked={directionAccede} onChange={(e) => setDirectionAccede(e.target.checked)} />
               {t("direction_peut_acceder")}
+            </label>
+          )}
+
+          {!estQuiz && (
+            <label className="flex items-center gap-2 text-sm" title={t("montrer_solutions_aide")}>
+              <input type="checkbox" checked={solutions} onChange={(e) => setSolutions(e.target.checked)} />
+              {t("montrer_solutions")}
             </label>
           )}
 

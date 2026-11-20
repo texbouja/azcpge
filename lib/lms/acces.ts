@@ -230,6 +230,15 @@ export function peutEcrire(acteur: Acteur, pub: PublicationDroits, relations: Re
   return (relations.droits.get(pub.id) ?? []).some((d) => d.adresse === acteur.adresse && d.acces === 'ecriture');
 }
 
+/**
+ * **Lit-il ses solutions ?** (0194) Quand elle les montre, quiconque la lit ;
+ * sinon, qui l'écrit — et son auteur, même archivée. Ni la direction ni un
+ * collègue lecteur : ils lisent ce que lisent les élèves.
+ */
+export function voitLesSolutions(acteur: Acteur, pub: PublicationDroits & { solutions: boolean }, relations: Relations): boolean {
+  return pub.solutions || pub.auteur === acteur.adresse || peutEcrire(acteur, pub, relations);
+}
+
 /** **Peut-il la lire ?** Ce qui s'écrit se lit ; une publication visible se lit par sa portée. */
 export function peutLire(acteur: Acteur, pub: PublicationDroits, relations: Relations): boolean {
   if (peutEcrire(acteur, pub, relations)) return true;

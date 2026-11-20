@@ -133,6 +133,8 @@ export interface EntreePublication {
   programmeePour: string | null;
   prevenir: boolean;
   directionAccede: boolean;
+  /** Les encadrés `[!solution]` se lisent (0194). */
+  solutions: boolean;
   droits: DroitEntree[];
   pieces: PieceEntree[];
   /** **Le quiz qu'elle porte** (0.68.4), lu de son fichier ; catégorie *Quiz*. */
@@ -725,7 +727,8 @@ export async function creerPublication(
         compte: chezLui ? ctx.lmsId : null,
         programmeePour: entree.programmeePour,
         prevenir: entree.prevenir,
-        directionAccede: entree.directionAccede
+        directionAccede: entree.directionAccede,
+        solutions: entree.solutions
       });
       if (entree.classeIds.length) {
         await tx.insert(lmsPublicationsClasses).values(entree.classeIds.map((classeId) => ({ publicationId: id, classeId })));
@@ -898,6 +901,7 @@ export interface Modification {
   programmeePour?: string | null;
   prevenir?: boolean;
   directionAccede?: boolean;
+  solutions?: boolean;
   classeIds?: string[];
   droits?: DroitEntree[];
 }
@@ -935,6 +939,7 @@ export async function modifierPublication(ctx: Contexte, publicationId: string, 
         ...(m.categorieId !== undefined ? { categorieId: m.categorieId } : {}),
         ...(m.prevenir !== undefined ? { prevenir: m.prevenir } : {}),
         ...(m.directionAccede !== undefined ? { directionAccede: m.directionAccede } : {}),
+        ...(m.solutions !== undefined ? { solutions: m.solutions } : {}),
         ...(m.programmeePour !== undefined && !pub.publieeLe ? { programmeePour: m.programmeePour, echec: null } : {}),
         modifieeLe: new Date()
       })
