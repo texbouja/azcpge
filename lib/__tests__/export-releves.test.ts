@@ -6,6 +6,9 @@ import { tableauDeColles } from '@/lib/sis/tableau-de-colles';
 import type { GrilleRangee } from '@/lib/sis/releve-par-matiere';
 import { nomDuFichierExporte } from '@/lib/sis/nom-d-export';
 
+// Les premières colonnes : ID (code d'inscription), NOM, PRÉNOM (Sadik, 20 nov. 2026).
+const identites = new Map([['a', { code: 'I2026-014', nom: 'ADIB', prenom: 'Sami' }]]);
+
 describe('nomDeFeuille', () => {
   it('écrit MP* MPETOILE, ôte ce qu’Excel refuse, coupe à 31 et numérote les doublons', () => {
     const pris = new Set<string>();
@@ -36,20 +39,22 @@ const grille: GrilleRangee = {
 
 describe('feuillesParMatiere', () => {
   it('une feuille par grille : devoirs, absence, moyenne pondérée, rangs', async () => {
-    const [f] = feuillesParMatiere([grille]);
+    const [f] = feuillesParMatiere([grille], { identites });
     expect(f.sheet).toBe('MPETOILE Mathématiques');
+    expect(f.stickyColumnsCount).toBe(3);
     const relu = (await readExcelFile(await writeExcelFile([f] as never).toBuffer()))[0].data;
-    expect(relu[0]).toEqual(['Élève', 'DS Maths 1', 'DS Maths 2', 'DS Maths 3', 'Moyenne', 'Rang', null]);
-    expect(relu[1]).toEqual([null, '12/09 · coef. 1', '10/10 · coef. 2', '16/01 · coef. 1', null, 'Classe', 'MP']);
-    expect(relu[2]).toEqual(['ADIB Sami', 10, 16, 12, 13.5, 1, 3]);
-    expect(relu[3]).toEqual(['ABDI Haytham', 14, 'abs', null, 14, 2, 40]);
+    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'DS Maths 1', 'DS Maths 2', 'DS Maths 3', 'Moyenne', 'Rang', null]);
+    expect(relu[1]).toEqual([null, null, null, '12/09 · coef. 1', '10/10 · coef. 2', '16/01 · coef. 1', null, 'Classe', 'MP']);
+    expect(relu[2]).toEqual(['I2026-014', 'ADIB', 'Sami', 10, 16, 12, 13.5, 1, 3]);
+    // Inconnu des identités : son nom affiché tient lieu de nom.
+    expect(relu[3]).toEqual([null, 'ABDI Haytham', null, 14, 'abs', null, 14, 2, 40]);
   });
 
   it('le trimestre réduit aux devoirs du trimestre, et ses rangs', async () => {
-    const [f] = feuillesParMatiere([grille], { trimestre: 1 });
+    const [f] = feuillesParMatiere([grille], { trimestre: 1, identites });
     const relu = (await readExcelFile(await writeExcelFile([f] as never).toBuffer()))[0].data;
-    expect(relu[0]).toEqual(['Élève', 'DS Maths 1', 'DS Maths 2', 'Moyenne', 'Rang', null]);
-    expect(relu[2]).toEqual(['ADIB Sami', 10, 16, 14, 1, 2]);
+    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'DS Maths 1', 'DS Maths 2', 'Moyenne', 'Rang', null]);
+    expect(relu[2]).toEqual(['I2026-014', 'ADIB', 'Sami', 10, 16, 14, 1, 2]);
   });
 });
 
@@ -72,12 +77,12 @@ describe('feuillesParEleve', () => {
           }
         ]
       }
-    ]);
+    ], identites);
     expect(f.sheet).toBe('MPETOILE');
     const relu = (await readExcelFile(await writeExcelFile([f] as never).toBuffer()))[0].data;
-    expect(relu[0]).toEqual(['Élève', 'Mathématiques', null, null, 'Physique', null, null, 'Moyenne générale', null, null]);
-    expect(relu[1]).toEqual([null, 'Moyenne', 'Classe', 'MP', 'Moyenne', 'Classe', 'MP', 'Moyenne', 'Classe', 'MP']);
-    expect(relu[2]).toEqual(['ADIB Sami', 16, 1, 3, 8, 2, 50, 14, 1, 4]);
+    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'Mathématiques', null, null, 'Physique', null, null, 'Moyenne générale', null, null]);
+    expect(relu[1]).toEqual([null, null, null, 'Moyenne', 'Classe', 'MP', 'Moyenne', 'Classe', 'MP', 'Moyenne', 'Classe', 'MP']);
+    expect(relu[2]).toEqual(['I2026-014', 'ADIB', 'Sami', 16, 1, 3, 8, 2, 50, 14, 1, 4]);
   });
 });
 
@@ -110,14 +115,14 @@ describe('feuillesDeColles', () => {
       null,
       '2026-09-30'
     );
-    const [f] = feuillesDeColles([{ classe: 'MP*', matiere: 'Mathématiques', tableau }]);
+    const [f] = feuillesDeColles([{ classe: 'MP*', matiere: 'Mathématiques', tableau }], identites);
     expect(f.sheet).toBe('MPETOILE Mathématiques');
     const relu = (await readExcelFile(await writeExcelFile([f] as never).toBuffer()))[0].data;
-    expect(relu[0]).toEqual(['Élève', 'S1', 'S2', 'S3', 'Moyenne']);
-    expect(relu[1]).toEqual([null, '07/09', '14/09', '21/09', null]);
-    expect(relu[2][0]).toBe('ADIB Sami');
-    expect(relu[2][1]).toBe(14);
-    expect(relu[2][2]).toBeNull();
-    expect(relu[2][3]).toBe('12 / abs');
+    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'S1', 'S2', 'S3', 'Moyenne']);
+    expect(relu[1]).toEqual([null, null, null, '07/09', '14/09', '21/09', null]);
+    expect(relu[2].slice(0, 3)).toEqual(['I2026-014', 'ADIB', 'Sami']);
+    expect(relu[2][3]).toBe(14);
+    expect(relu[2][4]).toBeNull();
+    expect(relu[2][5]).toBe('12 / abs');
   });
 });

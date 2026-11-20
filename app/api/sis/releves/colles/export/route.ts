@@ -12,6 +12,7 @@ import { relevesDeColles } from '@/lib/sis/releve-de-colles';
 import { tableauDeColles } from '@/lib/sis/tableau-de-colles';
 import { feuillesDeColles } from '@/lib/sis/export-releves';
 import { nomDuFichierExporte } from '@/lib/sis/nom-d-export';
+import { identitesDExport } from '@/lib/sis/identites-d-export';
 import { ConfigurationIncomplete } from '@/lib/sis/configuration';
 import { logger } from '@/lib/logger';
 
@@ -24,7 +25,8 @@ export async function GET(request: NextRequest) {
   const classesVoulues = (p.get('classes') ?? '').split(',').filter(Boolean);
   const matieresVoulues = (p.get('matieres') ?? '').split(',').filter(Boolean);
   try {
-    const releve = await relevesDeColles(baseSis(), verdict.garde);
+    const base = baseSis();
+    const releve = await relevesDeColles(base, verdict.garde);
     const bornes = releve.trimestres.find((x) => String(x.rang) === p.get('trimestre')) ?? null;
     const tableaux = releve.classes
       .filter((c) => classesVoulues.includes(c.id))
@@ -33,7 +35,8 @@ export async function GET(request: NextRequest) {
           .filter((m) => !matieresVoulues.length || matieresVoulues.includes(m.id))
           .map((m) => ({ classe: c.nom, matiere: m.nom, tableau: tableauDeColles(c, m.id, bornes, releve.aujourdhui) }))
       );
-    const feuilles = feuillesDeColles(tableaux);
+    const identites = await identitesDExport(base, tableaux.flatMap((x) => x.tableau.lignes.map((l) => l.personneId)));
+    const feuilles = feuillesDeColles(tableaux, identites);
     if (!feuilles.length) return NextResponse.json({ error: 'rien_a_exporter' }, { status: 404 });
     const exportes = tableaux.filter((x) => x.tableau.semaines.length > 0);
     const nom = nomDuFichierExporte({

@@ -20,6 +20,7 @@ import { chargerLesFichesDeClasse } from '@/lib/sis/classe-fiches';
 import { nomDuFichierExporte } from '@/lib/sis/nom-d-export';
 import { feuillesParEleve, feuillesParMatiere, type ClasseParEleve, type Feuille } from '@/lib/sis/export-releves';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { identitesDExport } from '@/lib/sis/identites-d-export';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { logger } from '@/lib/logger';
 
@@ -48,7 +49,8 @@ export async function GET(request: NextRequest) {
       const grilles = (await grillesDuReleve(base, garde, annee)).filter(
         (g) => (!classesVoulues.length || classesVoulues.includes(g.classeId)) && (!matieresVoulues.length || matieresVoulues.includes(g.matiereId))
       );
-      feuilles = feuillesParMatiere(grilles, { trimestre });
+      const identites = await identitesDExport(base, grilles.flatMap((g) => g.eleves.map((e) => e.personneId)));
+      feuilles = feuillesParMatiere(grilles, { trimestre, identites });
       const exportees = grilles.filter((g) => trimestre === null || g.devoirs.some((d) => d.trimestre === trimestre));
       couvre = { classes: exportees.map((g) => g.classe), matieres: exportees.map((g) => g.matiere), trimestres: trimestre ? [trimestre] : [] };
     } else {
@@ -67,7 +69,8 @@ export async function GET(request: NextRequest) {
         if (fiches.length) classes.push({ classe: c.classe.nom, niveau: c.niveau, ponderation, fiches });
       }
       // Dans l'ordre du centre, non dans celui où l'on a coché.
-      feuilles = feuillesParEleve(classes.sort((a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true })));
+      const identites = await identitesDExport(base, classes.flatMap((c) => c.fiches.map((f) => f.personneId)));
+      feuilles = feuillesParEleve(classes.sort((a, b) => a.classe.localeCompare(b.classe, 'fr', { numeric: true })), identites);
       couvre = { classes: classes.map((c) => c.classe), matieres: [], trimestres: [] };
     }
 
