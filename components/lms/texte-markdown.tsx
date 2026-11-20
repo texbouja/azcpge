@@ -17,5 +17,11 @@ import "@/components/lms/editeur/editeur.css";
 export function TexteMarkdown({ texte, compact = false, className }: { texte: string; compact?: boolean; className?: string }) {
   const macros = usePreambule();
   const html = useMemo(() => rendreMarkdown(texte, { macros, encadres: ENCADRES_INTEGRES }), [texte, macros]);
-  return <div className={cn("md-rendu", compact && "md-compact line-clamp-2", className)} dangerouslySetInnerHTML={{ __html: html }} />;
+  // `.md-rendu` pose sa taille et sa couleur hors des couches de Tailwind, qui
+  // perdraient contre elle : l'enveloppe les porte, le rendu en hérite.
+  return (
+    <div className={className}>
+      <div className={cn("md-rendu md-texte", compact && "md-compact line-clamp-2")} dangerouslySetInnerHTML={{ __html: html }} />
+    </div>
+  );
 }

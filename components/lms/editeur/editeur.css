@@ -366,3 +366,5 @@
    les blocs serrés, les titres à la taille du texte. */
 .md-rendu.md-compact :is(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4) { margin: 0; }
 .md-rendu.md-compact :is(h1, h2, h3, h4) { font-size: 1em; }
+/* Un texte de l'auteur hors d'un document (TexteMarkdown) : la taille et la couleur de son enveloppe. */
+.md-rendu.md-texte { font-size: inherit; color: inherit; }
