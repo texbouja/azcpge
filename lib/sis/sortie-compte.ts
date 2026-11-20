@@ -28,7 +28,14 @@ export async function detruireLeCompte(creds: StalwartCredentials, email: string
   const accountId = session?.primaryAccounts?.['urn:stalwart:jmap'];
   if (!accountId) throw new CompteNonDetruit('Le document de session ne dit pas le compte courant.', 'session');
 
-  const reponses = await serverStalwartJmap(creds, [['x:Account/set', { accountId, destroy: [compte.id] }, 'd']]);
+  // Un refus de méthode (`forbidden` : le rôle n'a pas `sysAccountDestroy`)
+  // lève, au lieu de remplir `notDestroyed` : c'est un refus de l'annuaire,
+  // pas une base injoignable.
+  const reponses = await serverStalwartJmap(creds, [['x:Account/set', { accountId, destroy: [compte.id] }, 'd']]).catch(
+    (error: unknown) => {
+      throw new CompteNonDetruit(error instanceof Error ? error.message : 'L’annuaire n’a pas détruit le compte.', 'methode');
+    }
+  );
   const ecrit = reponses.find((r) => r[0] === 'x:Account/set')?.[1] as
     | { destroyed?: string[]; notDestroyed?: Record<string, { type?: string; description?: string }> }
     | undefined;
