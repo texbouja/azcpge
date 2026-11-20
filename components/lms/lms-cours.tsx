@@ -18,6 +18,7 @@ import type { DonneesCours, Portee, Resume } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
 import { useEtatDeLEcran, useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+import { TexteMarkdown } from "@/components/lms/texte-markdown";
 
 /**
  * **Le fil d'un cours, d'un espace commun, ou de ce qu'on m'a partagé** —
@@ -201,7 +202,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
                     {categorieDe(p.categorieId) && <DisqueCategorie categorie={categorieDe(p.categorieId)!} petit />}
                     <div className="min-w-0 flex-1">
                       <TexteEnLigne as="p" texte={p.titre} className="mt-0.5 text-sm font-semibold truncate" />
-                      {p.description && <TexteEnLigne as="p" texte={p.description} className="max-w-[72ch] text-xs text-muted-foreground line-clamp-2 break-words" />}
+                      {p.description && <TexteMarkdown texte={p.description} compact className="text-xs text-muted-foreground" />}
                       <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
                         {p.publieeLeMurale ? (
                           <span>{jourMuralEnMots(p.publieeLeMurale, locale)}</span>

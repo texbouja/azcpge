@@ -24,6 +24,7 @@ import { DisqueCategorie } from "@/components/lms/lms-categorie";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { Categorie, Detail, Portee } from "@/components/lms/types";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+import { TexteMarkdown } from "@/components/lms/texte-markdown";
 import { cn } from "@/lib/utils";
 import { QuizDeLaPage } from "@/components/lms/quiz-de-la-page";
 
@@ -232,7 +233,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
       <TexteEnLigne as="h2" texte={pub.titre} className="text-xl font-semibold break-words" />
       {pub.echec && <p className="text-sm text-red-500">{t("echec_minuteur")}</p>}
       {/* Un quiz a son accueil, qui porte sa description (0.68.4). */}
-      {pub.description && !pub.formulaireId && <TexteEnLigne as="p" texte={pub.description} className="max-w-[72ch] text-sm whitespace-pre-wrap break-words" />}
+      {pub.description && !pub.formulaireId && <TexteMarkdown texte={pub.description} className="text-sm" />}
       {pub.formulaireId && <QuizDeLaPage formulaireId={pub.formulaireId} />}
 
       <ul className={cn("divide-y divide-border rounded-md border border-border", !documents.length && !pieces.length && "hidden")}>
