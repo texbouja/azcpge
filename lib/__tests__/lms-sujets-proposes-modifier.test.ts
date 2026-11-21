@@ -2,8 +2,8 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 // Modifier sa proposition (0.64.2) : l'auteur seul, tant qu'elle attend ou
 // après un renvoi — corrigée, elle retourne à la validation ; publiée, sa
-// correction va aussitôt au sujet en ligne (0.64.4) ; ses fichiers doivent
-// être les siens.
+// page seule se corrige, aussitôt en ligne, ses fichiers restant ceux que la
+// validation a publiés (0.64.4) ; ses fichiers doivent être les siens.
 
 const etat = {
   ligne: null as Record<string, unknown> | null,
@@ -21,26 +21,28 @@ vi.mock('@/lib/lms/contenu', () => ({
 const files = {
   noeuds: [] as Array<{ id: string; name: string; parentId: string | null; blobId?: string }>,
   renommes: null as Record<string, { name: string }> | null,
-  supprimes: [] as string[],
-  poses: [] as Array<{ dossiers: string[]; nom: string }>,
+  poses: [] as Array<{ dossiers: string[]; nom: string; corps: string }>,
   ecrivain: null as string | null
 };
 vi.mock('@/lib/lms/documents-publies', () => ({
   auNomDe: async (a: { adresse: string }, qui: string) => ((files.ecrivain = qui), { ...a, adresse: qui, creds: { username: qui } })
 }));
 vi.mock('@/lib/files/montres', () => ({ reel: () => ({ compte: 'prof' }) }));
-vi.mock('@/lib/wopi/files', () => ({ downloadFileBlob: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) }) }));
+vi.mock('@/lib/wopi/files', () => ({
+  downloadFileBlob: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1), text: async () => '---\nconcours: "X-ENS"\n---\n\nLe texte mis en conformité.\n' })
+}));
 vi.mock('@/lib/lms/arborescence', () => ({ trouverLeCompteLms: async () => 'lms' }));
 vi.mock('@/lib/lms/publications', () => ({ dossierRacine: async () => 'R' }));
 vi.mock('@/lib/mur/copie-de-files', () => ({ oublierLesSujets: () => {} }));
 vi.mock('@/lib/lms/fichiers', () => ({
   nomPourLeDrive: (n: string) => n,
   tousLesNoeuds: async () => files.noeuds,
-  modifier: async (_c: unknown, _l: string, u: Record<string, { name: string }>) => void (files.renommes = u),
-  supprimer: async (_c: unknown, _l: string, ids: string[]) => void files.supprimes.push(...ids)
+  modifier: async (_c: unknown, _l: string, u: Record<string, { name: string }>) => void (files.renommes = u)
 }));
 vi.mock('@/lib/taches/poser-dans-files', () => ({
-  poserUnFichier: async (q: { dossiers: string[]; nom: string }) => (files.poses.push({ dossiers: q.dossiers, nom: q.nom }), true)
+  poserUnFichier: async (q: { dossiers: string[]; nom: string; corps: ArrayBuffer }) => (
+    files.poses.push({ dossiers: q.dossiers, nom: q.nom, corps: Buffer.from(q.corps).toString('utf8') }), true
+  )
 }));
 
 const base = {
@@ -68,7 +70,6 @@ describe('modifier sa proposition', () => {
     etat.publieeEntreTemps = false;
     files.noeuds = [];
     files.renommes = null;
-    files.supprimes = [];
     files.poses = [];
     files.ecrivain = null;
   });
@@ -102,31 +103,31 @@ describe('modifier sa proposition', () => {
     await expect(modifier(acteur, 'p1', fiche)).rejects.toMatchObject({ code: 'deja_decidee' });
   });
 
-  describe('publiée : la correction va en ligne (0.64.4)', () => {
+  describe('publiée : la page se corrige, aussitôt en ligne (0.64.4)', () => {
     const publiee = {
       id: 'p1', auteur: 'prof@mpstar.ma', matiere: 'Mathématiques', etat: 'publiee', decidePar: 'sisadmin@mpstar.ma',
       concours: 'X-ENS', filiere: 'MP', session: 2025, epreuve: 'Maths A', titre: null, resume: 'r', chapitres: [], document: 'md1',
-      pdfs: [{ noeud: 'pdf1', nom: 'sujet.pdf' }, { noeud: 'pdf0', nom: 'ancien.pdf' }]
+      pdfs: [{ noeud: 'pdf1', nom: 'sujet.pdf' }]
     };
     const arbre = () => [
       { id: 'M', name: 'Mathématiques', parentId: 'R' },
       { id: 'D', name: 'X-ENS 2025 — Maths A', parentId: 'M' },
-      { id: 'f1', name: 'sujet.pdf', parentId: 'D', blobId: 'b1' },
-      { id: 'f0', name: 'ancien.pdf', parentId: 'D', blobId: 'b0' }
+      { id: 'S', name: 'Sujet.md', parentId: 'D', blobId: 'bs' },
+      { id: 'f1', name: 'sujet.pdf', parentId: 'D', blobId: 'b1' }
     ];
 
-    it('au nom de qui l’a publiée : le dossier renommé, le PDF lâché retiré, la fiche réécrite, elle reste publiée', async () => {
+    it('au nom de qui l’a publiée : le dossier renommé, l’en-tête réécrit, le texte publié gardé, les fichiers intouchés', async () => {
       etat.ligne = publiee;
       files.noeuds = arbre();
-      expect(await modifier(acteur, 'p1', fiche)).toEqual({ resoumise: false, corrigee: true });
+      const autre = { ...fiche, resume: 'corrigé', document: 'autre', pdfs: [] };
+      expect(await modifier(acteur, 'p1', autre)).toEqual({ resoumise: false, corrigee: true });
       expect(files.ecrivain).toBe('sisadmin@mpstar.ma');
       expect(files.renommes).toEqual({ D: { name: 'X-ENS 2026 — Maths A' } });
-      expect(files.poses.map((x) => x.nom)).toEqual(['Sujet.md', 'sujet.pdf']);
-      expect(files.poses[0].dossiers).toEqual(['Mathématiques', 'X-ENS 2026 — Maths A']);
-      expect(files.supprimes).toEqual(['f0']);
-      expect(etat.ecrit).toMatchObject({ session: 2026, resume: 'r' });
-      expect(etat.ecrit).not.toHaveProperty('etat');
-      expect(etat.ecrit).not.toHaveProperty('matiere');
+      expect(files.poses.map((x) => [x.nom, x.dossiers])).toEqual([['Sujet.md', ['Mathématiques', 'X-ENS 2026 — Maths A']]]);
+      expect(files.poses[0].corps).toContain('resume: "corrigé"');
+      expect(files.poses[0].corps).toContain('Le texte mis en conformité.');
+      expect(etat.ecrit).toMatchObject({ session: 2026, resume: 'corrigé' });
+      for (const cle of ['etat', 'matiere', 'document', 'pdfs']) expect(etat.ecrit).not.toHaveProperty(cle);
     });
 
     it('vers le dossier d’un autre sujet : refusée, rien n’est écrit', async () => {
@@ -135,6 +136,12 @@ describe('modifier sa proposition', () => {
       await expect(modifier(acteur, 'p1', fiche)).rejects.toMatchObject({ code: 'dossier_pris' });
       expect(files.poses).toEqual([]);
       expect(etat.ecrit).toBeNull();
+    });
+
+    it('retirée du site entre-temps : introuvable', async () => {
+      etat.ligne = publiee;
+      files.noeuds = arbre().filter((n) => n.id !== 'S');
+      await expect(modifier(acteur, 'p1', fiche)).rejects.toMatchObject({ code: 'introuvable' });
     });
   });
 });

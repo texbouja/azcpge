@@ -152,7 +152,7 @@ function FormulaireDeProposition({
   chapitresConnus: string[];
   /** Qui valide la met en conformité, puis la publie (0.36.2) : la fiche, le texte, les PDF à écarter. */
   valider?: boolean;
-  /** Modifier celle-ci (0.64.2) — en attente, ou renvoyée : corrigée, elle retourne à la validation ; publiée, la correction va en ligne (0.64.4). */
+  /** Modifier celle-ci (0.64.2) — en attente, ou renvoyée : corrigée, elle retourne à la validation ; publiée, sa page seule se corrige, en ligne aussitôt (0.64.4). */
   existante?: Proposition | null;
   onFerme: () => void;
   onFait: () => void;
@@ -308,6 +308,8 @@ function FormulaireDeProposition({
           )}
         </div>
 
+        {/* Publiée, ses fichiers sont ceux que la validation a vus : seule la page se corrige (0.64.4). */}
+        {(valider || existante?.etat !== "publiee") && (
         <div className={cn("space-y-1.5 rounded-md border border-dashed p-2", fautifs.includes("fichiers") ? "border-red-500" : "border-border")}>
           {valider && existante?.document && (
             <div className="overflow-hidden rounded-md border border-border">
@@ -369,6 +371,7 @@ function FormulaireDeProposition({
             </>
           )}
         </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           {erreur && <p role="alert" className="me-auto text-sm text-red-500">{t.has(`sujets_erreur_${erreur}`) ? t(`sujets_erreur_${erreur}`) : t("indisponible")}</p>}
