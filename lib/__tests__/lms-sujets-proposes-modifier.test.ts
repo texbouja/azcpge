@@ -1,8 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 // Modifier sa proposition (0.64.2) : l'auteur seul, tant qu'elle attend ou
-// après un renvoi — corrigée, elle retourne à la validation ; décidée
-// (publiée), elle ne se modifie plus ; ses fichiers doivent être les siens.
+// après un renvoi — corrigée, elle retourne à la validation ; publiée, sa
+// correction va aussitôt au sujet en ligne (0.64.4) ; ses fichiers doivent
+// être les siens.
 
 const etat = {
   ligne: null as Record<string, unknown> | null,
@@ -14,18 +15,46 @@ const etat = {
 vi.mock('@/lib/lms/contenu', () => ({
   lesFiles: async () => ({ noeuds: [{ id: 'pdf1', blobId: 'b', name: 'sujet.pdf' }] }),
   documentsDe: () => (etat.sesFichiers ? [{ id: 'md1' }] : []),
-  lireLeTexte: async () => ''
+  lireLeTexte: async () => 'le texte'
+}));
+
+const files = {
+  noeuds: [] as Array<{ id: string; name: string; parentId: string | null; blobId?: string }>,
+  renommes: null as Record<string, { name: string }> | null,
+  supprimes: [] as string[],
+  poses: [] as Array<{ dossiers: string[]; nom: string }>,
+  ecrivain: null as string | null
+};
+vi.mock('@/lib/lms/documents-publies', () => ({
+  auNomDe: async (a: { adresse: string }, qui: string) => ((files.ecrivain = qui), { ...a, adresse: qui, creds: { username: qui } })
+}));
+vi.mock('@/lib/files/montres', () => ({ reel: () => ({ compte: 'prof' }) }));
+vi.mock('@/lib/wopi/files', () => ({ downloadFileBlob: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) }) }));
+vi.mock('@/lib/lms/arborescence', () => ({ trouverLeCompteLms: async () => 'lms' }));
+vi.mock('@/lib/lms/publications', () => ({ dossierRacine: async () => 'R' }));
+vi.mock('@/lib/mur/copie-de-files', () => ({ oublierLesSujets: () => {} }));
+vi.mock('@/lib/lms/fichiers', () => ({
+  nomPourLeDrive: (n: string) => n,
+  tousLesNoeuds: async () => files.noeuds,
+  modifier: async (_c: unknown, _l: string, u: Record<string, { name: string }>) => void (files.renommes = u),
+  supprimer: async (_c: unknown, _l: string, ids: string[]) => void files.supprimes.push(...ids)
+}));
+vi.mock('@/lib/taches/poser-dans-files', () => ({
+  poserUnFichier: async (q: { dossiers: string[]; nom: string }) => (files.poses.push({ dossiers: q.dossiers, nom: q.nom }), true)
 }));
 
 const base = {
   select: () => ({ from: () => ({ where: () => ({ limit: async () => (etat.ligne ? [etat.ligne] : []) }) }) }),
   update: () => ({
     set: (v: Record<string, unknown>) => ({
-      where: () => ({ returning: async () => (etat.publieeEntreTemps ? [] : ((etat.ecrit = v), [{ id: 'p1' }])) })
+      where: () => ({
+        then: (ok: (x: unknown) => void) => ok(((etat.ecrit = v), undefined)),
+        returning: async () => (etat.publieeEntreTemps ? [] : ((etat.ecrit = v), [{ id: 'p1' }]))
+      })
     })
   })
 };
-const acteur = { base, adresse: 'prof@mpstar.ma' } as never;
+const acteur = { base, adresse: 'prof@mpstar.ma', domaine: 'mpstar.ma' } as never;
 
 const { modifier } = await import('@/lib/lms/sujets-proposes-en-base');
 
@@ -37,25 +66,30 @@ describe('modifier sa proposition', () => {
     etat.ecrit = null;
     etat.sesFichiers = true;
     etat.publieeEntreTemps = false;
+    files.noeuds = [];
+    files.renommes = null;
+    files.supprimes = [];
+    files.poses = [];
+    files.ecrivain = null;
   });
 
   it('en attente : la fiche se réécrit, la matière reste la sienne', async () => {
-    expect(await modifier(acteur, 'p1', fiche)).toEqual({ resoumise: false });
+    expect(await modifier(acteur, 'p1', fiche)).toEqual({ resoumise: false, corrigee: false });
     expect(etat.ecrit).toMatchObject({ concours: 'X-ENS', matiere: 'Mathématiques', etat: 'en_attente' });
     expect(etat.ecrit).not.toHaveProperty('proposeLe');
   });
 
   it('renvoyée : corrigée, elle retourne à la validation, son motif levé, en fin de file', async () => {
     etat.ligne = { ...etat.ligne, etat: 'renvoyee', motif: 'le résumé manque' };
-    expect(await modifier(acteur, 'p1', fiche)).toEqual({ resoumise: true });
+    expect(await modifier(acteur, 'p1', fiche)).toEqual({ resoumise: true, corrigee: false });
     expect(etat.ecrit).toMatchObject({ etat: 'en_attente', motif: null, decideLe: null, decidePar: null });
     expect(etat.ecrit?.proposeLe).toBeInstanceOf(Date);
   });
 
-  it('d’un autre : introuvable ; publiée : refusée ; un fichier qui n’est pas le sien : refusé', async () => {
+  it('d’un autre : introuvable ; retirée : refusée ; un fichier qui n’est pas le sien : refusé', async () => {
     etat.ligne = { ...etat.ligne, auteur: 'autre@mpstar.ma' };
     await expect(modifier(acteur, 'p1', fiche)).rejects.toMatchObject({ code: 'introuvable' });
-    etat.ligne = { ...etat.ligne, auteur: 'prof@mpstar.ma', etat: 'publiee' };
+    etat.ligne = { ...etat.ligne, auteur: 'prof@mpstar.ma', etat: 'retiree' };
     await expect(modifier(acteur, 'p1', fiche)).rejects.toMatchObject({ code: 'deja_decidee' });
     etat.ligne = { ...etat.ligne, etat: 'en_attente' };
     etat.sesFichiers = false;
@@ -66,5 +100,41 @@ describe('modifier sa proposition', () => {
   it('publiée entre la lecture et l’écriture : la décision l’emporte', async () => {
     etat.publieeEntreTemps = true;
     await expect(modifier(acteur, 'p1', fiche)).rejects.toMatchObject({ code: 'deja_decidee' });
+  });
+
+  describe('publiée : la correction va en ligne (0.64.4)', () => {
+    const publiee = {
+      id: 'p1', auteur: 'prof@mpstar.ma', matiere: 'Mathématiques', etat: 'publiee', decidePar: 'sisadmin@mpstar.ma',
+      concours: 'X-ENS', filiere: 'MP', session: 2025, epreuve: 'Maths A', titre: null, resume: 'r', chapitres: [], document: 'md1',
+      pdfs: [{ noeud: 'pdf1', nom: 'sujet.pdf' }, { noeud: 'pdf0', nom: 'ancien.pdf' }]
+    };
+    const arbre = () => [
+      { id: 'M', name: 'Mathématiques', parentId: 'R' },
+      { id: 'D', name: 'X-ENS 2025 — Maths A', parentId: 'M' },
+      { id: 'f1', name: 'sujet.pdf', parentId: 'D', blobId: 'b1' },
+      { id: 'f0', name: 'ancien.pdf', parentId: 'D', blobId: 'b0' }
+    ];
+
+    it('au nom de qui l’a publiée : le dossier renommé, le PDF lâché retiré, la fiche réécrite, elle reste publiée', async () => {
+      etat.ligne = publiee;
+      files.noeuds = arbre();
+      expect(await modifier(acteur, 'p1', fiche)).toEqual({ resoumise: false, corrigee: true });
+      expect(files.ecrivain).toBe('sisadmin@mpstar.ma');
+      expect(files.renommes).toEqual({ D: { name: 'X-ENS 2026 — Maths A' } });
+      expect(files.poses.map((x) => x.nom)).toEqual(['Sujet.md', 'sujet.pdf']);
+      expect(files.poses[0].dossiers).toEqual(['Mathématiques', 'X-ENS 2026 — Maths A']);
+      expect(files.supprimes).toEqual(['f0']);
+      expect(etat.ecrit).toMatchObject({ session: 2026, resume: 'r' });
+      expect(etat.ecrit).not.toHaveProperty('etat');
+      expect(etat.ecrit).not.toHaveProperty('matiere');
+    });
+
+    it('vers le dossier d’un autre sujet : refusée, rien n’est écrit', async () => {
+      etat.ligne = publiee;
+      files.noeuds = [...arbre(), { id: 'E', name: 'X-ENS 2026 — Maths A', parentId: 'M' }];
+      await expect(modifier(acteur, 'p1', fiche)).rejects.toMatchObject({ code: 'dossier_pris' });
+      expect(files.poses).toEqual([]);
+      expect(etat.ecrit).toBeNull();
+    });
   });
 });

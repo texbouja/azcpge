@@ -152,7 +152,7 @@ function FormulaireDeProposition({
   chapitresConnus: string[];
   /** Qui valide la met en conformité, puis la publie (0.36.2) : la fiche, le texte, les PDF à écarter. */
   valider?: boolean;
-  /** Modifier celle-ci (0.64.2) — en attente, ou renvoyée : corrigée, elle retourne à la validation. */
+  /** Modifier celle-ci (0.64.2) — en attente, ou renvoyée : corrigée, elle retourne à la validation ; publiée, la correction va en ligne (0.64.4). */
   existante?: Proposition | null;
   onFerme: () => void;
   onFait: () => void;
@@ -392,7 +392,7 @@ const PUCES: Record<Proposition["etat"], string> = {
   retiree: "bg-muted text-muted-foreground",
 };
 
-/** Ses propositions : leur état, le motif d'un renvoi, *Modifier* tant qu'elle attend ou après un renvoi (0.64.2), *Retirer* tant qu'elle attend. */
+/** Ses propositions : leur état, le motif d'un renvoi, *Modifier* (0.64.2 ; publiée, la correction va en ligne, 0.64.4), *Retirer* tant qu'elle attend. */
 function MesPropositions({ propositions, onChange, onModifier }: { propositions: Proposition[]; onChange: () => Promise<void>; onModifier: (p: Proposition) => void }) {
   const t = useTranslations("lms");
   const { dialogProps, confirm } = useConfirmDialog();
@@ -411,7 +411,7 @@ function MesPropositions({ propositions, onChange, onModifier }: { propositions:
             {p.etat === "renvoyee" && p.motif && <TexteEnLigne as="p" texte={p.motif} className="mt-0.5 max-w-[72ch] whitespace-pre-wrap text-xs text-muted-foreground" />}
           </div>
           <span className={cn("rounded px-1.5 py-0.5 text-xs", PUCES[p.etat])}>{t(`sujets_etat_${p.etat}`)}</span>
-          {(p.etat === "en_attente" || p.etat === "renvoyee") && (
+          {p.etat !== "retiree" && (
             <button type="button" onClick={() => onModifier(p)} title={t("sujets_modifier")} aria-label={t("sujets_modifier")} className="rounded p-1 hover:bg-muted">
               <Pencil className="h-4 w-4" />
             </button>

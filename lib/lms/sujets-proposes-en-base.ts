@@ -7,7 +7,7 @@ import { reel } from '@/lib/files/montres';
 import { downloadFileBlob } from '@/lib/wopi/files';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { dossierRacine } from '@/lib/lms/publications';
-import { tousLesNoeuds } from '@/lib/lms/fichiers';
+import { modifier as renommerUnNoeud, nomPourLeDrive, supprimer, tousLesNoeuds } from '@/lib/lms/fichiers';
 import { CLE_RACINE } from '@/lib/lms/sujets';
 import { poserUnFichier } from '@/lib/taches/poser-dans-files';
 import { oublierLesSujets } from '@/lib/mur/copie-de-files';
@@ -20,7 +20,7 @@ import { dossierDuSujet, sujetMd, type EtatDeProposition, type PropositionLue } 
  * publication ; on les pose sous la racine avec les droits de qui publie.
  */
 export class PropositionRefusee extends Error {
-  constructor(readonly code: 'introuvable' | 'fichier_hors_portee' | 'deja_decidee' | 'racine_absente') {
+  constructor(readonly code: 'introuvable' | 'fichier_hors_portee' | 'deja_decidee' | 'racine_absente' | 'dossier_pris') {
     super(code);
     this.name = 'PropositionRefusee';
   }
@@ -63,11 +63,15 @@ export async function lesPropositions(acteur: Acteur, valider: boolean) {
  * elle reprend sa place en fin de file, son motif levé. Une proposition
  * décidée entre-temps (publiée) ne se modifie plus.
  */
-export async function modifier(acteur: Acteur, id: string, p: PropositionLue): Promise<{ resoumise: boolean }> {
+export async function modifier(acteur: Acteur, id: string, p: PropositionLue): Promise<{ resoumise: boolean; corrigee: boolean }> {
   const avant = await laProposition(acteur, id);
   if (avant.auteur !== acteur.adresse) throw new PropositionRefusee('introuvable');
-  if (avant.etat !== 'en_attente' && avant.etat !== 'renvoyee') throw new PropositionRefusee('deja_decidee');
   if (!aSesFichiers(await lesFiles(acteur), p)) throw new PropositionRefusee('fichier_hors_portee');
+  if (avant.etat === 'publiee') {
+    await corrigerLaPubliee(acteur, avant, p);
+    return { resoumise: false, corrigee: true };
+  }
+  if (avant.etat !== 'en_attente' && avant.etat !== 'renvoyee') throw new PropositionRefusee('deja_decidee');
   const resoumise = avant.etat === 'renvoyee';
   const faits = await acteur.base
     .update(lmsSujetsProposes)
@@ -76,7 +80,51 @@ export async function modifier(acteur: Acteur, id: string, p: PropositionLue): P
     .returning({ id: lmsSujetsProposes.id });
   // Publiée entre la lecture et l'écriture : la décision l'emporte.
   if (!faits.length) throw new PropositionRefusee('deja_decidee');
-  return { resoumise };
+  return { resoumise, corrigee: false };
+}
+
+/**
+ * **Corriger un sujet publié** (0.64.4) — l'auteur, sans nouvelle
+ * validation (Sadik, 21 nov. 2026) : sa correction va aussitôt au sujet en
+ * ligne. On écrit sous la racine au nom de qui l'a publié, dont les droits
+ * y ont déjà servi. Changer concours, session ou épreuve renomme le dossier ;
+ * un PDF que l'auteur ne joint plus quitte le dossier. Le texte mis en
+ * conformité à la publication cède au sien.
+ */
+async function corrigerLaPubliee(acteur: Acteur, avant: Proposition, p: PropositionLue): Promise<void> {
+  if (!avant.decidePar) throw new PropositionRefusee('racine_absente');
+  const fiche: Proposition = { ...avant, ...p, matiere: avant.matiere };
+  // Tout se lit avant la première écriture.
+  const texte = fiche.document ? ((await leFichier(acteur, fiche, null)) as { texte: string }).texte : '';
+  const pdfs = await Promise.all(fiche.pdfs.map(async (x) => ({ nom: x.nom, octets: ((await leFichier(acteur, fiche, x.noeud)) as { octets: ArrayBuffer }).octets })));
+
+  const ecrivain = await auNomDe(acteur, avant.decidePar);
+  const lmsId = await trouverLeCompteLms(ecrivain.creds, acteur.domaine);
+  const racine = await dossierRacine(acteur.base, CLE_RACINE);
+  if (!lmsId || !racine) throw new PropositionRefusee('racine_absente');
+  const noeuds = await tousLesNoeuds(ecrivain.creds, lmsId);
+  const matiere = noeuds.find((n) => n.parentId === racine && n.name === nomPourLeDrive(avant.matiere) && !n.blobId);
+  const ancien = matiere && noeuds.find((n) => n.parentId === matiere.id && n.name === nomPourLeDrive(dossierDuSujet(avant)) && !n.blobId);
+  const dossier = dossierDuSujet(fiche);
+  if (ancien && dossier !== dossierDuSujet(avant)) {
+    if (noeuds.some((n) => n.parentId === matiere.id && n.name === nomPourLeDrive(dossier))) throw new PropositionRefusee('dossier_pris');
+    await renommerUnNoeud(ecrivain.creds, lmsId, { [ancien.id]: { name: dossier } });
+    ancien.name = nomPourLeDrive(dossier);
+  }
+  const poser = (nom: string, type: string, corps: ArrayBuffer) =>
+    poserUnFichier({ creds: ecrivain.creds, lmsId, racine, noeuds, dossiers: [avant.matiere, dossier], nom, type, corps, pourDeVrai: true });
+  const md = Buffer.from(sujetMd({ ...fiche, chapitres: fiche.chapitres ?? [] }, avant.auteur, texte), 'utf8');
+  await poser('Sujet.md', 'text/markdown', md.buffer.slice(md.byteOffset, md.byteOffset + md.byteLength) as ArrayBuffer);
+  for (const x of pdfs) await poser(x.nom, 'application/pdf', x.octets);
+  if (ancien) {
+    const gardes = new Set(fiche.pdfs.map((x) => nomPourLeDrive(x.nom)));
+    const laches = avant.pdfs.map((x) => nomPourLeDrive(x.nom)).filter((nom) => !gardes.has(nom));
+    await supprimer(ecrivain.creds, lmsId, noeuds.filter((n) => n.parentId === ancien.id && n.blobId && laches.includes(n.name)).map((n) => n.id));
+  }
+
+  const { matiere: _m, ...champs } = p;
+  await acteur.base.update(lmsSujetsProposes).set(champs).where(and(eq(lmsSujetsProposes.id, avant.id), eq(lmsSujetsProposes.etat, 'publiee')));
+  oublierLesSujets();
 }
 
 /** Retirer la sienne, tant qu'elle attend. */

@@ -43,9 +43,9 @@ export async function PUT(request: NextRequest, contexte: Contexte) {
     const id = (await contexte.params).id;
     const lu = lireLaProposition((await request.json().catch(() => ({}))) as Record<string, unknown>);
     if (!lu.ok) return NextResponse.json({ error: 'champs_manquants', champs: lu.champs }, { status: 400 });
-    const { resoumise } = await modifier(e.acteur, id, lu.proposition);
-    await tracer({ sujet: e.acteur.adresse, role: 'tutor', genre: 'ecriture', objet: 'sujet_propose', objetId: id, detail: resoumise ? 'corrigée, soumise à nouveau' : 'modifiée par son auteur' });
-    return NextResponse.json({ ok: true, resoumise });
+    const { resoumise, corrigee } = await modifier(e.acteur, id, lu.proposition);
+    await tracer({ sujet: e.acteur.adresse, role: 'tutor', genre: 'ecriture', objet: 'sujet_propose', objetId: id, detail: corrigee ? 'publiée, corrigée par son auteur' : resoumise ? 'corrigée, soumise à nouveau' : 'modifiée par son auteur' });
+    return NextResponse.json({ ok: true, resoumise, corrigee });
   } catch (error) {
     return refusDeProposition(error) ?? echec(error);
   }

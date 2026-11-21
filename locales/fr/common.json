@@ -4620,6 +4620,7 @@
     "sujets_erreur_fichier_hors_portee": "Un fichier n’est pas dans vos Fichiers.",
     "sujets_erreur_deja_decidee": "Cette proposition est déjà décidée.",
     "sujets_erreur_racine_absente": "Le dossier des sujets est introuvable.",
+    "sujets_erreur_dossier_pris": "Un sujet de ce concours, cette session et cette épreuve existe déjà.",
     "sujets_redacteur": "Corrigé :",
     "sujets_retour": "Sujets",
     "sujets_copier_adresse": "copier l’adresse",

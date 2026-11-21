@@ -4620,6 +4620,7 @@
     "sujets_erreur_fichier_hors_portee": "A file is not in your Files.",
     "sujets_erreur_deja_decidee": "This proposal has already been decided.",
     "sujets_erreur_racine_absente": "The subjects folder cannot be found.",
+    "sujets_erreur_dossier_pris": "A subject for this exam, session and paper already exists.",
     "sujets_redacteur": "Solutions:",
     "sujets_retour": "Papers",
     "sujets_copier_adresse": "copy the address",
