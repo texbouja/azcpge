@@ -21,6 +21,7 @@ import type { TypeDEncadre } from "@/lib/lms/encadres";
 import type { FicheDeSujet, FichierDuSujet, Sujet } from "@/lib/lms/sujets";
 import { useEtatDeLEcran, useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { TexteEnLigne, enLigneAvecFormules } from "@/components/lms/texte-en-ligne";
+import { TexteMarkdown } from "@/components/lms/texte-markdown";
 
 export { enLigneAvecFormules };
 import { PropositionsDeSujets } from "@/components/lms/propositions-de-sujets";
@@ -294,7 +295,7 @@ function CarteDeSujet({ sujet, onSurSite, onPdf, onTelecharger, onChapitre }: { 
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold leading-snug">{titreDuSujet(fiche)}</h3>
           {fiche.titre && <SousTitre titre={fiche.titre} className="text-sm italic text-muted-foreground" />}
-          {fiche.resume && <SousTitre titre={fiche.resume} className="mt-1 max-w-[72ch] text-sm" />}
+          {fiche.resume && <TexteMarkdown texte={fiche.resume} className="mt-1 text-sm" />}
         </div>
         {document && (
           <MenuDeLaCarte
@@ -374,7 +375,7 @@ function SujetSurSite({ sujet, onRetour, onPdf, onTelecharger }: { sujet: SujetV
             <header className="mb-5 space-y-2 border-b border-border pb-3">
               <h1 className="text-2xl font-semibold leading-tight break-words">{titreDuSujet(fiche)}</h1>
               {fiche.titre && <SousTitre titre={fiche.titre} className="italic text-muted-foreground" />}
-              {fiche.resume && <SousTitre titre={fiche.resume} className="max-w-[72ch] text-sm" />}
+              {fiche.resume && <TexteMarkdown texte={fiche.resume} className="text-sm" />}
               <Redacteur sujet={sujet} />
               <Liens sujet={sujet} onPdf={onPdf} onTelecharger={onTelecharger} />
             </header>
