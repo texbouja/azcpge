@@ -54,6 +54,8 @@ export function SaisieDesNotes({
   const [reglage, setReglage] = useState<Reglage>(reglageInitial);
   const [reglageFautif, setReglageFautif] = useState<string[]>([]);
   const [cartes, setCartes] = useState<Carte[] | null>(null);
+  // Chaque relecture complète : la grille y reprend son ordre (0.13.5).
+  const [lecture, setLecture] = useState(0);
   const [correcteurs, setCorrecteurs] = useState<string[]>([]);
   const [feuilles, setFeuilles] = useState<{ fichier: File; noms: string[]; choisies: string[] } | null>(null);
   const [modifiee, setModifiee] = useState(false);
@@ -91,7 +93,10 @@ export function SaisieDesNotes({
       if (corps.cartes && !corps.fichier && !corps.enregistrer) {
         const verdicts = new Map((c.cartes ?? []).map((x) => [x.id, x]));
         setCartes((cs) => (cs ?? []).map((x) => ({ ...x, nature: verdicts.get(x.id)?.nature, erreurs: verdicts.get(x.id)?.erreurs ?? {} })));
-      } else setCartes(c.cartes ?? []);
+      } else {
+        setCartes(c.cartes ?? []);
+        setLecture((n) => n + 1);
+      }
       setCorrecteurs(c.correcteurs ?? []);
       setReglageFautif(c.reglageErreur?.champs ?? []);
       if (corps.enregistrer) {
@@ -276,6 +281,7 @@ export function SaisieDesNotes({
       {!cartes && enCours && <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}
       {cartes && (
         <GrilleDesNotes
+          lecture={lecture}
           cartes={cartes}
           correcteurs={correcteurs}
           onChange={(id, cle, valeur) => {

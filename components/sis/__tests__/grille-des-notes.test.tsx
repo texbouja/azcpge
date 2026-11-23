@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { useState } from 'react';
-import { GrilleDesNotes, type CarteDeNote } from '../grille-des-notes';
+import { GrilleDesNotes, ordonner, valeurDeRang, type CarteDeNote } from '../grille-des-notes';
 
 /** **La grille des notes** (0.13.5) : un en-tête, une ligne par copie, les filtres, le clavier, le collage. */
 vi.mock('next-intl', () => {
@@ -33,10 +33,27 @@ const notes = () => screen.getAllByRole('textbox').filter((x) => x.getAttribute(
 describe('GrilleDesNotes', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('un seul en-tête, une ligne par copie, sans libellé par ligne', () => {
+  it('un seul en-tête, une ligne par copie, une ligne de tête par classe', () => {
     render(<Grille />);
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['', 'notes_eleve', 'notes_classe', 'notes_note']);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['', 'notes_eleve', 'notes_note']);
+    expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['MP*', 'PSI']);
     expect(notes().map((x) => x.value)).toEqual(['14', '', '25']);
+  });
+
+  it('trier par rang : classe par classe, la plus haute note d’abord, puis par nom', () => {
+    render(<Grille cartes={[...cartes, carte('d', 'DAOUDI', 'Driss', 'MP*', '16')]} />);
+    fireEvent.click(screen.getByTitle('notes_trier_rang'));
+    expect(notes().map((x) => x.getAttribute('aria-label')?.split(' — ')[1])).toEqual(['DAOUDI Driss', 'ALAOUI Amina', 'BENNANI Badr', 'CHERKAOUI Chama']);
+    fireEvent.click(screen.getByTitle('notes_trier_nom'));
+    expect(notes().map((x) => x.value)).toEqual(['14', '', '16', '25']);
+  });
+
+  it('l’ordre se fige pendant la saisie', () => {
+    const { rerender } = render(<Grille cartes={cartes} />);
+    fireEvent.click(screen.getByTitle('notes_trier_rang'));
+    const tapees = cartes.map((c) => (c.id === 'b' ? { ...c, valeurs: { ...c.valeurs, note: '19' } } : c));
+    rerender(<Grille cartes={tapees} />);
+    expect(notes().map((x) => x.value)).toEqual(['14', '19', '25']);
   });
 
   it('filtre : sans note, à corriger, la classe, la recherche sans accents', () => {
@@ -76,5 +93,15 @@ describe('GrilleDesNotes', () => {
     render(<Grille onColler={onColler} />);
     fireEvent.paste(notes()[0], { clipboardData: { getData: () => '13' } });
     expect(onColler).not.toHaveBeenCalled();
+  });
+
+  it('le rang : virgule lue, absent et vide en bas, les classes gardées', () => {
+    expect(valeurDeRang('9,5')).toBe(9.5);
+    expect(valeurDeRang('abs')).toBe(-Infinity);
+    expect(valeurDeRang('')).toBe(-Infinity);
+    const notesDe = (cs: CarteDeNote[]) => new Map(cs.map((c) => [c.id, c.valeurs.note]));
+    const cs = [carte('x', 'B', 'b', 'PSI', '12'), carte('y', 'A', 'a', 'MP*', 'abs'), carte('z', 'C', 'c', 'MP*', '8')];
+    expect(ordonner(cs, 'rang', notesDe(cs)).map((c) => c.id)).toEqual(['x', 'z', 'y']);
+    expect(ordonner(cs, 'nom', notesDe(cs)).map((c) => c.id)).toEqual(['x', 'y', 'z']);
   });
 });

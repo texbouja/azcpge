@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowDown, CheckCircle2, RefreshCw } from "lucide-react";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import type { LigneImportee } from "@/lib/import/lecture";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,11 @@ import { cn } from "@/lib/utils";
  * se saisissent dans la cellule ; Entrée et les flèches descendent ou
  * remontent la colonne ; une colonne collée d'un tableur se répand vers le
  * bas. Les filtres vivent dans l'adresse (0.11.1).
+ *
+ * **Le tri** : par nom, ou par rang (la note, de la plus haute), toujours
+ * classe par classe. L'ordre se fige au tri et à chaque relecture : une
+ * ligne ne s'échappe pas sous le curseur pendant qu'on tape sa note ; un
+ * second clic sur l'en-tête le recalcule.
  */
 export interface CarteDeNote extends LigneImportee {
   nature?: "nouvelle" | "maj" | "inchangee";
@@ -21,13 +26,35 @@ export interface CarteDeNote extends LigneImportee {
 
 type Colonne = "note" | "correcteur";
 
+/** Une note pour le rang : `14,5` → 14.5 ; absent, vide ou illisible → en bas. Pur. */
+export function valeurDeRang(note: string | undefined): number {
+  const n = Number((note ?? "").trim().replace(",", "."));
+  return (note ?? "").trim() && Number.isFinite(n) ? n : -Infinity;
+}
+
+/** Classe par classe, dans leur ordre ; dans chacune, par nom ou par rang. Pur. */
+export function ordonner(cartes: CarteDeNote[], tri: "nom" | "rang", notes: Map<string, string>): CarteDeNote[] {
+  const classes = [...new Set(cartes.map((c) => c.source))];
+  const parNom = (a: CarteDeNote, b: CarteDeNote) =>
+    `${a.valeurs.nom} ${a.valeurs.prenom}`.localeCompare(`${b.valeurs.nom} ${b.valeurs.prenom}`, "fr", { sensitivity: "base" });
+  return [...cartes].sort(
+    (a, b) =>
+      classes.indexOf(a.source) - classes.indexOf(b.source) ||
+      (tri === "rang" ? valeurDeRang(notes.get(b.id)) - valeurDeRang(notes.get(a.id)) || 0 : 0) ||
+      parNom(a, b)
+  );
+}
+
 export function GrilleDesNotes({
+  lecture = 0,
   cartes,
   correcteurs,
   onChange,
   onColler,
   onQuitter,
 }: {
+  /** Change à chaque relecture complète : l'ordre s'y recalcule. */
+  lecture?: number;
   cartes: CarteDeNote[];
   correcteurs: string[];
   onChange: (id: string, cle: Colonne, valeur: string) => void;
@@ -41,13 +68,24 @@ export function GrilleDesNotes({
   const [classe, setClasse] = useEtatDeLEcran("classe-copies");
   const [copies, setCopies] = useEtatDeLEcran("copies");
   const [correcteur, setCorrecteur] = useEtatDeLEcran("correcteur");
+  const [triLu, setTri] = useEtatDeLEcran("tri");
+  const tri = triLu === "rang" ? "rang" : "nom";
   const cellules = useRef(new Map<string, HTMLInputElement | HTMLSelectElement>());
+  const instantane = () => new Map(cartes.map((c) => [c.id, c.valeurs.note ?? ""]));
+  const [notesDuTri, setNotesDuTri] = useState(instantane);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setNotesDuTri(instantane()), [lecture, tri]);
+  const trier = (voulu: "nom" | "rang") => {
+    setTri(voulu === "rang" ? "rang" : "");
+    setNotesDuTri(instantane());
+  };
 
   const fautive = (c: CarteDeNote) => Object.keys(c.erreurs ?? {}).length > 0;
   const classes = useMemo(() => [...new Set(cartes.filter((c) => !c.id.startsWith("fichier:")).map((c) => c.source))], [cartes]);
   const plie = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-  const montrees = cartes.filter((c) => {
+  const ordonnees = useMemo(() => ordonner(cartes, tri, notesDuTri), [cartes, tri, notesDuTri]);
+  const montrees = ordonnees.filter((c) => {
     if (classe && c.source !== classe) return false;
     if (copies === "sans-note" && (c.valeurs.note ?? "").trim()) return false;
     if (copies === "a-corriger" && !fautive(c)) return false;
@@ -130,9 +168,18 @@ export function GrilleDesNotes({
           <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
             <tr>
               <th className="w-6" />
-              <th className="px-2 py-1.5 text-start font-medium">{t("notes_eleve")}</th>
-              {classes.length > 1 && <th className="hidden px-2 py-1.5 text-start font-medium sm:table-cell">{t("notes_classe")}</th>}
-              <th className="w-20 px-2 py-1.5 text-end font-medium">{t("notes_note")}</th>
+              <th className="px-2 py-1.5 text-start font-medium" aria-sort={tri === "nom" ? "ascending" : "none"}>
+                <button type="button" onClick={() => trier("nom")} title={t("notes_trier_nom")} className={cn("inline-flex items-center gap-1 hover:text-foreground", tri === "nom" && "text-foreground")}>
+                  {t("notes_eleve")}
+                  {tri === "nom" && <ArrowDown className="h-3 w-3" />}
+                </button>
+              </th>
+              <th className="w-20 px-2 py-1.5 text-end font-medium" aria-sort={tri === "rang" ? "descending" : "none"}>
+                <button type="button" onClick={() => trier("rang")} title={t("notes_trier_rang")} className={cn("inline-flex items-center gap-1 hover:text-foreground", tri === "rang" && "text-foreground")}>
+                  {tri === "rang" && <ArrowDown className="h-3 w-3" />}
+                  {t("notes_note")}
+                </button>
+              </th>
               {correcteurs.length > 0 && <th className="px-2 py-1.5 text-start font-medium">{t("notes_correcteur")}</th>}
             </tr>
           </thead>
@@ -146,8 +193,15 @@ export function GrilleDesNotes({
                   "w-full rounded-sm border bg-transparent px-1.5 py-1 outline-none focus:bg-background focus:ring-2 focus:ring-primary/40",
                   fausse ? "border-red-500" : "border-transparent hover:border-border"
                 );
+              const nouvelleClasse = classes.length > 1 && !classe && (i === 0 || montrees[i - 1].source !== c.source);
               return (
-                <tr key={c.id} className={cn("border-t border-border", enFaute && "bg-red-500/5")}>
+                <Fragment key={c.id}>
+                {nouvelleClasse && (
+                  <tr className="border-t border-border bg-muted/50">
+                    <th colSpan={5} scope="rowgroup" className="px-2 py-1 text-start text-xs font-semibold">{c.source}</th>
+                  </tr>
+                )}
+                <tr className={cn("border-t border-border", enFaute && "bg-red-500/5")}>
                   <td className="ps-2 align-middle">
                     {enFaute ? (
                       <AlertTriangle className="h-3.5 w-3.5 text-red-500" aria-label={titreDErreur} />
@@ -162,7 +216,6 @@ export function GrilleDesNotes({
                       <span className="font-medium">{c.valeurs.nom}</span> {c.valeurs.prenom}
                     </span>
                   </td>
-                  {classes.length > 1 && <td className="hidden px-2 py-0.5 text-muted-foreground sm:table-cell">{c.source}</td>}
                   <td className="px-1 py-0.5">
                     <input
                       ref={(el) => void (el ? cellules.current.set(`${c.id}:note`, el) : cellules.current.delete(`${c.id}:note`))}
@@ -198,6 +251,7 @@ export function GrilleDesNotes({
                     </td>
                   )}
                 </tr>
+                </Fragment>
               );
             })}
           </tbody>

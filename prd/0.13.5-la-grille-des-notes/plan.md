@@ -15,8 +15,13 @@ déployer ; le seul filtre était *À corriger*.
 ## Ce qu'on fait
 
 - **Une grille** : un en-tête pour toutes les lignes ; une ligne par
-  élève — l'état, l'élève, sa classe (si l'épreuve en vise plusieurs, au
-  bureau), la note, le correcteur. L'ID n'est plus montré.
+  élève — l'état, l'élève, la note, le correcteur. L'ID n'est plus montré.
+  Une épreuve de plusieurs classes les sépare d'une ligne de tête chacune.
+- **Le tri** (Sadik, 23 nov.) : par nom ou par rang — la note, de la plus
+  haute ; absent et sans note en bas —, toujours classe par classe, d'un
+  clic sur l'en-tête, dans l'adresse. L'ordre se fige au tri et à chaque
+  relecture, pour qu'une ligne ne fuie pas sous le curseur ; un second clic
+  le recalcule.
 - **Ouverte avec l'épreuve** : plus de bouton *Saisir*.
 - **Le clavier d'un tableur** : Entrée et ↓ descendent la colonne, Maj+Entrée
   et ↑ la remontent. **Coller une colonne** d'un tableur dans une cellule la

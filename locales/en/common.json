@@ -5635,6 +5635,8 @@
     "notes_correcteur": "Marker",
     "notes_tous_correcteurs": "All markers",
     "notes_sans_correcteur": "No marker",
+    "notes_trier_nom": "Sort by name",
+    "notes_trier_rang": "Sort by rank",
     "notes_enregistrer": "Save",
     "notes_enregistrees": "{n} papers saved",
     "enregistrer_n": "Save {n}",

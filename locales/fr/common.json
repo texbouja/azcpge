@@ -5635,6 +5635,8 @@
     "notes_correcteur": "Correcteur",
     "notes_tous_correcteurs": "Tous les correcteurs",
     "notes_sans_correcteur": "Sans correcteur",
+    "notes_trier_nom": "Trier par nom",
+    "notes_trier_rang": "Trier par rang",
     "notes_enregistrer": "Enregistrer",
     "notes_enregistrees": "{n} copies enregistrées",
     "enregistrer_n": "Enregistrer {n}",
