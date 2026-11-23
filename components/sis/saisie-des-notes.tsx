@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, PencilLine, Send, Upload } from "lucide-react";
+import { Loader2, Send, Upload } from "lucide-react";
 import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { CarteImport } from "@/components/import/carte-import";
+import { GrilleDesNotes, type CarteDeNote } from "@/components/sis/grille-des-notes";
 import { IMPORT_NOTES } from "@/lib/import/declarations";
 import { extraire, lireCsv, trouverEntete, type LigneImportee } from "@/lib/import/lecture";
 import { cn } from "@/lib/utils";
@@ -15,15 +15,12 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 /**
  * **La saisie des notes d'une épreuve** (chantier 0.13.1) : trois champs —
  * la note globale (barème), la note minimale et la note maximale sur 20 —,
- * et trois boutons. **Saisir** déploie une carte par élève ; **Importer** les
+ * et la grille des copies (0.13.5), ouverte avec l'épreuve. **Importer** la
  * remplit d'un fichier préparé hors de la plateforme ; **Enregistrer** écrit
- * le réglage et toutes les cartes sans erreur, d'un seul geste. Corriger
+ * le réglage et toutes les lignes sans erreur, d'un seul geste. Corriger
  * trente notes ne fait aucun aller-retour vers la base.
  */
-interface Carte extends LigneImportee {
-  nature?: "nouvelle" | "maj" | "inchangee";
-  erreurs: Record<string, string>;
-}
+type Carte = CarteDeNote;
 
 interface Reglage {
   bareme: string;
@@ -59,7 +56,6 @@ export function SaisieDesNotes({
   const [cartes, setCartes] = useState<Carte[] | null>(null);
   const [correcteurs, setCorrecteurs] = useState<string[]>([]);
   const [feuilles, setFeuilles] = useState<{ fichier: File; noms: string[]; choisies: string[] } | null>(null);
-  const [aCorriger, setACorriger] = useState(false);
   const [modifiee, setModifiee] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -90,7 +86,12 @@ export function SaisieDesNotes({
         setMessage(t.has(`erreur_${c.error}`) ? t(`erreur_${c.error}`) : ti("erreur_indisponible"));
         return;
       }
-      setCartes(c.cartes ?? []);
+      // Une vérification ne rend que les verdicts : ce qu'on a tapé pendant
+      // l'aller-retour reste à l'écran. Un import, une relecture rendent tout.
+      if (corps.cartes && !corps.fichier && !corps.enregistrer) {
+        const verdicts = new Map((c.cartes ?? []).map((x) => [x.id, x]));
+        setCartes((cs) => (cs ?? []).map((x) => ({ ...x, nature: verdicts.get(x.id)?.nature, erreurs: verdicts.get(x.id)?.erreurs ?? {} })));
+      } else setCartes(c.cartes ?? []);
       setCorrecteurs(c.correcteurs ?? []);
       setReglageFautif(c.reglageErreur?.champs ?? []);
       if (corps.enregistrer) {
@@ -128,6 +129,10 @@ export function SaisieDesNotes({
       setEnCours(false);
     }
   };
+  // La grille s'ouvre avec l'épreuve : plus de geste pour la déployer.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => void envoyer({}), []);
+
   const pretARendre =
     copies.attendues > 0 && copies.saisies >= copies.attendues && reglage.noteMin20 !== "" && reglage.noteMax20 !== "";
 
@@ -169,8 +174,6 @@ export function SaisieDesNotes({
 
   const fautive = (c: Carte) => Object.keys(c.erreurs ?? {}).length > 0;
   const aEcrire = (cartes ?? []).filter((c) => !fautive(c) && (c.nature === "nouvelle" || c.nature === "maj")).length;
-  const enErreur = (cartes ?? []).filter(fautive).length;
-  const montrees = (cartes ?? []).filter((c) => !aCorriger || fautive(c));
   const champ = (nom: keyof Reglage) =>
     cn(
       "w-16 rounded-md border bg-background px-2 py-1 text-sm tabular-nums text-end",
@@ -197,10 +200,6 @@ export function SaisieDesNotes({
         </label>
 
         <div className="flex flex-wrap gap-2 ms-auto">
-          <button type="button" disabled={enCours} onClick={() => void envoyer({})} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60">
-            <PencilLine className="w-4 h-4" />
-            {t("notes_saisir")}
-          </button>
           <button type="button" disabled={enCours} onClick={() => entree.current?.click()} title={ti("formats")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60">
             <Upload className="w-4 h-4" />
             {t("importer")}
@@ -274,45 +273,28 @@ export function SaisieDesNotes({
 
       {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
 
+      {!cartes && enCours && <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}
       {cartes && (
-        <>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground tabular-nums">
-            <span>{t("notes_compte", { ecrire: aEcrire, erreurs: enErreur, total: cartes.length })}</span>
-            <button
-              type="button"
-              aria-pressed={aCorriger}
-              disabled={enErreur === 0}
-              onClick={() => setACorriger((v) => !v)}
-              className={cn("rounded-md border px-2 py-0.5 disabled:opacity-40", aCorriger ? "border-red-500 text-red-600" : "border-border hover:bg-muted")}
-            >
-              {ti("a_corriger")}
-            </button>
-          </div>
-          <ul className="space-y-1">
-            {montrees.map((c) => (
-              <CarteImport
-                key={c.id}
-                ligne={c}
-                verdict={{ nature: c.nature, erreurs: c.erreurs ?? {} }}
-                champs={IMPORT_NOTES.champs}
-                libelle={`${c.valeurs.nom} ${c.valeurs.prenom}${c.source ? ` · ${c.source}` : ""}`}
-                ouverte
-                compacte
-                figes={c.id.startsWith("fichier:") ? [] : ["id", "nom", "prenom"]}
-                options={{ correcteur: correcteurs }}
-                onChange={(cle, valeur) => {
-                  setModifiee(true);
-                  setCartes((cs) => (cs ?? []).map((x) => (x.id === c.id ? { ...x, valeurs: { ...x.valeurs, [cle]: valeur } } : x)));
-                }}
-                onQuitter={() => {
-                  if (!modifiee) return;
-                  setModifiee(false);
-                  void envoyer({ cartes });
-                }}
-              />
-            ))}
-          </ul>
-        </>
+        <GrilleDesNotes
+          cartes={cartes}
+          correcteurs={correcteurs}
+          onChange={(id, cle, valeur) => {
+            setModifiee(true);
+            setCartes((cs) => (cs ?? []).map((x) => (x.id === id ? { ...x, valeurs: { ...x.valeurs, [cle]: valeur } } : x)));
+          }}
+          onColler={(collees) => {
+            const parId = new Map(collees.map((x) => [x.id, x.note]));
+            const nouvelles = cartes.map((x) => (parId.has(x.id) ? { ...x, valeurs: { ...x.valeurs, note: parId.get(x.id)! } } : x));
+            setCartes(nouvelles);
+            setModifiee(false);
+            void envoyer({ cartes: nouvelles });
+          }}
+          onQuitter={() => {
+            if (!modifiee) return;
+            setModifiee(false);
+            void envoyer({ cartes });
+          }}
+        />
       )}
       <ConfirmDialog
         isOpen={aRendre}
