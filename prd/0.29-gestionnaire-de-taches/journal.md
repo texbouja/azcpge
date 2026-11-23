@@ -84,3 +84,13 @@ dans `parametres`, la plus tardive l'emportant ; posée en SQL comme celle
 du centre, aucun écran ne l'écrit. Taibi Mimoun : 2 nov. Elle borne toutes
 ses tâches — appel, colles, mais aussi cahier et simulations — pour la
 même raison ; la vue de direction du cahier, elle, garde la date du centre.
+
+## 23 nov. 2026
+
+**Question → réponse (Sadik) — les rappels passés des professeurs qui n'ont
+pas commencé.** (21 nov. : « Pour tous les profs qui n'ont pas encore
+commencé à utiliser effectivement la plateforme, retire tous les rappels »,
+précisé : « Les rappels passés ».) Critère arrêté avec lui : au plus quatre
+écritures tracées depuis la mise en service du centre (26 oct.). 19
+enseignants, mise en service personnelle au 23 nov. ; les rappels à venir
+restent. Lazrak Youssef, à zéro le 21, en était à dix le 22 : écarté.
