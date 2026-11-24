@@ -55,3 +55,25 @@ de ce passage — et refait : une colle est un créneau dans une semaine.
 restants (une colle de moins au colloscope que de notes, une évaluation de
 la plateforme qui diffère, une colle évaluée par son colleur sans l'élève)
 sont dans `~/releve/colles-a-reprendre.xlsx`.
+
+## 24 nov. 2026
+
+**Contradiction — des notes de rattrapage en double** (Sadik : « Elles ont
+à la fois été intégrées aux dates originales et dans la semaine de
+rattrapage », surtout la semaine du 9 nov.). Le relevé range la note d'une
+colle rattrapée à la place de la colle manquée ; la reprise l'y a posée,
+alors que le rattrapage portait déjà son évaluation — du colleur, ou de la
+reprise. Reconnues par la valeur : une note du rattrapage que la base
+compte plus souvent que le relevé, et dont une copie importée tombe à une
+date antérieure. 18 copies à la date d'origine retirées, et une seconde
+fiche de rattrapage importée (ZNAIDI, anglais : 14, déjà saisi par son
+colleur) ; aucun rapport n'en était parti. Sauvegarde prise avant.
+
+**Question → réponse (Sadik) — la colle d'origine, une fois la copie
+retirée.** Proposé : l'élève absent à son appel. Réponse : rien — ni note,
+ni absence.
+
+**Restent à trancher** : ZNAIDI, physique (11,5 au 5 et au 26 oct. : quelle
+colle a été manquée ?) ; OUANNANI, culture arabe (la fiche du colleur est
+vide, la reprise porte 13) ; MAHFOUD, culture arabe (15,5 au relevé, 16 au
+rattrapage).
