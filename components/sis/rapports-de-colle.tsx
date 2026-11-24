@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Loader2, Printer } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, PencilLine, Printer } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { periodeDe, periodeVoisine, type GenreDePeriode, type Periode, type TrimestreDuCentre } from "@/lib/lms/periode";
 import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
 import { CarteDeRapport, type RapportAffiche } from "@/components/lms/carte-de-rapport";
+import { LmsEvaluation } from "@/components/lms/lms-evaluation";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
@@ -28,6 +29,8 @@ const MEMOIRE = "azcpge.sis.rapports-de-colle.v1";
 
 interface Rapport extends RapportAffiche {
   id: string;
+  creneauId: string;
+  semaine: string;
   classe: string;
   eleve: string;
 }
@@ -65,6 +68,8 @@ export function RapportsDeColle() {
   const genreRef = useRef(genre);
   genreRef.current = genre;
   const [vue, setVue] = useState<Vue | null>(null);
+  /** La colle ouverte pour la corriger (0.22.18) : son écran d'évaluation, par-dessus. */
+  const [aCorriger, setACorriger] = useState<{ creneauId: string; semaine: string; titre: string } | null>(null);
   const [charge, setCharge] = useState(false);
   const [erreur, setErreur] = useState(false);
   const [impression, setImpression] = useState<"en_cours" | "trop" | "echec" | null>(null);
@@ -141,6 +146,31 @@ export function RapportsDeColle() {
             ? tl("direction_trimestre", { n: p.rang ?? 0 })
             : `${p.du.slice(0, 4)}–${p.au.slice(0, 4)}`;
 
+  if (aCorriger) {
+    const revenir = () => {
+      setACorriger(null);
+      void charger(periode, filtres, nature);
+    };
+    return (
+      <div className="fixed inset-0 z-40 flex flex-col bg-background">
+        <LmsEvaluation
+          key={`${aCorriger.creneauId}|${aCorriger.semaine}`}
+          creneauId={aCorriger.creneauId}
+          semaine={aCorriger.semaine}
+          entete={(partir) => (
+            <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-2 py-2 sm:px-4">
+              <button type="button" onClick={() => partir(revenir)} title={tl("rapports_de_colle")} aria-label={tl("rapports_de_colle")} className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <span className="min-w-0 truncate text-sm font-medium">{aCorriger.titre}</span>
+            </header>
+          )}
+          onFerme={revenir}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
       <div role="tablist" className="flex gap-4 border-b border-border text-sm">
@@ -214,6 +244,19 @@ export function RapportsDeColle() {
                 <span className="basis-full text-base font-semibold sm:basis-auto">
                   {r.eleve} <span className="text-sm font-normal text-muted-foreground">{r.classe}</span>
                 </span>
+              }
+              pied={
+                r.nature === "colle" && (
+                  <button
+                    type="button"
+                    onClick={() => setACorriger({ creneauId: r.creneauId, semaine: r.semaine, titre: `${r.matiere} · ${r.classe} · ${r.colleur ?? ""}` })}
+                    title={tl("rapports_corriger_titre")}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted"
+                  >
+                    <PencilLine className="h-3.5 w-3.5" />
+                    {tl("rapports_corriger")}
+                  </button>
+                )
               }
             />
           ))}

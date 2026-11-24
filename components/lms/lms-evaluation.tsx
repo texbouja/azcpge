@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, MessageSquare, ScrollText, Send, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, LockOpen, Mail, MessageSquare, ScrollText, Send, type LucideIcon } from "lucide-react";
 import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { PlancheHtml, type DepotLisible } from "@/components/lms/planche-html";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -109,6 +109,12 @@ interface Reponse {
   /** `a_venir`, `ouverte` (du début du créneau à la clôture), `close`. */
   etat: "a_venir" | "ouverte" | "close";
   ouverte: boolean;
+  /** Close, son colleur ou la direction la rouvre pour la corriger (0.22.18). */
+  rouvrable?: boolean;
+  /** La direction, sur la colle d'un autre. */
+  parLaDirection?: boolean;
+  /** Avant la mise en service : ni appel, ni fiche exigée de chacun pour clore. */
+  avantLaMiseEnService?: boolean;
   /** La voie du colleur (0.22.2) : publier à la clôture, ou à son geste. */
   voie: "intention" | "fin_de_semaine";
   /** Faux : le colleur ne joint pas ses énoncés — la case envoie les PDF, sans énoncé (11 nov. 2026). */
@@ -282,7 +288,10 @@ export function LmsEvaluation({
   const aller = (pas: number) => setRang((r) => Math.min(eleves.length - 1, Math.max(0, r + pas)));
   const changees = Object.entries(fiches).filter(([, f]) => f.change && !f.absent);
   /** Les fiches pas encore entières des présents : *Clore* les attend. */
-  const incompletes = eleves.filter((e) => fiches[e.id] && !fiches[e.id].absent && !entiere(fiches[e.id], grille)).map((e) => e.id);
+  const vide = (f: Fiche) => !f.observations.trim() && Object.values(f.notes).every((v) => !(v ?? "").trim());
+  const incompletes = eleves
+    .filter((e) => fiches[e.id] && !fiches[e.id].absent && !entiere(fiches[e.id], grille) && !(etat?.avantLaMiseEnService && vide(fiches[e.id])))
+    .map((e) => e.id);
   const fautives = eleves.filter((e) => fiches[e.id] && fautive(fiches[e.id], grille)).map((e) => e.id);
   const noteDe = (f: Fiche) => (f.absent || !grille.length || !entiere(f, grille) ? null : grille.reduce((s, r) => s + (lire(f.notes[r.id]) ?? 0), 0));
 
@@ -412,12 +421,32 @@ export function LmsEvaluation({
    * se fait au passage s'il ne l'est pas encore : sans absent, il reste à
    * dire que tous étaient là.
    */
+  /** Rouvrir une colle close, pour la corriger (0.22.18). */
+  const rouvrir = async () => {
+    if (!window.confirm(t("evaluation_rouvrir_confirmer"))) return;
+    setEnCours(true);
+    setErreur(null);
+    try {
+      const r = await apiFetch("/api/lms/colles/evaluations/reouverture", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ creneauId, semaine }),
+      });
+      if (!r.ok) return setErreur(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "indisponible");
+      await charger();
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
   const clore = async () => {
     if (!window.confirm(t("evaluation_clore_confirmer"))) return;
     setEnCours(true);
     setErreur(null);
     try {
-      if (!etat.appelFait) {
+      if (!etat.appelFait && !etat.avantLaMiseEnService) {
         const a = await apiFetch(`/api/sis/appel/${etat.seanceId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
@@ -683,7 +712,7 @@ export function LmsEvaluation({
         )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
-          {etat.ouverte && etat.voie === "fin_de_semaine" && (
+          {etat.ouverte && etat.voie === "fin_de_semaine" && !etat.parLaDirection && (
             <label className="inline-flex items-center gap-1.5 text-sm" title={t(etat.enonces === false ? "publication_pdf_titre" : "publication_enonce_titre")}>
               <input type="checkbox" checked={enonce} onChange={(e) => setEnonce(e.target.checked)} disabled={enCours} />
               {t(etat.enonces === false ? "publication_pdf" : "publication_enonce")}
@@ -699,6 +728,18 @@ export function LmsEvaluation({
             >
               <Lock className="w-4 h-4" />
               {t("evaluation_clore")}
+            </button>
+          )}
+          {etat.rouvrable && (
+            <button
+              type="button"
+              onClick={() => void rouvrir()}
+              disabled={enCours}
+              title={t("evaluation_rouvrir_titre")}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
+            >
+              <LockOpen className="w-4 h-4" />
+              {t("evaluation_rouvrir")}
             </button>
           )}
           {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
@@ -734,7 +775,7 @@ export function LmsEvaluation({
             <Download className="w-4 h-4" />
             {t("rapport")}
           </button>
-          {etat.etat === "close" && etat.voie === "intention" && !complete && (
+          {etat.etat === "close" && etat.voie === "intention" && !complete && !etat.parLaDirection && (
             <>
               <label className="inline-flex items-center gap-1.5 text-sm" title={t(etat.enonces === false ? "publication_pdf_titre" : "publication_enonce_titre")}>
                 <input type="checkbox" checked={enonce} onChange={(e) => setEnonce(e.target.checked)} disabled={enCours} />

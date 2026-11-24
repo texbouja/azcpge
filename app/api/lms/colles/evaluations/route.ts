@@ -34,6 +34,12 @@ export async function GET(request: NextRequest) {
       infos: { matiere: c.colle.matiere, colleur: c.colle.colleur, creneau: c.colle.creneau, salle: c.colle.salle, groupe: c.colle.groupe, programme },
       etat: c.etat,
       ouverte: c.etat === 'ouverte',
+      /** Close, son colleur ou la direction la rouvre pour la corriger (0.22.18). */
+      rouvrable: c.etat === 'close',
+      /** La direction, sur la colle d'un autre : elle corrige, elle ne publie pas. */
+      parLaDirection: c.parLaDirection,
+      /** Avant la mise en service : ni appel à faire, ni fiche exigée de chacun pour clore (0.22.18). */
+      avantLaMiseEnService: c.avantLaMiseEnService,
       /** La voie du colleur et la publication de la colle (0.22.2, lot 4). */
       voie,
       /** Le colleur joint-il ses énoncés aux rapports (11 nov. 2026) ? */

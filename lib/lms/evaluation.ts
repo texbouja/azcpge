@@ -170,7 +170,11 @@ export async function lesEvaluations(base: Base, creneauId: string, semaine: str
   }));
 }
 
-/** Écrit l'évaluation d'un élève : la ligne, puis ses notes, remplacées d'un bloc. */
+/**
+ * Écrit l'évaluation d'un élève : la ligne, puis ses notes, remplacées d'un
+ * bloc. **Vidée** — ni note ni observation —, la fiche se retire (0.22.18) :
+ * c'est ainsi qu'on ôte une fiche posée par erreur.
+ */
 export async function ecrireLEvaluation(base: Base, creneauId: string, semaine: string, e: EvaluationLue, auteur: string): Promise<void> {
   await base.transaction(async (tx) => {
     const [avant] = await tx
@@ -178,6 +182,10 @@ export async function ecrireLEvaluation(base: Base, creneauId: string, semaine: 
       .from(collesEvaluations)
       .where(and(eq(collesEvaluations.creneauId, creneauId), eq(collesEvaluations.semaine, semaine), eq(collesEvaluations.eleveId, e.eleveId)))
       .limit(1);
+    if (!Object.keys(e.notes).length && !e.observations) {
+      if (avant) await tx.delete(collesEvaluations).where(eq(collesEvaluations.id, avant.id));
+      return;
+    }
     const id = avant?.id ?? crypto.randomUUID();
     if (avant) {
       await tx.update(collesEvaluations).set({ observations: e.observations, auteur, modifieLe: new Date() }).where(eq(collesEvaluations.id, id));

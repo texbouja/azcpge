@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
-import { collesClotures, seances } from '@/db/schema';
+import { and, eq } from 'drizzle-orm';
+import { collesClotures, evenements, seances } from '@/db/schema';
 import { noter } from '@/lib/sis/evenements';
 import { tracer } from '@/lib/sis/trace';
 import { laColleEvaluee } from '@/lib/lms/planche-route';
@@ -29,13 +29,20 @@ export async function POST(request: NextRequest) {
     const c = await laColleEvaluee(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     if (c.etat !== 'ouverte') return NextResponse.json({ error: c.etat === 'a_venir' ? 'colle_a_venir' : 'evaluation_close' }, { status: 409 });
-    if (!c.colle.appelFait) return NextResponse.json({ error: 'appel_a_faire' }, { status: 409 });
+    if (!c.colle.appelFait && !c.avantLaMiseEnService) return NextResponse.json({ error: 'appel_a_faire' }, { status: 409 });
 
     const [evaluations, absents] = await Promise.all([
       lesEvaluations(c.acteur.base, creneauId, semaine, c.colle.seanceId),
       absentsDeLaSeance(c.acteur.base, c.colle.seanceId)
     ]);
-    const manquant = c.colle.eleves.find((e) => !absents.has(e.id) && !evaluations.some((x) => x.eleveId === e.id && estEntiere(x.notes, c.grille)));
+    // Avant la mise en service, rien n'était tenu de bout en bout : un élève sans fiche ne retient pas la
+    // clôture, une fiche commencée, si (0.22.18).
+    const manquant = c.colle.eleves.find((e) => {
+      if (absents.has(e.id)) return false;
+      const ev = evaluations.find((x) => x.eleveId === e.id);
+      if (!ev) return !c.avantLaMiseEnService;
+      return !estEntiere(ev.notes, c.grille);
+    });
     if (manquant) return NextResponse.json({ error: 'evaluation_incomplete', eleveId: manquant.id }, { status: 409 });
 
     await c.acteur.base.insert(collesClotures).values({ creneauId, semaine, closePar: c.acteur.adresse }).onConflictDoNothing();
@@ -49,7 +56,13 @@ export async function POST(request: NextRequest) {
     });
 
     const [seance] = await c.acteur.base.select({ classeId: seances.classeId }).from(seances).where(eq(seances.id, c.colle.seanceId)).limit(1);
-    await noter(c.acteur.base, {
+    // Rouverte puis reclose (0.22.18) : la colle n'a été tenue qu'une fois.
+    const [dejaTenue] = await c.acteur.base
+      .select({ id: evenements.id })
+      .from(evenements)
+      .where(and(eq(evenements.sorte, 'colle_tenue'), eq(evenements.objetId, `${creneauId}|${semaine}`)))
+      .limit(1);
+    if (!dejaTenue) await noter(c.acteur.base, {
       sorte: 'colle_tenue',
       acteur: c.acteur.adresse,
       objet: 'colle',
@@ -66,7 +79,8 @@ export async function POST(request: NextRequest) {
     });
 
     const personneId = await personneParAdresse(c.acteur.base, c.acteur.adresse);
-    const { voie } = personneId ? await laVoie(c.acteur.base, personneId) : { voie: 'intention' as const };
+    // La direction corrige ; elle ne publie pas au nom du colleur (0.22.18) : c'est lui qui renvoie.
+    const { voie } = personneId && !c.parLaDirection ? await laVoie(c.acteur.base, personneId) : { voie: 'intention' as const };
     let completion: Completion | null = null;
     if (voie === 'fin_de_semaine') {
       await publier(c.acteur, creneauId, semaine, enonce);
