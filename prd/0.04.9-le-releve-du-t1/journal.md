@@ -77,3 +77,36 @@ ni absence.
 colle a été manquée ?) ; OUANNANI, culture arabe (la fiche du colleur est
 vide, la reprise porte 13) ; MAHFOUD, culture arabe (15,5 au relevé, 16 au
 rattrapage).
+
+## 25 nov. 2026 — l'état des notes de DS du 25 nov.
+
+Sadik : « le fichier […] contient le dernier état des notes de DS dans le
+centre. J'aimerais que tu recoupes avec les notes déjà dans la base et que
+tu les mettes à jour […]. Récupère aussi les notes des DS non encore
+importées pour les classes MP et MPSI. » Feuilles MPSI et MP seules (ECS
+de côté, comme le 16 nov. ; « MP (2) », masquée, et « Physique », extrait
+partiel, ignorées). Sauvegarde prise avant.
+
+**Question → réponse (Sadik) — corriger les DS rendus.** Proposé : motif et
+courriel, comme le 16 nov. Réponse : **motif, sans courriel**. 41 copies sur
+cinq DS rendus (maths 2 et physique 2 de MP, physique 2 et français 2 de
+MPSI, français 2 de MP).
+
+**Question → réponse (Sadik) — « TRAD (DS 2) » de MPSI**, sans devoir en
+base (le DS CAT du 13 nov. est le DS 1, identique note pour note).
+Réponse : « choisis une date, mais intègre-le ». Posé ven. 20 nov.,
+16 h–18 h, comme le premier ; 86 notes.
+
+**Contradiction — la fourchette du professeur.** Le script du 16 nov.
+reposait la fourchette sur les extrêmes ramenés au barème dès qu'un extrême
+bougeait ; plusieurs fourchettes sont désormais celles des professeurs
+(5–18 en maths 2 de MP). Les reposer aurait changé la note sur 20 de toute
+la classe : seule se repose une fourchette qui suivait encore les extrêmes.
+Aucune n'a bougé.
+
+**Relevé.** DS importés, sans rendu : maths 3, SI 2, info 2 (23 copies sur
+87), CAT 2 de MPSI ; maths 4 (60 sur 88) et physique 3 (58 sur 88) de MP.
+Le barème de maths 4 de MP est 80 — l'en-tête « /88 » du fichier est une
+coquille, les notes sur 20 le confirment. Rien n'est posé pour « Mission »
+(HANI Ibrahim, CAT MPSI) ni « ETR » (TRAORE Abdoulaye, CAT MP) ; EL
+YAAGOUBI Adam, désinscrit, est écarté.
