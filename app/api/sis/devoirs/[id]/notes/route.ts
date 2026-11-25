@@ -23,6 +23,7 @@
  * du dénominateur, n'a pas de rang, et n'entre pas dans les extrêmes qui
  * fixent l'échelle.
  */
+import { sansLesDispenses } from '@/lib/sis/dispenses';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -129,7 +130,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 
-    const eleves = epreuve.classeIds.length
+    // Un élève dispensé de la matière ne compose pas (0.04.12).
+    const inscrits = epreuve.classeIds.length
       ? await base
           .select({
             personneId: personnes.id,
@@ -146,6 +148,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
           )
           .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom))
       : [];
+    const eleves = await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, inscrits);
 
     const posees = new Map(
       (
@@ -351,6 +354,9 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       .limit(1);
 
     if (!inscrit) return NextResponse.json({ error: 'hors_epreuve' }, { status: 409 });
+    if (!(await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, [{ personneId }])).length) {
+      return NextResponse.json({ error: 'eleve_dispense' }, { status: 409 });
+    }
 
     /**
      * **Qui saisit, quand il a une fiche.** L'administration applicative n'en
@@ -521,7 +527,8 @@ async function contexteDesNotes(
       : Promise.resolve([])
   ]);
   return {
-    eleves: eleves.map((e) => ({ ...e, code: e.code ?? '' })),
+    // Un élève dispensé de la matière n'a pas de copie (0.04.12) : une ligne de fichier à son nom est hors épreuve.
+    eleves: (await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, eleves)).map((e) => ({ ...e, code: e.code ?? '' })),
     enBase: new Map(posees.map((n) => [n.personneId, { valeur: n.valeur, absent: n.absent, correcteurId: n.correcteurId }])),
     correcteurs: possibles
   };

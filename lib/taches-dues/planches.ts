@@ -46,6 +46,8 @@ export async function collesAPlancher(sql: Sql, l: LectureDesPlanches): Promise<
       JOIN classes c ON c.id = s.classe_id
       LEFT JOIN matieres m ON m.id = s.matiere_id
       LEFT JOIN cohortes_membres cm ON cm.cohorte_id = s.cohorte_id
+            -- Un élève dispensé de la matière n'attend pas de planche (0.04.12).
+            AND NOT EXISTS (SELECT 1 FROM dispenses d WHERE d.annee = s.annee AND d.personne_id = cm.personne_id AND d.matiere_id = s.matiere_id)
       LEFT JOIN colles_planches pl
              ON pl.creneau_id = s.creneau_colle_id
             AND pl.semaine = date_trunc('week', s.debut)::date

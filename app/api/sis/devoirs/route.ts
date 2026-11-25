@@ -13,6 +13,7 @@
  * classes, un élève ceux de la sienne — par le tableau des liens (règle 21),
  * jamais par une déduction du rôle.
  */
+import { dispenses as dispensesDeLAnnee } from '@/db/schema';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -140,6 +141,17 @@ export async function GET(request: NextRequest) {
           .groupBy(inscriptions.classeId)
       ).map((e) => [e.classeId, e.combien])
     );
+    /** Les dispensés, par classe et matière (0.04.12) : ils ne rendent pas de copie. */
+    const dispenses = new Map(
+      (
+        await base
+          .select({ classeId: inscriptions.classeId, matiereId: dispensesDeLAnnee.matiereId, combien: sql<number>`count(*)::int` })
+          .from(dispensesDeLAnnee)
+          .innerJoin(inscriptions, and(eq(inscriptions.personneId, dispensesDeLAnnee.personneId), eq(inscriptions.annee, dispensesDeLAnnee.annee)))
+          .where(eq(dispensesDeLAnnee.annee, annee))
+          .groupBy(inscriptions.classeId, dispensesDeLAnnee.matiereId)
+      ).map((e) => [`${e.classeId}\u0000${e.matiereId}`, e.combien])
+    );
 
     /**
      * **Les séances du devoir, une par classe** — c'est d'elles que l'appel se
@@ -182,7 +194,7 @@ export async function GET(request: NextRequest) {
           notes: parDevoir.get(l.id) ?? 0,
           /** Le jour du centre où l'épreuve a été rendue (0.04.4) ; `null` : à rendre. */
           renduLe: l.renduLe ? jourDuCentre(l.renduLe, configuration.fuseau) : null,
-          attendues: classesVisees.reduce((n, c) => n + (effectifs.get(c.classeId) ?? 0), 0)
+          attendues: classesVisees.reduce((n, c) => n + (effectifs.get(c.classeId) ?? 0) - (dispenses.get(`${c.classeId}\u0000${l.matiereId}`) ?? 0), 0)
         };
       })
       // **Hors portée, on ne montre pas.** Un devoir dont aucune classe ne

@@ -1,3 +1,4 @@
+import { sansLesDispenses } from '@/lib/sis/dispenses';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { inscriptions, periodesClasses } from '@/db/schema';
@@ -25,12 +26,18 @@ export async function notesDuDevoirColles(
 ): Promise<{ eleves: Array<{ personneId: string; classeId: string }>; moyennes: Map<string, number | null> }> {
   const cibles = await base.select({ classeId: periodesClasses.classeId }).from(periodesClasses).where(eq(periodesClasses.periodeId, devoir.periodeId));
   const classeIds = cibles.map((c) => c.classeId);
-  const eleves = classeIds.length
-    ? await base
-        .select({ personneId: inscriptions.personneId, classeId: inscriptions.classeId })
-        .from(inscriptions)
-        .where(and(inArray(inscriptions.classeId, classeIds), eq(inscriptions.annee, annee)))
-    : [];
+  // Un élève dispensé de la matière n'a pas de moyenne de colles à porter (0.04.12).
+  const eleves = await sansLesDispenses(
+    base,
+    annee,
+    devoir.matiereId,
+    classeIds.length
+      ? await base
+          .select({ personneId: inscriptions.personneId, classeId: inscriptions.classeId })
+          .from(inscriptions)
+          .where(and(inArray(inscriptions.classeId, classeIds), eq(inscriptions.annee, annee)))
+      : []
+  );
   const colles = await collesDesEleves(base, { annee, eleveIds: eleves.map((e) => e.personneId) });
   const tri = trimestreDuJour(devoir.jour, bornes as never);
   const moyennes = new Map<string, number | null>();

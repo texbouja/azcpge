@@ -43,8 +43,12 @@ export type Verdict =
  * liste sort du calcul *tous* les élèves qui ne l'ont pas, et déclasse une
  * classe entière. D'où un refus qui **nomme les matières**, pour qu'il se
  * voie au lieu de se lire dans une case vide.
+ *
+ * **Une matière dont l'élève est dispensé** (0.04.12) sort de sa liste, à lui
+ * seul : ni au numérateur ni au dénominateur, et ce n'est pas un manque.
  */
-export function moyenneGenerale(enTete: Poids[], siennes: MoyenneDeMatiere[]): Verdict {
+export function moyenneGenerale(tout: Poids[], siennes: MoyenneDeMatiere[], dispensees: ReadonlySet<string> = new Set()): Verdict {
+  const enTete = tout.filter((p) => !dispensees.has(p.matiereId));
   const parMatiere = new Map(siennes.map((m) => [m.matiereId, m.moyenne]));
 
   const manquantes = enTete.filter((p) => {

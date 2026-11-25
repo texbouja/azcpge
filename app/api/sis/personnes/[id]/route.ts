@@ -21,9 +21,9 @@
  *    le changement à Stalwart est un autre geste, explicite (FOUNDATIONS).
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
+import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres, dispenses } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
@@ -51,6 +51,8 @@ interface Corps {
   classeId?: unknown;
   annee?: unknown;
   statutCursus?: unknown;
+  /** Les matières dont l'élève est dispensé cette année (0.04.12) ; absent : inchangées. */
+  dispenses?: unknown;
   attributs?: unknown;
 }
 
@@ -100,6 +102,16 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       .where(eq(inscriptions.personneId, id))
       .orderBy(desc(inscriptions.annee))
       .limit(1);
+
+    // Ses dispenses de l'année de son inscription (0.04.12).
+    const sesDispenses = inscription
+      ? (
+          await base
+            .select({ matiereId: dispenses.matiereId })
+            .from(dispenses)
+            .where(and(eq(dispenses.personneId, id), eq(dispenses.annee, inscription.annee)))
+        ).map((d) => d.matiereId)
+      : [];
 
     const toutes = await definitions();
     const applicables = pourNature(toutes, natureDuStatut(fiche.statut));
@@ -203,6 +215,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     return NextResponse.json({
       personne: fiche,
       inscription: inscription ?? null,
+      dispenses: sesDispenses,
       affectations: sesAffectations,
       /**
        * Le jour du centre, dit par la route parce qu'ici seulement on connaît
@@ -336,6 +349,13 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       valeurs.push({ definitionId: cle, valeur });
     }
 
+    // Les dispenses, si la carte les envoie : des matières du centre, rien d'autre.
+    const dispensesLues = Array.isArray(corps.dispenses) ? [...new Set(corps.dispenses.filter((x): x is string => typeof x === 'string' && !!x.trim()))] : null;
+    if (dispensesLues?.length) {
+      const connues = await base.select({ id: matieres.id }).from(matieres).where(inArray(matieres.id, dispensesLues));
+      if (connues.length !== dispensesLues.length) return NextResponse.json({ error: 'matiere_inconnue', champs: ['dispenses'] }, { status: 400 });
+    }
+
     const [ancienne] = await base
       .select({ id: inscriptions.id, classe: classes.nom, annee: inscriptions.annee })
       .from(inscriptions)
@@ -381,6 +401,14 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       }
 
       await poserValeurs(tx, id, valeurs);
+
+      // Les dispenses de l'année de l'inscription, remplacées d'un bloc (0.04.12).
+      if (classe && dispensesLues) {
+        await tx.delete(dispenses).where(and(eq(dispenses.personneId, id), eq(dispenses.annee, annee)));
+        if (dispensesLues.length) {
+          await tx.insert(dispenses).values(dispensesLues.map((matiereId) => ({ annee, personneId: id, matiereId, posePar: garde.adresse })));
+        }
+      }
     });
 
     await tracer({

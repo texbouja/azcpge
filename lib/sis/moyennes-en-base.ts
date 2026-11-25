@@ -30,6 +30,7 @@ import { trimestreDuJour } from '@/lib/sis/devoir';
 import { nomAffiche } from '@/lib/sis/noms';
 import type { Grille } from '@/lib/sis/moyennes';
 import { notesDuDevoirColles } from '@/lib/sis/devoir-colles';
+import { estDispense, lesDispenses } from '@/lib/sis/dispenses';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -153,6 +154,9 @@ export async function grillesDesMoyennes(
     toutesLesNotes.filter((n) => n.absent).map((n) => `${n.devoirId}\u0000${n.personneId}`)
   );
 
+  // Un élève dispensé d'une matière n'est pas dans sa grille (0.04.12) : ni case, ni moyenne, ni rang.
+  const dispenses = await lesDispenses(base, annee);
+
   const parClasse = new Map<string, typeof eleves>();
   for (const e of eleves) {
     parClasse.set(e.classeId, [...(parClasse.get(e.classeId) ?? []), e]);
@@ -207,7 +211,7 @@ export async function grillesDesMoyennes(
           sansEchelle: d.source !== 'colles' && (d.noteMin20 === null || d.noteMax20 === null),
           rendu: d.source === 'colles' || d.renduLe !== null
         })),
-        eleves: sesEleves.map((e) => ({
+        eleves: sesEleves.filter((e) => !estDispense(dispenses, e.personneId, matiereId)).map((e) => ({
           personneId: e.personneId,
           eleve: nomAffiche(e.prenom, e.nom),
           notes: Object.fromEntries(

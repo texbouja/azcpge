@@ -1,3 +1,4 @@
+import { sansLesDispenses } from '@/lib/sis/dispenses';
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
@@ -162,7 +163,7 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
   // créneau, même heure, une par classe ou par groupe — se lisent ensemble ; ses élèves sont ceux de toutes.
   const soeurs = lues.filter((x) => x.debut === s.debut);
   const cohortesIds = [...new Set(soeurs.map((x) => x.cohorteId).filter((x): x is string => !!x))];
-  const eleves = cohortesIds.length
+  const membres = cohortesIds.length
     ? [
         ...new Map(
           (
@@ -176,6 +177,11 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
         ).values()
       ]
     : [];
+  // Un élève dispensé de la matière (0.04.12 : épreuves écrites et orales) n'est pas de la colle :
+  // ni fiche attendue, ni rapport, même resté dans un groupe.
+  const eleves = (await sansLesDispenses(base, anneeScolaire(semaine), s.matiereId, membres.map((e) => ({ ...e, personneId: e.id })))).map(
+    ({ personneId: _p, ...e }) => e
+  );
   return {
     /** La séance de la colle : son appel dit qui était absent. */
     seanceId: s.seanceId,

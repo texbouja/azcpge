@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, KeyRound, Loader2, Phone, RefreshCw, Send, UserMinus } from "lucide-react";
+import { ChevronDown, KeyRound, Loader2, Phone, RefreshCw, Send, UserMinus, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -156,6 +156,8 @@ export function CartePersonne({
   const [statut, setStatut] = useState(ligne?.statut ?? statutImplicite ?? "candidat");
   const [classeId, setClasseId] = useState(ligne?.classeId ?? classeImplicite ?? "");
   const [statutCursus, setStatutCursus] = useState("");
+  /** Les matières dont l'élève est dispensé cette année (0.04.12) : ses épreuves écrites et orales. */
+  const [dispenses, setDispenses] = useState<string[]>([]);
   const [attributs, setAttributs] = useState<Attribut[]>([]);
   const [affectations, setAffectations] = useState<Affectation[]>([]);
   /**
@@ -191,6 +193,7 @@ export function CartePersonne({
         const corps = (await reponse.json()) as {
           personne: { prenom: string; nom: string; email: string; mailSecondaire: string | null; codeInscription?: string | null; statut: string };
           inscription: { classeId: string; statutCursus: string | null } | null;
+          dispenses?: string[];
           compte: string;
           attributs: Attribut[];
           affectations?: Affectation[];
@@ -205,6 +208,7 @@ export function CartePersonne({
         setStatut(corps.personne.statut);
         setClasseId(corps.inscription?.classeId ?? "");
         setStatutCursus(corps.inscription?.statutCursus ?? "");
+        setDispenses(corps.dispenses ?? []);
         setAttributs(corps.attributs ?? []);
         setAffectations((corps.affectations ?? []).map((a) => ({ matiereId: a.matiereId, charges: a.charges })));
         setDetenteurs(corps.detenteurs ?? []);
@@ -263,6 +267,7 @@ export function CartePersonne({
           classeId: classeId || undefined,
           annee: classe?.annee,
           statutCursus: statutCursus || undefined,
+          dispenses: classeId ? dispenses : undefined,
           // Une valeur vide efface le champ : « pas de téléphone » et
           // « téléphone effacé » ne doivent pas se ressembler en base.
           attributs: Object.fromEntries(attributs.map((a) => [a.id, a.valeur ?? ""])),
@@ -553,6 +558,36 @@ export function CartePersonne({
                       <option value="">{t("champ_statut_cursus_aucun")}</option>
                       {STATUTS.map((v) => <option key={v} value={v}>{v}</option>)}
                     </select>
+                  </Champ>
+                )}
+                {suitUneScolarite(statut) && classeId && (
+                  <Champ libelle={t("champ_dispenses")}>
+                    {/* Dispensé d'une matière (0.04.12) : ni DS ni colle, et la moyenne générale sans elle. */}
+                    <div className={cn(champ("dispenses"), "flex min-h-[2.125rem] flex-wrap items-center gap-1")} title={t("champ_dispenses_aide")}>
+                      {dispenses.map((m) => (
+                        <span key={m} className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 ps-2 pe-1 text-xs">
+                          {matieresDispo.find((x) => x.id === m)?.nom ?? m}
+                          {!fige && (
+                            <button type="button" onClick={() => poser(setDispenses)(dispenses.filter((x) => x !== m))} aria-label={t("retirer")} className="rounded-full p-0.5 hover:bg-background">
+                              <X className="h-3 w-3" />
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                      {!fige && matieresDispo.some((x) => !dispenses.includes(x.id)) && (
+                        <select
+                          value=""
+                          onChange={(e) => e.target.value && poser(setDispenses)([...dispenses, e.target.value])}
+                          aria-label={t("champ_dispenses")}
+                          className="min-w-0 flex-1 bg-transparent text-sm text-muted-foreground outline-none"
+                        >
+                          <option value="">{dispenses.length ? "+" : t("champ_dispenses_aucune")}</option>
+                          {matieresDispo.filter((x) => !dispenses.includes(x.id)).map((x) => (
+                            <option key={x.id} value={x.id}>{x.nom}</option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
                   </Champ>
                 )}
                 {attributs.map((a, index) => (

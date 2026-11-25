@@ -7,7 +7,7 @@
  * personne — et c'est ce qui fait que les anciens ne coûtent rien.
  */
 import { sql } from 'drizzle-orm';
-import { boolean, date, index, integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, date, index, integer, pgTable, primaryKey, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 
 /**
@@ -234,4 +234,26 @@ export const affectations = pgTable(
      */
     uniqueIndex('affectations_un_professeur').on(table.classeId, table.matiereId, table.annee)
   ]
+);
+
+/**
+ * **Une dispense** (chantier 0.04.12, migration 0196) — un élève dispensé
+ * d'une matière pour l'année : l'élève étranger, des épreuves de CAT. Ses
+ * devoirs de la matière ne l'attendent pas ; sa moyenne générale se calcule
+ * sans la matière.
+ */
+export const dispenses = pgTable(
+  'dispenses',
+  {
+    annee: text('annee').notNull(),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id, { onDelete: 'cascade' }),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    posePar: text('pose_par').notNull(),
+    poseLe: instant('pose_le').notNull().defaultNow()
+  },
+  (table) => [primaryKey({ columns: [table.annee, table.personneId, table.matiereId] })]
 );

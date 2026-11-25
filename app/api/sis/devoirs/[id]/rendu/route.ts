@@ -8,6 +8,7 @@
  * (Sadik, 4 oct.) —, une fois toutes les copies saisies, et ne se reprend
  * pas : une erreur se corrige ensuite avec un motif.
  */
+import { sansLesDispenses } from '@/lib/sis/dispenses';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
         libelle: periodes.libelle,
         jour: periodes.debutLe,
         annee: periodes.annee,
+        matiereId: periodes.matiereId,
         noteMin20: devoirs.noteMin20,
         noteMax20: devoirs.noteMax20,
         source: devoirs.source,
@@ -71,12 +73,18 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
      * **Toutes les copies d'abord** (Sadik, 4 oct.) : une copie saisie après
      * le rendu déplacerait les extrêmes, donc la note de tous.
      */
-    const eleves = classeIds.length
-      ? await base
-          .select({ personneId: inscriptions.personneId })
-          .from(inscriptions)
-          .where(and(inArray(inscriptions.classeId, classeIds), eq(inscriptions.annee, devoir.annee)))
-      : [];
+    // Un élève dispensé de la matière n'a pas de copie à attendre (0.04.12).
+    const eleves = await sansLesDispenses(
+      base,
+      devoir.annee,
+      devoir.matiereId,
+      classeIds.length
+        ? await base
+            .select({ personneId: inscriptions.personneId })
+            .from(inscriptions)
+            .where(and(inArray(inscriptions.classeId, classeIds), eq(inscriptions.annee, devoir.annee)))
+        : []
+    );
     const attendues = new Set(eleves.map((e) => e.personneId)).size;
     const [{ saisies }] = attendues
       ? await base

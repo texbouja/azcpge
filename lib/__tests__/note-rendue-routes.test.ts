@@ -24,6 +24,8 @@ vi.mock('@/lib/stalwart/credentials', () => ({
 vi.mock('@/lib/sis/session', () => ({ sessionSis: async () => ({ ok: true, roles: [etat.role], ecrans: ECRANS[etat.role] }) }));
 vi.mock('@/lib/identite/en-assistance', () => ({ assistance: async () => null, estUneEcriture: (m: string) => m !== 'GET' }));
 vi.mock('@/lib/sis/trace', () => ({ tracer: async () => {} }));
+// Aucun dispensé ici (0.04.12) : la file des lectures reste celle des routes.
+vi.mock('@/lib/sis/dispenses', () => ({ sansLesDispenses: async (_b: unknown, _a: string, _m: string | null, e: unknown[]) => e }));
 vi.mock('@/lib/sis/portee', () => ({ porteeDeLaPersonne: async () => ({ toutes: true }), tientLeTemps: () => false, etendueSurLesNotes: () => 'classe' }));
 vi.mock('@/lib/sis/liens', () => ({ liensDeLEcran: async () => ({}) }));
 vi.mock('@/lib/sis/devoir-en-base', () => ({

@@ -13,6 +13,7 @@
  * qui lui manque et **tout charger en une fois**. Rien de ce qui se calcule ne
  * se stocke (règle 3), et c'est cela qui rend la réactivité gratuite.
  */
+import { estDispense, lesDispenses } from '@/lib/sis/dispenses';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
@@ -58,6 +59,8 @@ export interface ColonneDeMatiere {
   maximale: number | null;
   /** Celle du professeur de la matière (règle 24). */
   appreciation: string;
+  /** L'élève en est dispensé (0.04.12) : ni moyenne ni manque, et hors de sa moyenne générale. */
+  dispense?: boolean;
 }
 
 export interface Bulletin {
@@ -316,6 +319,7 @@ async function assemblerBulletins(
     .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom));
 
   if (eleves.length === 0) return [];
+  const dispenses = await lesDispenses(base, annee, eleves.map((e) => e.personneId));
 
   /**
    * **Le repère de chaque matière, sur les classes du conseil** — moyenne du
@@ -426,13 +430,15 @@ async function assemblerBulletins(
         moyenneDeClasse: repere?.moyenne ?? null,
         minimale: repere ? pourAfficher(repere.min) : null,
         maximale: repere ? pourAfficher(repere.max) : null,
-        appreciation: commentaires.get(`${e.personneId}\u0000${p.matiereId}`) ?? ''
+        appreciation: commentaires.get(`${e.personneId}\u0000${p.matiereId}`) ?? '',
+        dispense: estDispense(dispenses, e.personneId, p.matiereId)
       };
     });
 
     const verdict = moyenneGenerale(
       enTete,
-      colonnes.map((c) => ({ matiereId: c.matiereId, moyenne: c.moyenne }))
+      colonnes.map((c) => ({ matiereId: c.matiereId, moyenne: c.moyenne })),
+      new Set(colonnes.filter((c) => c.dispense).map((c) => c.matiereId))
     );
 
     const ecrit = decides.get(e.personneId);
@@ -516,10 +522,12 @@ export async function problemesDeGel(
     .where(and(eq(inscriptions.annee, annee), inArray(inscriptions.classeId, classeIds)));
 
   const manquantes: MatiereManquante[] = [];
+  // Une matière dont l'élève est dispensé ne lui manque pas (0.04.12).
+  const dispenses = await lesDispenses(base, annee, eleves.map((e) => e.personneId));
 
   for (const e of eleves) {
     for (const p of enTete) {
-      if (!presentes.has(`${e.personneId}\u0000${p.matiereId}`)) {
+      if (!presentes.has(`${e.personneId}\u0000${p.matiereId}`) && !estDispense(dispenses, e.personneId, p.matiereId)) {
         manquantes.push({ personneId: e.personneId, eleve: nomAffiche(e.prenom, e.nom), matiereId: p.matiereId, matiere: p.matiere });
       }
     }

@@ -148,3 +148,29 @@ describe('le rang du bulletin porte sur les classes du conseil', () => {
     expect(r.size).toBe(1);
   });
 });
+
+describe('la matière dont l’élève est dispensé (0.04.12)', () => {
+  it('sort de sa liste : ni au numérateur ni au dénominateur, et ce n’est pas un manque', () => {
+    const r = moyenneGenerale(
+      [p('maths', 9), p('physique', 6), p('cat', 2)],
+      [
+        { matiereId: 'maths', moyenne: 12 },
+        { matiereId: 'physique', moyenne: 16 },
+        { matiereId: 'cat', moyenne: null }
+      ],
+      new Set(['cat'])
+    );
+    expect(r).toEqual({ ok: true, moyenne: 13.6, retenues: 2 });
+  });
+
+  it('sans dispense, la même matière vide refuse toujours', () => {
+    const r = moyenneGenerale(
+      [p('maths', 9), p('cat', 2)],
+      [
+        { matiereId: 'maths', moyenne: 12 },
+        { matiereId: 'cat', moyenne: null }
+      ]
+    );
+    expect(r).toMatchObject({ ok: false, refus: 'matieres_manquantes' });
+  });
+});
