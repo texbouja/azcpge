@@ -27,7 +27,9 @@ export const collesGrilles = pgTable(
       .references(() => matieres.id),
     nom: text('nom'),
     parDefaut: boolean('par_defaut').notNull().default(false),
-    creeLe: instant('cree_le').notNull().defaultNow()
+    creeLe: instant('cree_le').notNull().defaultNow(),
+    /** Retirée (0.22.19, migration 0195) : hors des Paramètres et du choix ; les colles qu'elle a notées la gardent. */
+    retireeLe: instant('retiree_le')
   },
   (table) => [index('colles_grilles_matiere').on(table.annee, table.matiereId)]
 );

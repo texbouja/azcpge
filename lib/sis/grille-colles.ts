@@ -70,3 +70,9 @@ export function totalDesMaxima(rubriques: { maximum: string | number }[]): numbe
   const centiemes = rubriques.reduce((s, r) => s + Math.round(Number(r.maximum) * 100), 0);
   return centiemes / 100;
 }
+
+/** Deux noms de grille sont le même nom, casse, accents et espaces mis à part (0.22.19). Pur. */
+export const memeNom = (a: string | null, b: string | null) => {
+  const plie = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return !!a && !!b && plie(a) === plie(b);
+};

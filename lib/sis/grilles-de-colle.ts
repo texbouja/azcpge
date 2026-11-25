@@ -23,6 +23,8 @@ export interface Grille {
   id: string;
   nom: string | null;
   parDefaut: boolean;
+  /** Retirée (0.22.19) : hors du choix, gardée par les colles qui l'ont posée. */
+  retiree?: boolean;
   rubriques: Rubrique[];
 }
 
@@ -39,16 +41,20 @@ export async function rubriquesDes(base: Pick<Base, 'select'>, grilleIds: string
   return parGrille;
 }
 
-/** Les grilles d'une matière pour l'année : la grille par défaut d'abord, puis de la plus ancienne à la plus récente. */
+/**
+ * Les grilles d'une matière pour l'année : la grille par défaut d'abord, puis
+ * de la plus ancienne à la plus récente. Les retirées (0.22.19) en sont, pour
+ * qu'une colle retrouve la sienne : `retiree` les dit.
+ */
 export async function lesGrilles(base: Base, matiereId: string | null, annee: string): Promise<Grille[]> {
   if (!matiereId) return [];
   const grilles = await base
-    .select({ id: collesGrilles.id, nom: collesGrilles.nom, parDefaut: collesGrilles.parDefaut })
+    .select({ id: collesGrilles.id, nom: collesGrilles.nom, parDefaut: collesGrilles.parDefaut, retireeLe: collesGrilles.retireeLe })
     .from(collesGrilles)
     .where(and(eq(collesGrilles.matiereId, matiereId), eq(collesGrilles.annee, annee)))
     .orderBy(desc(collesGrilles.parDefaut), asc(collesGrilles.creeLe), asc(collesGrilles.id));
   const rubriques = await rubriquesDes(base, grilles.map((g) => g.id));
-  return grilles.map((g) => ({ ...g, rubriques: rubriques.get(g.id) ?? [] }));
+  return grilles.map(({ retireeLe, ...g }) => ({ ...g, retiree: retireeLe !== null, rubriques: rubriques.get(g.id) ?? [] }));
 }
 
 /**
@@ -59,22 +65,24 @@ export async function laGrilleDeLaColle(
   base: Base,
   colle: { creneauId: string; semaine: string; matiereId: string | null; annee: string }
 ): Promise<{ grilles: Grille[]; grille: Grille | null; choisie: boolean }> {
-  const grilles = await lesGrilles(base, colle.matiereId, colle.annee);
-  if (!grilles.length) return { grilles, grille: null, choisie: false };
+  const toutes = await lesGrilles(base, colle.matiereId, colle.annee);
+  // Le choix ne propose pas une grille retirée ; une colle qui l'a posée la garde.
+  const grilles = toutes.filter((g) => !g.retiree);
+  if (!toutes.length) return { grilles, grille: null, choisie: false };
   const [choix] = await base
     .select({ grilleId: collesGrillesChoisies.grilleId })
     .from(collesGrillesChoisies)
     .where(and(eq(collesGrillesChoisies.creneauId, colle.creneauId), eq(collesGrillesChoisies.semaine, colle.semaine)))
     .limit(1);
-  const choisie = choix && grilles.find((g) => g.id === choix.grilleId);
-  if (choisie) return { grilles, grille: choisie, choisie: true };
+  const choisie = choix && toutes.find((g) => g.id === choix.grilleId);
+  if (choisie) return { grilles: choisie.retiree ? [...grilles, choisie] : grilles, grille: choisie, choisie: true };
   const [precedent] = await base
     .select({ grilleId: collesGrillesChoisies.grilleId })
     .from(collesGrillesChoisies)
     .where(and(eq(collesGrillesChoisies.creneauId, colle.creneauId), lt(collesGrillesChoisies.semaine, colle.semaine)))
     .orderBy(desc(collesGrillesChoisies.semaine))
     .limit(1);
-  const proposee = (precedent && grilles.find((g) => g.id === precedent.grilleId)) ?? grilles[0];
+  const proposee = (precedent && grilles.find((g) => g.id === precedent.grilleId)) ?? grilles[0] ?? null;
   return { grilles, grille: proposee, choisie: false };
 }
 

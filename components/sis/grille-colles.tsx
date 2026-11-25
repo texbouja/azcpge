@@ -216,7 +216,8 @@ export function GrilleColles() {
                       onAnnule={() => setBrouillons(({ [g.id]: _, ...reste }) => reste)}
                       onEnregistre={(b) => envoyer(g.id, "PUT", { matiereId: m.id, grilleId: g.id, nom: b.nom, rubriques: b.rubriques })}
                       onRetire={() => {
-                        if (window.confirm(t("grille_colles_retirer_confirmer"))) void envoyer(g.id, "PUT", { matiereId: m.id, grilleId: g.id, rubriques: [] });
+                        // Employée, elle se retire et ses colles la gardent (0.22.19) ; libre, elle s'efface.
+                        if (window.confirm(t(g.employee ? "grille_colles_retirer_employee_confirmer" : "grille_colles_retirer_confirmer"))) void envoyer(g.id, "PUT", { matiereId: m.id, grilleId: g.id, rubriques: [] });
                       }}
                       onParDefaut={() => envoyer(g.id, "PATCH", { grilleId: g.id })}
                     />
@@ -311,7 +312,7 @@ function CarteGrille({
               <Star className="w-3.5 h-3.5" />
             </button>
           )}
-          {peutEcrire && grille && !grille.employee && !brouillon && onRetire && (
+          {peutEcrire && grille && !brouillon && onRetire && (
             <button onClick={onRetire} disabled={enCours} title={t("grille_colles_retirer_grille")} className="rounded-md p-1 text-muted-foreground hover:bg-muted">
               <Trash2 className="w-3.5 h-3.5" />
             </button>
