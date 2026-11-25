@@ -93,7 +93,8 @@ export async function objetDeLEleve(base: BaseOuTx, nature: NatureDeReclamation,
       eleveId,
       jour,
       annee: l.annee,
-      libelle: [l.matiere, `${jj(jour)} ${l.debut.slice(11, 16)}–${l.fin.slice(11, 16)}`].filter(Boolean).join(' · '),
+      // Nommée comme la colle : sur une carte, on voit ce qui est réclamé (Sadik, 25 nov.).
+      libelle: ['Absence', l.matiere, `${jj(jour)} ${l.debut.slice(11, 16)}–${l.fin.slice(11, 16)}`].filter(Boolean).join(' · '),
       // L'écran s'ouvre sur l'élève : son détail, ses absences (0.03.4).
       ecran: `/sis/absences?eleve=${encodeURIComponent(eleveId)}`
     };
@@ -190,7 +191,7 @@ export async function libelleDuCours(base: BaseOuTx, seanceId: string): Promise<
     .where(eq(seances.id, seanceId))
     .limit(1);
   if (!c) return null;
-  return [c.matiere, `${jj(c.debut.slice(0, 10))} ${c.debut.slice(11, 16)}–${c.fin.slice(11, 16)}`].filter(Boolean).join(' · ');
+  return ['Absence', c.matiere, `${jj(c.debut.slice(0, 10))} ${c.debut.slice(11, 16)}–${c.fin.slice(11, 16)}`].filter(Boolean).join(' · ');
 }
 
 /**
