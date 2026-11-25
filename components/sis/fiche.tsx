@@ -49,6 +49,21 @@ export interface DevoirDeSuivi {
   correction?: { le: string; motif: string } | null;
 }
 
+/**
+ * **Le titre d'un devoir, numéroté s'il en partage le nom** (Sadik, 25 nov.)
+ * — « DS Maths — MP n° 2 » : trois DS de maths se distinguent sur la fiche.
+ * Le numéro suit les jours ; les tirets se valent (« — » et « - »). Un titre
+ * seul de son nom reste tel quel. Pur.
+ */
+export function titresNumerotes(devoirs: Array<Pick<DevoirDeSuivi, "id" | "libelle" | "jour">>): Map<string, string> {
+  const nom = (l: string) => l.replace(/\s*[-–—]\s*/g, " — ").replace(/\s+/g, " ").trim().toLowerCase();
+  const parNom = new Map<string, typeof devoirs>();
+  for (const d of [...devoirs].sort((a, b) => a.jour.localeCompare(b.jour))) parNom.set(nom(d.libelle), [...(parNom.get(nom(d.libelle)) ?? []), d]);
+  const titres = new Map<string, string>();
+  for (const meme of parNom.values()) meme.forEach((d, i) => titres.set(d.id, meme.length > 1 ? `${d.libelle} n° ${i + 1}` : d.libelle));
+  return titres;
+}
+
 export interface MatiereDeSuivi {
   matiereId: string;
   matiere: string;
@@ -139,7 +154,10 @@ export function NotesDuSuivi({
         <p className="text-sm text-muted-foreground">{t("classes_aucune_note")}</p>
       ) : (
         <div className="space-y-1">
-          {suivi.matieres.map((m) => (
+          {suivi.matieres.map((m) => {
+            const titres = titresNumerotes(m.devoirs);
+            const titre = (d: DevoirDeSuivi) => titres.get(d.id) ?? d.libelle;
+            return (
             <div
               key={m.matiereId}
               className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 odd:bg-muted/40"
@@ -157,13 +175,13 @@ export function NotesDuSuivi({
                       key={d.id}
                       type="button"
                       onClick={() => reclamer({ nature: "note", objetId: d.id })}
-                      title={`${d.libelle} — ${d.jour} · ${t("reclamer")}`}
+                      title={`${titre(d)} — ${d.jour} · ${t("reclamer")}`}
                       className={cn(classe, "hover:border-primary")}
                     >
                       {d.note ?? "—"}
                     </button>
                   ) : (
-                    <span key={d.id} title={`${d.libelle} — ${d.jour}`} className={classe}>
+                    <span key={d.id} title={`${titre(d)} — ${d.jour}`} className={classe}>
                       {d.note ?? "—"}
                     </span>
                   );
@@ -177,7 +195,7 @@ export function NotesDuSuivi({
                 .filter((d) => d.correction)
                 .map((d) => (
                   <p key={`c-${d.id}`} className="order-last w-full text-xs text-muted-foreground">
-                    {t("fiche_note_corrigee", { libelle: d.libelle, jour: d.correction!.le, motif: d.correction!.motif })}
+                    {t("fiche_note_corrigee", { libelle: titre(d), jour: d.correction!.le, motif: d.correction!.motif })}
                   </p>
                 ))}
 
@@ -194,7 +212,8 @@ export function NotesDuSuivi({
               )}
               {m.rang && <RangsAffiches rang={m.rang} niveau={suivi.niveau} />}
             </div>
-          ))}
+            );
+          })}
           {suivi.generale && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border-t border-border px-2 pt-2">
               <span className="flex-1 text-sm font-semibold">{t("fiche_moyenne_generale")}</span>
