@@ -141,6 +141,9 @@ export interface ConseilDeLObjet {
 export const reclamationOuverte = (conseil: ConseilDeLObjet | null, aujourdhui: string): boolean =>
   !conseil || (conseil.etat === 'delibere' && aujourdhui < conseil.jour);
 
+/** Le jour d'un conseil sans événement : aucun — il ne ferme rien par sa date. */
+export const SANS_JOUR = '9999-12-31';
+
 async function bornesDe(base: BaseOuTx, annee: string) {
   return base
     .select({ id: trimestres.id, rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin })
@@ -152,6 +155,16 @@ async function bornesDe(base: BaseOuTx, annee: string) {
 export async function conseilDeLObjet(base: BaseOuTx, objet: ObjetReclame): Promise<ConseilDeLObjet | null> {
   const trimestre = trimestreDuJour(objet.jour, await bornesDe(base, objet.annee));
   if (!trimestre) return null;
+  // Le conseil du niveau de l'élève (0.04.13) : sans événement, il n'a pas de jour, et la réclamation
+  // reste ouverte tant qu'il délibère.
+  const [parNiveau] = await base
+    .select({ etat: conseils.etat })
+    .from(conseils)
+    .innerJoin(classes, and(eq(classes.niveau, conseils.niveau), eq(classes.annee, conseils.annee)))
+    .innerJoin(inscriptions, and(eq(inscriptions.classeId, classes.id), eq(inscriptions.annee, conseils.annee)))
+    .where(and(eq(conseils.annee, objet.annee), eq(conseils.trimestre, trimestre.rang), eq(inscriptions.personneId, objet.eleveId)))
+    .limit(1);
+  if (parNiveau) return { etat: parNiveau.etat, jour: SANS_JOUR };
   const [l] = await base
     .select({ etat: conseils.etat, jour: periodes.debutLe })
     .from(conseils)

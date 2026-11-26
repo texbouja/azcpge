@@ -12,10 +12,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, conseils, conseilsValidations, personnes, trimestres } from '@/db/schema';
+import { baremes, classes, conseils, conseilsValidations, personnes, trimestres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
-import { chargesDuConseil, classesDuConseil, enTeteDuConseil, libelleDuConseil } from '@/lib/sis/conseil-en-base';
+import { appliquerLaGrille, chargesDuConseil, classesDuConseil, enTeteDuConseil, libelleDuConseil } from '@/lib/sis/conseil-en-base';
 import { filiereDuConseil } from '@/lib/sis/conseil';
 import { decompter } from '@/lib/sis/cloture';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -202,6 +202,13 @@ export async function POST(request: NextRequest) {
       .where(and(eq(conseils.annee, annee), eq(conseils.trimestre, trimestre.rang), eq(conseils.niveau, niveau)))
       .limit(1);
     if (ouvert && ouvert.id !== id) return NextResponse.json({ id: ouvert.id, ouvert: false });
+
+    // **La grille par défaut de la filière** s'applique à l'ouverture (0.04.13) : le sélecteur en change.
+    const filiere = filiereDuConseil(sesClasses.map((c) => c.niveau));
+    const [parDefaut] = filiere
+      ? await base.select({ id: baremes.id }).from(baremes).where(and(eq(baremes.filiere, filiere), eq(baremes.parDefaut, true))).limit(1)
+      : [];
+    if (parDefaut) await appliquerLaGrille(base, id, parDefaut.id);
 
     await tracer({
       sujet: garde.adresse,

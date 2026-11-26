@@ -644,6 +644,8 @@ export const conseils = pgTable('conseils', {
   trimestre: integer('trimestre').notNull(),
   /** **Le niveau du conseil** (0.04.13, migration 0197) : ses classes sont celles du niveau. */
   niveau: text('niveau'),
+  /** La grille de coefficients choisie (0.04.13, migration 0198) — recopiée dans l'en-tête, retenue pour le sélecteur. */
+  baremeId: text('bareme_id').references(() => baremes.id, { onDelete: 'set null' }),
   /** `delibere` | `attente_validations` | `clos`. */
   etat: text('etat').notNull().default('delibere'),
   /**

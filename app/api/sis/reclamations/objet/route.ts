@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger';
 import { corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
 import { noter } from '@/lib/sis/evenements';
 import { lireLeTexte } from '@/lib/fils/regles';
-import { conseilDeLObjet, NATURES_DE_RECLAMATION, objetDeLEleve, reclamationOuverte, type NatureDeReclamation } from '@/lib/sis/reclamations';
+import { conseilDeLObjet, NATURES_DE_RECLAMATION, objetDeLEleve, reclamationOuverte, SANS_JOUR, type NatureDeReclamation } from '@/lib/sis/reclamations';
 import { aviser, lecteurDe } from '@/lib/sis/reclamations-route';
 import { aviserDuMessage } from '@/lib/fils/avis';
 import { aCiter, adressesCitees, lisentPar, nomsDesCitations } from '@/lib/fils/citer';
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
       messages,
       citations: await nomsDesCitations(lecteur.base, messages.map((m) => m.texte), lisent),
       ecrire,
-      reclamation: { id: fil?.id ?? null, etat: fil ? 'ouverte' : null, libelle: objet.libelle, conseil: conseil?.jour ?? null }
+      reclamation: { id: fil?.id ?? null, etat: fil ? 'ouverte' : null, libelle: objet.libelle, conseil: conseil && conseil.jour !== SANS_JOUR ? conseil.jour : null }
     });
   } catch (error) {
     logger.error('SIS : la réclamation ne se lit pas', { error: error instanceof Error ? error.message : 'inconnu' });

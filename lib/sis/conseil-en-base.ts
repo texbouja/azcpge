@@ -19,6 +19,7 @@ import type { baseSis } from '@/db/client';
 import {
   affectations,
   appreciationsDeTrimestre,
+  baremesLignes,
   classes,
   conseils,
   conseilsCoefficients,
@@ -104,6 +105,26 @@ export async function classesDuConseil(base: Base, c: { periodeId: string | null
     .orderBy(asc(classes.nom));
 }
 
+/**
+ * **Appliquer une grille de coefficients au conseil** (règle 12 ; 0.04.13) :
+ * ses lignes se recopient dans l'en-tête, qu'elles remplacent en entier, et
+ * le conseil retient laquelle. Rend le nombre de matières recopiées.
+ */
+export async function appliquerLaGrille(base: Base, conseilId: string, baremeId: string): Promise<number> {
+  const lignes = await base
+    .select({ matiereId: baremesLignes.matiereId, coefficient: baremesLignes.coefficient })
+    .from(baremesLignes)
+    .where(eq(baremesLignes.baremeId, baremeId));
+  await base.transaction(async (tx) => {
+    await tx.delete(conseilsCoefficients).where(eq(conseilsCoefficients.conseilId, conseilId));
+    if (lignes.length) {
+      await tx.insert(conseilsCoefficients).values(lignes.map((l) => ({ id: crypto.randomUUID(), conseilId, matiereId: l.matiereId, coefficient: l.coefficient })));
+    }
+    await tx.update(conseils).set({ baremeId }).where(eq(conseils.id, conseilId));
+  });
+  return lignes.length;
+}
+
 /** Le nom d'un conseil né de l'écran : « Conseil du T1 — MP ». Pur. */
 export const libelleDuConseil = (trimestre: number, niveau: string) => `Conseil du T${trimestre} — ${niveau}`;
 
@@ -120,6 +141,7 @@ export async function leConseilEnBase(base: Base, id: string, fuseau: string) {
       annee: conseils.annee,
       trimestre: conseils.trimestre,
       niveau: conseils.niveau,
+      baremeId: conseils.baremeId,
       etat: conseils.etat,
       exception: conseils.exception,
       poidsAppele: conseils.poidsAppele,

@@ -18,7 +18,6 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import {
   baremes,
-  baremesLignes,
   classes,
   conseilsCoefficients,
   conseilsEleves,
@@ -29,8 +28,8 @@ import {
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
-import { bulletinsDuConseil, leConseilEnBase, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
-import { filiereDuConseil } from '@/lib/sis/conseil';
+import { appliquerLaGrille, bulletinsDuConseil, leConseilEnBase, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
+import { filiereDuConseil, vueParClasse } from '@/lib/sis/conseil';
 import { examinerLAppreciation } from '@/lib/sis/appreciation';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { tracer } from '@/lib/sis/trace';
@@ -83,6 +82,19 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
 
     const filiere = filiereDuConseil(conseil.classes.map((c) => c.niveau));
 
+    // **Ce que la classe ajoute au niveau** (0.04.13) : rangs et repères de classe, repères généraux.
+    const vue = vueParClasse(bulletins);
+    const vus = bulletins.map((b) => ({
+      ...b,
+      matieres: b.matieres.map((m) => ({
+        ...m,
+        rangDeClasse: vue.rangsDeClasse.get(`${b.personneId}\u0000${m.matiereId}`) ?? null,
+        repereDeClasse: vue.reperesDeClasse.get(`${b.classeId}\u0000${m.matiereId}`) ?? null
+      })),
+      rangGeneralDeClasse: vue.rangsGenerauxDeClasse.get(b.personneId) ?? null,
+      repereGeneralDeClasse: vue.reperesGenerauxDeClasse.get(b.classeId) ?? null
+    }));
+
     /**
      * **Les grilles qu'on peut charger** : celles de la filière des classes
      * visées, et rien d'autre (règle 15).
@@ -122,10 +134,14 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         etat: conseil.etat,
         exception: conseil.exception,
         classes: conseil.classes.map((c) => c.nom),
+        classeIds: conseil.classes.map((c) => ({ id: c.id, nom: c.nom })),
+        niveau: conseil.niveau,
+        baremeId: conseil.baremeId,
         filiere
       },
       enTete,
-      bulletins,
+      bulletins: vus,
+      repereGeneralDuNiveau: vue.repereGeneralDuNiveau,
       grilles,
       destinations,
       matieres: await base
@@ -203,30 +219,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         return NextResponse.json({ error: 'grille_hors_filiere', filiere }, { status: 409 });
       }
 
-      const lignes = await base
-        .select({ matiereId: baremesLignes.matiereId, coefficient: baremesLignes.coefficient })
-        .from(baremesLignes)
-        .where(eq(baremesLignes.baremeId, baremeId));
-
-      /**
-       * **Le chargement recopie, il ne relie pas** (règle 12). Il remplace
-       * l'en-tête en entier : charger une grille par-dessus une autre
-       * laisserait des matières de la première que personne n'a voulues.
-       */
-      await base.transaction(async (tx) => {
-        await tx.delete(conseilsCoefficients).where(eq(conseilsCoefficients.conseilId, id));
-
-        if (lignes.length > 0) {
-          await tx.insert(conseilsCoefficients).values(
-            lignes.map((l) => ({
-              id: crypto.randomUUID(),
-              conseilId: id,
-              matiereId: l.matiereId,
-              coefficient: l.coefficient
-            }))
-          );
-        }
-      });
+      // **Le chargement recopie, il ne relie pas** (règle 12) ; le conseil retient la grille (0.04.13).
+      const charge = await appliquerLaGrille(base, id, baremeId);
 
       await tracer({
         sujet: garde.adresse,
@@ -234,10 +228,10 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         genre: 'ecriture',
         objet: 'conseil',
         objetId: id,
-        detail: `grille « ${grille.libelle} » chargée — ${lignes.length} matière(s)`
+        detail: `grille « ${grille.libelle} » chargée — ${charge} matière(s)`
       });
 
-      return NextResponse.json({ charge: lignes.length });
+      return NextResponse.json({ charge });
     }
 
     // ----- poser, corriger ou retirer un coefficient -------------------------
