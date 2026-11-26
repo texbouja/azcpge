@@ -94,3 +94,15 @@ fin d'année : mêmes règles qu'aujourd'hui, rattachées au nouveau conseil.
    chaque matière, repliée sur une ligne (Sadik, 26 nov. : « Oui »).
 2. **Les absences** : deux nombres sur la carte, absences justifiées et
    absences non justifiées (Sadik, 26 nov.).
+
+## État (26 nov. 2026)
+
+Lots 1 à 5 livrés ; la clôture (lot 6) passe par le conseil nouveau sans
+changement de règle — son chargement, le bulletin et les réclamations
+lisent le conseil par son niveau. Vérifié en base, à blanc, sur T1 MP avec
+CCMP : 88 élèves, 87 moyennes générales (un élève sans note d'info, de SI
+ni de chimie), moyenne de niveau 11,49, rangs de classe et de niveau
+cohérents.
+
+Reste : la recette au téléphone et au bureau (lot 7), sur un conseil
+ouvert pour de vrai ; puis une clôture complète, validations comprises.

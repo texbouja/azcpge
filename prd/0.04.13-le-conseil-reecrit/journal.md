@@ -31,3 +31,18 @@ sinon, et le date de sa clôture — c'est ce jour qui date le bulletin.
 
 **Chemin écarté — ouvrir sans le droit de tenir.** Ouvrir écrit le conseil :
 il reste à `conseils/tenir`. Qui consulte voit le conseil une fois ouvert.
+
+**Lots 2 à 5.** `vueParClasse` (pur) ajoute aux bulletins vivants du niveau
+les rangs et repères de classe ; `appliquerLaGrille` recopie la grille et la
+retient (`conseils.bareme_id`, migration 0198, posée avant la bascule) ;
+à l'ouverture, la grille par défaut de la filière. Écran : `ConseilTenu`
+(Cartes, Grille ; mode, classe, élève dans l'adresse) ; l'éditeur des
+coefficients est retiré, comme le plan l'annonce.
+
+**Contradiction — la réclamation fermait au jour du conseil.** Un conseil
+sans événement n'a pas de jour : `conseilDeLObjet` le trouve par le niveau
+de l'élève et rend un jour sentinelle (`SANS_JOUR`), que l'écran de
+l'élève ne montre pas ; la réclamation reste ouverte tant qu'il délibère.
+
+**Relevé, à blanc (T1 MP, CCMP).** 88 élèves, 87 moyennes générales ;
+CCMP ne porte pas la CAT — elle ne compte pas sous cette grille.
