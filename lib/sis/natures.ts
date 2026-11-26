@@ -72,7 +72,15 @@ export const NATURES_QUI_N_ENCADRENT_QUE = ['trimestre', 'colloscope'] as const;
  * qui résiliera lui-même les séances de son créneau. La nature reste en base
  * pour ce qui existe ; l'Agenda ne la propose ni ne la montre.
  */
-export const NATURES_HORS_DE_L_AGENDA = ['conseil'] as const;
+export const NATURES_HORS_DE_L_AGENDA = ['conseil', 'colles_du_trimestre'] as const;
+
+/**
+ * **La colonne des colles d'un trimestre** (0.04.14) : l'événement que la
+ * plateforme pose sous le devoir « Colle » d'une matière — hors de l'Agenda,
+ * sans séance, hors des natures que la direction règle. Il n'existe que pour
+ * porter la moyenne de colles du trimestre.
+ */
+export const NATURE_DES_COLLES_DU_TRIMESTRE = 'colles_du_trimestre';
 
 /**
  * **Le rattrapage d'une colle** (chantier 0.22) : un événement de l'Agenda,

@@ -296,28 +296,8 @@ export function Devoirs() {
                 )}
               </div>
 
-              {deroule === d.id && etat.peutSaisir && (d.source === "colles" || d.notes === 0) && (
-                <label className="flex items-center gap-2 border-t border-border px-3 py-2 text-sm" title={t("devoirs_source_colles_aide")}>
-                  <input
-                    type="checkbox"
-                    checked={d.source === "colles"}
-                    onChange={async (e) => {
-                      const source = e.target.checked ? "colles" : null;
-                      // Posée tout de suite ; relue seulement si le serveur refuse.
-                      setEtat((avant) => avant && { ...avant, devoirs: avant.devoirs.map((x) => (x.id === d.id ? { ...x, source } : x)) });
-                      const r = await apiFetch(`/api/sis/devoirs/${d.id}`, {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-                        body: JSON.stringify({ source }),
-                      }).catch(() => null);
-                      if (!r?.ok) charger();
-                    }}
-                    className="h-4 w-4"
-                  />
-                  {t("devoirs_source_colles_option")}
-                </label>
-              )}
-
+              {/* Le détour « un DS prend la moyenne des colles » est retiré (0.04.14) : la colonne « Colle »
+                  de chaque matière se pose d'elle-même. */}
               {deroule === d.id && etat.peutSaisir && d.source !== "colles" && (
                 <SaisieDesNotes
                   devoirId={d.id}

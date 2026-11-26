@@ -339,12 +339,11 @@ function GrilleDeMatiere({
                       <div className="font-medium text-foreground">
                         {numeros.get(d.id) === "colle" ? t("moyennes_colle") : t("moyennes_ds", { n: numeros.get(d.id) as number })}
                       </div>
-                      {numeros.get(d.id) !== "colle" && (
-                        <div className="tabular-nums">
-                          {`${d.jour.slice(8, 10)}/${d.jour.slice(5, 7)}`}
-                          {d.trimestre !== null && <span className="ms-1">{t("devoirs_trimestre", { rang: d.trimestre })}</span>}
-                        </div>
-                      )}
+                      {/* La colonne des colles n'a pas de date : son trimestre seul la distingue (0.04.14). */}
+                      <div className="tabular-nums">
+                        {numeros.get(d.id) !== "colle" && `${d.jour.slice(8, 10)}/${d.jour.slice(5, 7)}`}
+                        {d.trimestre !== null && <span className={numeros.get(d.id) !== "colle" ? "ms-1" : undefined}>{t("devoirs_trimestre", { rang: d.trimestre })}</span>}
+                      </div>
                     </div>
 
                     {/* **Le coefficient se règle ici** : c'est là qu'on voit
