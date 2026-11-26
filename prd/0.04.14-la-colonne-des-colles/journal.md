@@ -27,3 +27,14 @@ ECS2 : 5).
 
 **Lot 2.** La case « notes des colles » de *Devoirs* est retirée ; la route
 qui la posait demeure, sans écran.
+
+## 27 nov. 2026
+
+**Contradiction — `periodes.type` référence `natures_du_temps`.** La première
+pose (bascule de 00 h 00) a échoué sur `periodes_type_connu` : la nature
+`colles_du_trimestre` n'existait pas en base. Comme l'appel est dans
+`grillesDesMoyennes`, une lecture des moyennes a échoué (00 h 01, 503) ;
+aucune donnée touchée. Migration 0199 : la nature, du socle (`systeme`),
+hors de l'Agenda (`periode` faux, comme le conseil), sans séance. Puis
+`scripts/az/poser-colonnes-colles.ts` : 22 colonnes, 22 devoirs, 52 classes.
+La pose ne retient plus la lecture : un échec se journalise.

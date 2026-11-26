@@ -32,6 +32,7 @@ import type { Grille } from '@/lib/sis/moyennes';
 import { notesDuDevoirColles } from '@/lib/sis/devoir-colles';
 import { estDispense, lesDispenses } from '@/lib/sis/dispenses';
 import { poserLesColonnesDeColles } from '@/lib/sis/colonne-des-colles';
+import { logger } from '@/lib/logger';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { jourDuCentre } from '@/lib/sis/horloge';
 
@@ -50,8 +51,13 @@ export async function grillesDesMoyennes(
   }
 ): Promise<Grille[]> {
   // La colonne « Colle » de chaque matière, chaque trimestre commencé (0.04.14) : posée si elle manque.
-  const { fuseau } = await lireLaConfiguration(base);
-  await poserLesColonnesDeColles(base, annee, jourDuCentre(new Date(), fuseau));
+  // Elle ne retient jamais la lecture : un échec se journalise, la grille se montre sans elle (27 nov.).
+  try {
+    const { fuseau } = await lireLaConfiguration(base);
+    await poserLesColonnesDeColles(base, annee, jourDuCentre(new Date(), fuseau));
+  } catch (erreur) {
+    logger.error('SIS : la colonne des colles ne s’est pas posée', { error: erreur instanceof Error ? erreur.message : 'inconnu' });
+  }
 
   const bornes = await base
     .select({ id: trimestres.id, rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin })
