@@ -3,6 +3,7 @@ import {
   filiereDuConseil,
   filiereDuNiveau,
   moyenneGenerale,
+  vueParClasse,
   rangsDuConseil,
   type Poids
 } from '@/lib/sis/conseil';
@@ -172,5 +173,29 @@ describe('la matière dont l’élève est dispensé (0.04.12)', () => {
       ]
     );
     expect(r).toMatchObject({ ok: false, refus: 'matieres_manquantes' });
+  });
+});
+
+describe('la vue par classe (0.04.13)', () => {
+  const ligne = (personneId: string, classeId: string, maths: number | null, generale: number | null) => ({
+    personneId,
+    classeId,
+    matieres: [{ matiereId: 'maths', moyenne: maths }],
+    moyenneGenerale: generale
+  });
+
+  it('rangs et repères dans la classe, repère général du niveau ; sans moyenne, ni rang ni place', () => {
+    const v = vueParClasse([ligne('a', 'mp1', 12, 11), ligne('b', 'mp1', 15, 14), ligne('c', 'mp1', 15, 9), ligne('d', 'mp2', 8, 10), ligne('e', 'mp2', null, null)]);
+    expect(v.rangsDeClasse.get('b\u0000maths')).toBe(1);
+    expect(v.rangsDeClasse.get('c\u0000maths')).toBe(1);
+    expect(v.rangsDeClasse.get('a\u0000maths')).toBe(3);
+    expect(v.rangsDeClasse.get('d\u0000maths')).toBe(1);
+    expect(v.rangsDeClasse.has('e\u0000maths')).toBe(false);
+    expect(v.reperesDeClasse.get('mp1\u0000maths')).toEqual({ moyenne: 14, min: 12, max: 15 });
+    expect(v.reperesDeClasse.get('mp2\u0000maths')).toEqual({ moyenne: 8, min: 8, max: 8 });
+    expect(v.rangsGenerauxDeClasse.get('b')).toBe(1);
+    expect(v.rangsGenerauxDeClasse.get('c')).toBe(3);
+    expect(v.reperesGenerauxDeClasse.get('mp1')).toEqual({ moyenne: 11.33, min: 9, max: 14 });
+    expect(v.repereGeneralDuNiveau).toEqual({ moyenne: 11, min: 9, max: 14 });
   });
 });

@@ -133,3 +133,65 @@ export function rangsDuConseil(moyennes: Array<{ personneId: string; moyenne: nu
 
   return places;
 }
+
+/** Un repère : la moyenne d'un groupe, sa plus faible et sa meilleure moyenne. */
+export interface Repere {
+  moyenne: number;
+  min: number;
+  max: number;
+}
+
+/** Ce que la vue du conseil lit de chaque bulletin vivant. */
+export interface LigneDeVue {
+  personneId: string;
+  classeId: string;
+  matieres: Array<{ matiereId: string; moyenne: number | null }>;
+  moyenneGenerale: number | null;
+}
+
+/**
+ * **Ce que la classe ajoute au niveau** (0.04.13) — le conseil couvre un
+ * niveau ; rangs et repères de niveau sont ceux des bulletins. Ici, les
+ * mêmes **dans la classe de chaque élève** : rang de classe par matière et
+ * général, repères de classe par matière et général ; et les repères
+ * généraux du niveau. Un élève sans moyenne (dispensé, rien de noté) n'a ni
+ * rang ni place dans les repères. Pur.
+ */
+export function vueParClasse(lignes: LigneDeVue[]) {
+  const arrondi = (n: number) => Math.round(n * 100) / 100;
+  const repere = (valeurs: number[]): Repere | null =>
+    valeurs.length ? { moyenne: arrondi(valeurs.reduce((s, v) => s + v, 0) / valeurs.length), min: Math.min(...valeurs), max: Math.max(...valeurs) } : null;
+
+  const parClasse = new Map<string, LigneDeVue[]>();
+  for (const l of lignes) parClasse.set(l.classeId, [...(parClasse.get(l.classeId) ?? []), l]);
+  const matiereIds = [...new Set(lignes.flatMap((l) => l.matieres.map((m) => m.matiereId)))];
+  const moyenneDe = (l: LigneDeVue, matiereId: string) => l.matieres.find((m) => m.matiereId === matiereId)?.moyenne ?? null;
+
+  /** `personne\0matière` → rang dans la classe. */
+  const rangsDeClasse = new Map<string, number>();
+  /** personne → rang général dans la classe. */
+  const rangsGenerauxDeClasse = new Map<string, number>();
+  /** `classe\0matière` → repère ; `classe` → repère général. */
+  const reperesDeClasse = new Map<string, Repere>();
+  const reperesGenerauxDeClasse = new Map<string, Repere>();
+
+  for (const [classeId, siens] of parClasse) {
+    for (const matiereId of matiereIds) {
+      const moyennes = siens.map((l) => ({ personneId: l.personneId, moyenne: moyenneDe(l, matiereId) }));
+      for (const [personneId, rang] of rangsDuConseil(moyennes)) rangsDeClasse.set(`${personneId}\u0000${matiereId}`, rang);
+      const r = repere(moyennes.flatMap((m) => (m.moyenne === null ? [] : [m.moyenne])));
+      if (r) reperesDeClasse.set(`${classeId}\u0000${matiereId}`, r);
+    }
+    for (const [personneId, rang] of rangsDuConseil(siens.map((l) => ({ personneId: l.personneId, moyenne: l.moyenneGenerale })))) rangsGenerauxDeClasse.set(personneId, rang);
+    const g = repere(siens.flatMap((l) => (l.moyenneGenerale === null ? [] : [l.moyenneGenerale])));
+    if (g) reperesGenerauxDeClasse.set(classeId, g);
+  }
+
+  return {
+    rangsDeClasse,
+    rangsGenerauxDeClasse,
+    reperesDeClasse,
+    reperesGenerauxDeClasse,
+    repereGeneralDuNiveau: repere(lignes.flatMap((l) => (l.moyenneGenerale === null ? [] : [l.moyenneGenerale])))
+  };
+}
