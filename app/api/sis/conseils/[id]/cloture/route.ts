@@ -17,12 +17,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { conseils, conseilsValidations, periodes, personnes } from '@/db/schema';
+import { conseils, conseilsValidations, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import {
   chargesDuConseil,
-  classesDuConseil,
+  leConseilEnBase,
   degelerLeConseil,
   enTeteDuConseil,
   estGelable,
@@ -32,28 +32,13 @@ import {
 import { decompter } from '@/lib/sis/cloture';
 import { nomAffiche } from '@/lib/sis/noms';
 import { tracer } from '@/lib/sis/trace';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { logger } from '@/lib/logger';
 import { reclamationsDuConseil } from '@/lib/sis/reclamations';
 
 async function leConseil(base: ReturnType<typeof baseSis>, id: string) {
-  const [ligne] = await base
-    .select({
-      id: conseils.id,
-      periodeId: conseils.periodeId,
-      annee: conseils.annee,
-      trimestre: conseils.trimestre,
-      etat: conseils.etat,
-      exception: conseils.exception,
-      libelle: periodes.libelle
-    })
-    .from(conseils)
-    .innerJoin(periodes, eq(periodes.id, conseils.periodeId))
-    .where(eq(conseils.id, id))
-    .limit(1);
-
-  if (!ligne) return null;
-
-  return { ...ligne, classes: await classesDuConseil(base, ligne.periodeId) };
+  // Son événement s'il en a un, sinon son trimestre et son niveau (0.04.13).
+  return leConseilEnBase(base, id, (await lireLaConfiguration(base)).fuseau);
 }
 
 /** Le décompte du moment, et de quoi le lire. */

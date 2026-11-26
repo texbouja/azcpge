@@ -636,12 +636,14 @@ export const baremesLignes = pgTable(
  */
 export const conseils = pgTable('conseils', {
   id: text('id').primaryKey(),
+  /** L'événement d'Agenda d'avant 0.04.13 ; vide pour un conseil né de l'écran. */
   periodeId: text('periode_id')
-    .notNull()
     .unique()
     .references(() => periodes.id, { onDelete: 'cascade' }),
   annee: text('annee').notNull(),
   trimestre: integer('trimestre').notNull(),
+  /** **Le niveau du conseil** (0.04.13, migration 0197) : ses classes sont celles du niveau. */
+  niveau: text('niveau'),
   /** `delibere` | `attente_validations` | `clos`. */
   etat: text('etat').notNull().default('delibere'),
   /**

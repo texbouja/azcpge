@@ -8,12 +8,10 @@
  * diffère entre les deux routes, c'est **combien d'élèves elles en tirent**,
  * pas comment le conseil se charge.
  */
-import { eq } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { conseils, periodes } from '@/db/schema';
 import type { Garde } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
-import { bulletinsGelesDuConseil, classesDuConseil, enTeteDuConseil, type Bulletin } from '@/lib/sis/conseil-en-base';
+import { bulletinsGelesDuConseil, enTeteDuConseil, leConseilEnBase, type Bulletin } from '@/lib/sis/conseil-en-base';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import type { Entete } from '@/lib/sis/bulletin';
 
@@ -55,27 +53,13 @@ export async function chargerLeConseilPourBulletin(
   const configuration = await lireLaConfiguration(base);
   const maintenant = new Date();
 
-  const [conseil] = await base
-    .select({
-      id: conseils.id,
-      periodeId: conseils.periodeId,
-      annee: conseils.annee,
-      trimestre: conseils.trimestre,
-      etat: conseils.etat,
-      poidsAppele: conseils.poidsAppele,
-      poidsAtteint: conseils.poidsAtteint,
-      libelle: periodes.libelle,
-      jour: periodes.debutLe
-    })
-    .from(conseils)
-    .innerJoin(periodes, eq(periodes.id, conseils.periodeId))
-    .where(eq(conseils.id, id))
-    .limit(1);
+  // Son événement s'il en a un, sinon son trimestre et son niveau ; daté de sa clôture (0.04.13).
+  const conseil = await leConseilEnBase(base, id, configuration.fuseau);
 
   if (!conseil) return { ok: false, raison: 'introuvable' };
 
   const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
-  const sesClasses = await classesDuConseil(base, conseil.periodeId);
+  const sesClasses = conseil.classes;
 
   if (!portee.toutes && !sesClasses.some((c) => dansLaPortee(portee, c.id))) {
     return { ok: false, raison: 'introuvable' };

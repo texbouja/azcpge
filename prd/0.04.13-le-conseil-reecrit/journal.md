@@ -17,3 +17,17 @@ rattachée. Quatre fois l'option recommandée.
 Le conseil recopiait une grille puis l'éditait. Le sélecteur la remplace :
 choisir recopie, on ne retouche pas. La recopie demeure, pour qu'un conseil
 clos ne change pas si la grille d'origine change.
+
+**Question → réponse (Sadik) — les deux points du plan.** L'appréciation de
+chaque professeur sur la carte : « Oui ». Les absences : « Deux nombres abs
+justifiées et abs justifiées » — lu justifiées et non justifiées, comme le
+bulletin.
+
+**Lot 1 — ordre.** `conseils.periode_id` devient facultatif, `niveau` s'ajoute
+(unique avec année et trimestre) : migration 0197, posée avant la bascule.
+Un conseil né d'un événement (aucun en base) garderait ses classes
+d'événement ; `leConseilEnBase` le nomme de son trimestre et de son niveau
+sinon, et le date de sa clôture — c'est ce jour qui date le bulletin.
+
+**Chemin écarté — ouvrir sans le droit de tenir.** Ouvrir écrit le conseil :
+il reste à `conseils/tenir`. Qui consulte voit le conseil une fois ouvert.

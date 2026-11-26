@@ -20,11 +20,13 @@ import {
   affectations,
   appreciationsDeTrimestre,
   classes,
+  conseils,
   conseilsCoefficients,
   conseilsEleves,
   conseilsNotesGelees,
   inscriptions,
   matieres,
+  periodes,
   periodesClasses,
   personnes,
   presences,
@@ -39,6 +41,7 @@ import { moyenneGenerale, rangsDuConseil, type Poids } from '@/lib/sis/conseil';
 import { moyenne, pourAfficher } from '@/lib/sis/calcul';
 import { etatDeLAbsence } from '@/lib/sis/absences';
 import { nomAffiche } from '@/lib/sis/noms';
+import { jourDuCentre } from '@/lib/sis/horloge';
 
 type Base = ReturnType<typeof baseSis>;
 /** Un client de base, ou la transaction qui le contient — même interface pour écrire. */
@@ -79,14 +82,64 @@ export interface Bulletin {
   classeDestinationId: string | null;
 }
 
-/** Les classes que l'événement du conseil vise — son périmètre (règle 15). */
-export async function classesDuConseil(base: Base, periodeId: string) {
+/**
+ * **Les classes du conseil — son périmètre** (règle 15). Depuis 0.04.13, celles
+ * de son niveau pour l'année ; un conseil d'avant, né d'un événement, garde
+ * les classes de l'événement.
+ */
+export async function classesDuConseil(base: Base, c: { periodeId: string | null; annee: string; niveau: string | null }) {
+  if (c.niveau) {
+    return base
+      .select({ id: classes.id, nom: classes.nom, niveau: classes.niveau })
+      .from(classes)
+      .where(and(eq(classes.annee, c.annee), eq(classes.niveau, c.niveau)))
+      .orderBy(asc(classes.nom));
+  }
+  if (!c.periodeId) return [];
   return base
     .select({ id: classes.id, nom: classes.nom, niveau: classes.niveau })
     .from(periodesClasses)
     .innerJoin(classes, eq(classes.id, periodesClasses.classeId))
-    .where(eq(periodesClasses.periodeId, periodeId))
+    .where(eq(periodesClasses.periodeId, c.periodeId))
     .orderBy(asc(classes.nom));
+}
+
+/** Le nom d'un conseil né de l'écran : « Conseil du T1 — MP ». Pur. */
+export const libelleDuConseil = (trimestre: number, niveau: string) => `Conseil du T${trimestre} — ${niveau}`;
+
+/**
+ * **Un conseil, ce qui le nomme et ses classes** (0.04.13) : son événement s'il
+ * en a un ; sinon son nom se dit de son trimestre et de son niveau, et son jour
+ * est celui de sa clôture — c'est elle qui date le bulletin.
+ */
+export async function leConseilEnBase(base: Base, id: string, fuseau: string) {
+  const [ligne] = await base
+    .select({
+      id: conseils.id,
+      periodeId: conseils.periodeId,
+      annee: conseils.annee,
+      trimestre: conseils.trimestre,
+      niveau: conseils.niveau,
+      etat: conseils.etat,
+      exception: conseils.exception,
+      poidsAppele: conseils.poidsAppele,
+      poidsAtteint: conseils.poidsAtteint,
+      closLe: conseils.closLe,
+      libelleDeLEvenement: periodes.libelle,
+      jourDeLEvenement: periodes.debutLe
+    })
+    .from(conseils)
+    .leftJoin(periodes, eq(periodes.id, conseils.periodeId))
+    .where(eq(conseils.id, id))
+    .limit(1);
+  if (!ligne) return null;
+  const { libelleDeLEvenement, jourDeLEvenement, ...c } = ligne;
+  return {
+    ...c,
+    libelle: libelleDeLEvenement ?? libelleDuConseil(c.trimestre, c.niveau ?? '—'),
+    jour: jourDeLEvenement ?? (c.closLe ? jourDuCentre(c.closLe, fuseau) : jourDuCentre(new Date(), fuseau)),
+    classes: await classesDuConseil(base, c)
+  };
 }
 
 /** La liste de l'en-tête, telle que le conseil l'a posée. */

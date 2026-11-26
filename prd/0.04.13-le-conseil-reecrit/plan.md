@@ -88,10 +88,9 @@ fin d'année : mêmes règles qu'aujourd'hui, rattachées au nouveau conseil.
 | 6 — **la clôture** | validations, gel, bulletins, décisions, sur le nouveau conseil |
 | 7 — **recette** | au téléphone et au bureau, un conseil de T1 MP déroulé |
 
-## À trancher
+## Tranché
 
-1. **L'appréciation par matière** des professeurs (règle 24) : elle reste sur
-   le bulletin. Doit-elle se lire aussi sur la carte, sous chaque matière ?
-   *Recommandé* : oui, repliée, une ligne.
-2. **Les absences** (justifiées, non justifiées) sur la carte : *Recommandé* :
-   oui, en données, sous la moyenne générale.
+1. **L'appréciation par matière** des professeurs se lit sur la carte, sous
+   chaque matière, repliée sur une ligne (Sadik, 26 nov. : « Oui »).
+2. **Les absences** : deux nombres sur la carte, absences justifiées et
+   absences non justifiées (Sadik, 26 nov.).

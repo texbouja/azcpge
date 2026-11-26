@@ -20,18 +20,16 @@ import {
   baremes,
   baremesLignes,
   classes,
-  conseils,
   conseilsCoefficients,
   conseilsEleves,
   inscriptions,
   matieres,
-  periodes,
   personnes
 } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
-import { bulletinsDuConseil, classesDuConseil, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
+import { bulletinsDuConseil, leConseilEnBase, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
 import { filiereDuConseil } from '@/lib/sis/conseil';
 import { examinerLAppreciation } from '@/lib/sis/appreciation';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
@@ -40,25 +38,8 @@ import { logger } from '@/lib/logger';
 
 /** Le conseil, son événement, et les classes qu'il vise. */
 async function leConseil(base: ReturnType<typeof baseSis>, id: string) {
-  const [ligne] = await base
-    .select({
-      id: conseils.id,
-      periodeId: conseils.periodeId,
-      annee: conseils.annee,
-      trimestre: conseils.trimestre,
-      etat: conseils.etat,
-      exception: conseils.exception,
-      libelle: periodes.libelle,
-      jour: periodes.debutLe
-    })
-    .from(conseils)
-    .innerJoin(periodes, eq(periodes.id, conseils.periodeId))
-    .where(eq(conseils.id, id))
-    .limit(1);
-
-  if (!ligne) return null;
-
-  return { ...ligne, classes: await classesDuConseil(base, ligne.periodeId) };
+  // Son événement s'il en a un, sinon son trimestre et son niveau (0.04.13).
+  return leConseilEnBase(base, id, (await lireLaConfiguration(base)).fuseau);
 }
 
 export async function GET(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {

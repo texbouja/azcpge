@@ -1,23 +1,23 @@
 /**
- * **Les conseils de classe** (chantier 0.04, lot 7, règles 15 à 17).
+ * **Les conseils de classe** (chantier 0.04, lot 7, règles 15 à 17 ;
+ * réécrits en 0.04.13).
  *
- * **Un conseil naît dans l'agenda**, et sa sélection de classes est
- * auto-suffisante : elle décide du périmètre du rang comme des grilles qu'on
- * peut charger. Rien de cela n'a à vivre ici.
+ * **Un conseil existe de lui-même, par trimestre et par niveau** (Sadik,
+ * 26 nov. 2026) : T1 MP couvre MP*, MP1 et MP2. L'Agenda n'y est pour rien.
+ * Il s'écrit en base à son ouverture.
  *
- * `GET` liste les conseils de l'année, avec leur état et leur décompte.
- * `POST` en ouvre un sur un événement d'agenda de nature `conseil`.
+ * `GET` liste les conseils de l'année — un par trimestre et par niveau —,
+ * avec leur état et leur décompte. `POST { trimestre, niveau }` en ouvre un.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { conseils, conseilsValidations, periodes, personnes, trimestres } from '@/db/schema';
+import { classes, conseils, conseilsValidations, personnes, trimestres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
-import { chargesDuConseil, classesDuConseil, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
+import { chargesDuConseil, classesDuConseil, enTeteDuConseil, libelleDuConseil } from '@/lib/sis/conseil-en-base';
 import { filiereDuConseil } from '@/lib/sis/conseil';
 import { decompter } from '@/lib/sis/cloture';
-import { trimestreDuJour } from '@/lib/sis/devoir';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { tracer } from '@/lib/sis/trace';
@@ -35,30 +35,36 @@ export async function GET(request: NextRequest) {
     const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
     const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
 
-    /** Les événements d'agenda de nature `conseil` — c'est d'eux qu'ils naissent. */
-    const evenements = await base
-      .select({
-        periodeId: periodes.id,
-        libelle: periodes.libelle,
-        jour: periodes.debutLe,
-        conseilId: conseils.id,
-        etat: conseils.etat,
-        exception: conseils.exception,
-        trimestre: conseils.trimestre,
-        poidsAppele: conseils.poidsAppele,
-        poidsAtteint: conseils.poidsAtteint,
-        closLe: conseils.closLe
-      })
-      .from(periodes)
-      .leftJoin(conseils, eq(conseils.periodeId, periodes.id))
-      .where(and(eq(periodes.type, 'conseil'), eq(periodes.annee, annee)))
-      .orderBy(asc(periodes.debutLe));
-
     const bornes = await base
       .select({ id: trimestres.id, rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin })
       .from(trimestres)
       .where(eq(trimestres.annee, annee))
       .orderBy(asc(trimestres.rang));
+
+    /** Les niveaux de l'année, et leurs classes : un conseil par trimestre et par niveau. */
+    const lesClasses = await base
+      .select({ id: classes.id, nom: classes.nom, niveau: classes.niveau })
+      .from(classes)
+      .where(eq(classes.annee, annee))
+      .orderBy(asc(classes.niveau), asc(classes.nom));
+    const niveaux = [...new Set(lesClasses.map((c) => c.niveau))];
+    const ouvertsEnBase = await base
+      .select({
+        conseilId: conseils.id,
+        trimestre: conseils.trimestre,
+        niveau: conseils.niveau,
+        etat: conseils.etat,
+        exception: conseils.exception,
+        closLe: conseils.closLe
+      })
+      .from(conseils)
+      .where(and(eq(conseils.annee, annee), isNotNull(conseils.niveau)));
+    const evenements = bornes.flatMap((t) =>
+      niveaux.map((niveau) => {
+        const c = ouvertsEnBase.find((x) => x.trimestre === t.rang && x.niveau === niveau);
+        return { trimestre: t.rang, niveau, conseilId: c?.conseilId ?? null, etat: c?.etat ?? null, exception: c?.exception ?? false, closLe: c?.closLe ?? null };
+      })
+    );
 
     const ouverts = evenements.filter((e) => e.conseilId).map((e) => e.conseilId!);
 
@@ -76,7 +82,7 @@ export async function GET(request: NextRequest) {
     const lignes = [];
 
     for (const e of evenements) {
-      const sesClasses = await classesDuConseil(base, e.periodeId);
+      const sesClasses = lesClasses.filter((c) => c.niveau === e.niveau);
 
       /**
        * **Hors portée, on ne montre pas.** Un conseil dont aucune classe ne
@@ -87,14 +93,15 @@ export async function GET(request: NextRequest) {
       const enTete = e.conseilId ? await enTeteDuConseil(base, e.conseilId) : [];
 
       lignes.push({
-        periodeId: e.periodeId,
-        libelle: e.libelle,
-        jour: e.jour,
+        /** Ce qui le désigne avant qu'il soit ouvert. */
+        cle: `${e.trimestre}:${e.niveau}`,
+        niveau: e.niveau,
+        libelle: libelleDuConseil(e.trimestre, e.niveau),
         classes: sesClasses.map((c) => c.nom),
         classeIds: sesClasses.map((c) => c.id),
         /** C'est elle qui dit quelles grilles s'offrent au chargement (règle 15). */
         filiere: filiereDuConseil(sesClasses.map((c) => c.niveau)),
-        trimestre: e.trimestre ?? trimestreDuJour(e.jour, bornes)?.rang ?? null,
+        trimestre: e.trimestre,
         conseilId: e.conseilId,
         etat: e.etat ?? null,
         exception: e.exception ?? false,
@@ -139,11 +146,9 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * **POST — ouvrir un conseil sur un événement d'agenda.**
- *
- * Il naît là et nulle part ailleurs (règle 15) : l'événement porte déjà la
- * date, qui donne le trimestre, et la sélection de classes, qui donne le
- * périmètre. Ouvrir, c'est donc reconnaître ce qui est déjà décidé.
+ * **POST — ouvrir un conseil** `{ trimestre, niveau }` (0.04.13). Le trimestre
+ * est celui de l'année, le niveau celui de ses classes ; ouvrir un conseil
+ * déjà ouvert rend le sien.
  */
 export async function POST(request: NextRequest) {
   const verdict = await exigerEcran(request, 'conseils', 'tenir', 'ecriture');
@@ -151,47 +156,29 @@ export async function POST(request: NextRequest) {
 
   const { garde } = verdict;
   const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-  const periodeId = typeof corps.periodeId === 'string' ? corps.periodeId.trim() : '';
+  const rang = typeof corps.trimestre === 'number' ? corps.trimestre : Number(corps.trimestre);
+  const niveau = typeof corps.niveau === 'string' ? corps.niveau.trim() : '';
 
   try {
     const base = baseSis();
     const configuration = await lireLaConfiguration(base);
     const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
 
-    const [periode] = await base.select().from(periodes).where(eq(periodes.id, periodeId)).limit(1);
-    if (!periode) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
-
-    // **Un conseil se tient sur un conseil.** Ouvrir sur un DS donnerait une
-    // délibération que rien ne rattache au métier.
-    if (periode.type !== 'conseil') {
-      return NextResponse.json({ error: 'nature_non_conseil', nature: periode.type }, { status: 409 });
-    }
-
-    const sesClasses = await classesDuConseil(base, periodeId);
-
-    // **Sans classe, personne à délibérer.** Le périmètre du rang serait vide.
-    if (sesClasses.length === 0) {
-      return NextResponse.json({ error: 'sans_classe' }, { status: 409 });
-    }
-
-    const bornes = await base
-      .select({ id: trimestres.id, rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin })
+    const [trimestre] = await base
+      .select({ rang: trimestres.rang })
       .from(trimestres)
-      .where(eq(trimestres.annee, periode.annee))
-      .orderBy(asc(trimestres.rang));
+      .where(and(eq(trimestres.annee, annee), eq(trimestres.rang, rang)))
+      .limit(1);
+    if (!trimestre) return NextResponse.json({ error: 'trimestre_inconnu', champs: ['trimestre'] }, { status: 400 });
 
-    const trimestre = trimestreDuJour(periode.debutLe, bornes);
-
-    // Hors de l'année scolaire, pas de trimestre — donc aucune colonne de
-    // bulletin où aller (règle 8).
-    if (!trimestre) {
-      return NextResponse.json({ error: 'hors_annee_scolaire', jour: periode.debutLe }, { status: 409 });
-    }
+    const sesClasses = await classesDuConseil(base, { periodeId: null, annee, niveau });
+    // **Sans classe, personne à délibérer.** Le périmètre du rang serait vide.
+    if (!niveau || sesClasses.length === 0) return NextResponse.json({ error: 'sans_classe', champs: ['niveau'] }, { status: 409 });
 
     const [deja] = await base
       .select({ id: conseils.id })
       .from(conseils)
-      .where(eq(conseils.periodeId, periodeId))
+      .where(and(eq(conseils.annee, annee), eq(conseils.trimestre, trimestre.rang), eq(conseils.niveau, niveau)))
       .limit(1);
 
     if (deja) return NextResponse.json({ id: deja.id, ouvert: false });
@@ -204,13 +191,17 @@ export async function POST(request: NextRequest) {
 
     const id = crypto.randomUUID();
 
-    await base.insert(conseils).values({
-      id,
-      periodeId,
-      annee: periode.annee,
-      trimestre: trimestre.rang,
-      ouvertPar: ouvreur?.id ?? null
-    });
+    await base
+      .insert(conseils)
+      .values({ id, annee, trimestre: trimestre.rang, niveau, ouvertPar: ouvreur?.id ?? null })
+      .onConflictDoNothing();
+    // Deux ouvertures croisées : la seconde rend le conseil de la première.
+    const [ouvert] = await base
+      .select({ id: conseils.id })
+      .from(conseils)
+      .where(and(eq(conseils.annee, annee), eq(conseils.trimestre, trimestre.rang), eq(conseils.niveau, niveau)))
+      .limit(1);
+    if (ouvert && ouvert.id !== id) return NextResponse.json({ id: ouvert.id, ouvert: false });
 
     await tracer({
       sujet: garde.adresse,
@@ -218,7 +209,7 @@ export async function POST(request: NextRequest) {
       genre: 'ecriture',
       objet: 'conseil',
       objetId: id,
-      detail: `« ${periode.libelle} » ouvert (T${trimestre.rang}, ${sesClasses.length} classe(s))`
+      detail: `« ${libelleDuConseil(trimestre.rang, niveau)} » ouvert (${sesClasses.length} classe(s))`
     });
 
     return NextResponse.json({ id, ouvert: true, trimestre: trimestre.rang, annee });

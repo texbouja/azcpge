@@ -80,10 +80,11 @@ interface Etat {
   peutTenir: boolean;
 }
 
+/** Un conseil de la liste : un par trimestre et par niveau (0.04.13), ouvert ou non. */
 interface Ligne {
-  periodeId: string;
+  cle: string;
+  niveau: string;
   libelle: string;
-  jour: string;
   classes: string[];
   filiere: string | null;
   trimestre: number | null;
@@ -125,11 +126,11 @@ export function Conseils() {
     charger();
   }, [charger]);
 
-  const ouvrir = async (periodeId: string) => {
+  const ouvrir = async (c: Ligne) => {
     const r = await apiFetch("/api/sis/conseils", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ periodeId }),
+      body: JSON.stringify({ trimestre: c.trimestre, niveau: c.niveau }),
     });
 
     if (!r.ok) {
@@ -186,11 +187,10 @@ export function Conseils() {
           <ul className="space-y-1">
             {liste.conseils.map((c) => (
               <li
-                key={c.periodeId}
+                key={c.cle}
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border px-3 py-2.5 text-sm"
               >
                 <span className="font-medium">{c.libelle}</span>
-                <span className="text-muted-foreground tabular-nums">{c.jour}</span>
                 <span className="text-muted-foreground">{c.classes.join(" · ")}</span>
 
                 {/* Une donnée, pas une phrase : l'état du conseil. */}
@@ -241,7 +241,7 @@ export function Conseils() {
                 ) : (
                   liste.peutTenir && (
                     <button
-                      onClick={() => ouvrir(c.periodeId)}
+                      onClick={() => ouvrir(c)}
                       title={t("conseils_ouvrir_aide")}
                       className="ms-auto rounded-md border border-primary/50 px-2 py-1 text-xs text-primary hover:bg-primary/10"
                     >
