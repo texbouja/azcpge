@@ -209,7 +209,8 @@ export async function grillesDesMoyennes(
           trimestre: trimestreDuJour(d.jour, bornes)?.rang ?? null,
           coefficient: d.coefficient,
           sansEchelle: d.source !== 'colles' && (d.noteMin20 === null || d.noteMax20 === null),
-          rendu: d.source === 'colles' || d.renduLe !== null
+          rendu: d.source === 'colles' || d.renduLe !== null,
+          source: d.source
         })),
         eleves: sesEleves.filter((e) => !estDispense(dispenses, e.personneId, matiereId)).map((e) => ({
           personneId: e.personneId,

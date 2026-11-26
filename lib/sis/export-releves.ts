@@ -13,7 +13,7 @@
  * (son code d'inscription), `NOM`, `PRÉNOM` — les en-têtes que lisent les
  * imports du centre, pour qu'un relevé se recoupe d'un fichier à l'autre.
  */
-import { moyenneIndicative, moyennesDeLaGrille } from '@/lib/sis/moyennes';
+import { moyenneIndicative, moyennesDeLaGrille, numerosDesDevoirs } from '@/lib/sis/moyennes';
 import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
 import type { GrilleRangee } from '@/lib/sis/releve-par-matiere';
 import type { TableauDeColles } from '@/lib/sis/tableau-de-colles';
@@ -97,16 +97,19 @@ export function feuillesParMatiere(grilles: GrilleRangee[], { trimestre = null, 
     const moyennes = moyennesDeLaGrille({ devoirs, eleves: g.eleves }, (d) => Number(d.coefficient));
     const rangs = g.rangs[trimestre === null ? '' : String(trimestre)] ?? {};
     const n = devoirs.length;
+    // « DS 1 », « DS 2 »… sur l'année ; « Colle » pour la moyenne de colles — comme l'écran (26 nov. 2026).
+    const numeros = numerosDesDevoirs(g.devoirs);
+    const titre = (id: string) => (numeros.get(id) === 'colle' ? 'Colle' : `DS ${numeros.get(id)}`);
     const entete1: Array<Cellule | null> = [
       ...enteteDIdentite(),
-      ...devoirs.map((d) => gras(d.libelle, { align: 'center' })),
+      ...devoirs.map((d) => gras(titre(d.id), { align: 'center' })),
       gras('Moyenne', { rowSpan: 2, align: 'center' }),
       gras('Rang', { columnSpan: 2, align: 'center' }),
       null
     ];
     const entete2: Array<Cellule | null> = [
       ...sousEnteteDIdentite(),
-      ...devoirs.map((d) => ({ value: `${jjmm(d.jour)} · coef. ${Number(d.coefficient)}`, type: String, align: 'center' as const })),
+      ...devoirs.map((d) => ({ value: numeros.get(d.id) === 'colle' ? `coef. ${Number(d.coefficient)}` : `${jjmm(d.jour)} · coef. ${Number(d.coefficient)}`, type: String, align: 'center' as const })),
       null,
       gras('Classe', { align: 'center' }),
       gras(g.niveau, { align: 'center' })

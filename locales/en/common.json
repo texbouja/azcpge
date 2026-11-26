@@ -5251,6 +5251,8 @@
     "moyennes_vide": "No averages concern you.",
     "moyennes_aucune": "No marks entered.",
     "moyennes_colonne": "Average",
+    "moyennes_ds": "Test {n}",
+    "moyennes_colle": "Colle",
     "moyennes_rang_classe": "Class rank",
     "moyennes_rang_niveau": "{niveau} rank",
     "moyennes_colonne_aide": "Computed in the page — it is not in the database.",

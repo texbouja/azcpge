@@ -5251,6 +5251,8 @@
     "moyennes_vide": "Aucune moyenne ne vous concerne.",
     "moyennes_aucune": "Aucune note saisie.",
     "moyennes_colonne": "Moyenne",
+    "moyennes_ds": "DS {n}",
+    "moyennes_colle": "Colle",
     "moyennes_rang_classe": "Rang classe",
     "moyennes_rang_niveau": "Rang {niveau}",
     "moyennes_colonne_aide": "Calculée dans la page — elle n’est pas en base.",

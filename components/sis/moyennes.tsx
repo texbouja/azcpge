@@ -11,6 +11,7 @@ import {
   type DevoirDeGrille,
   type Grille,
   type Moyenne,
+  numerosDesDevoirs,
 } from "@/lib/sis/moyennes";
 import { cn } from "@/lib/utils";
 import { ChoixDesClasses, ChoixDesMatieres } from "@/components/sis/choix-des-releves";
@@ -38,7 +39,7 @@ import { useEtatDeLEcran, useListeDeLEcran } from "@/hooks/use-etat-de-l-ecran";
  * chose.
  */
 /** La grille, son niveau, et les rangs de ses élèves, calculés au serveur sur le niveau entier. */
-type GrilleRangee = Grille & { niveau: string; rangs: RangsDeLaGrille };
+type GrilleRangee = Grille & { niveau: string; rangs: RangsDeLaGrille; numeros?: Map<string, number | "colle"> };
 
 interface Etat {
   annee: string;
@@ -120,6 +121,8 @@ export function Moyennes({
     const classes = classesVues;
     return etat.grilles
       .filter((g) => classes.includes(g.classeId) && (!matieresCochees.length || matieresCochees.includes(g.matiereId)))
+      // Les numéros se comptent sur l'année : le DS du T2 reste « DS 3 », trimestre filtré ou non.
+      .map((g) => ({ ...g, numeros: numerosDesDevoirs(g.devoirs) }))
       .map((g) =>
         trimestre
           ? { ...g, devoirs: g.devoirs.filter((d) => String(d.trimestre) === trimestre) }
@@ -248,6 +251,7 @@ function GrilleDeMatiere({
   const [enCours, setEnCours] = useState(false);
 
   const enAttente = grille.devoirs.some((d) => saisis[d.id] !== appliques[d.id]);
+  const numeros = grille.numeros ?? numerosDesDevoirs(grille.devoirs);
 
   const rangs = grille.rangs[trimestre === null ? "" : String(trimestre)] ?? {};
 
@@ -330,10 +334,16 @@ function GrilleDeMatiere({
               {grille.devoirs.map((d) => (
                 <th key={d.id} className="px-2 py-1 font-normal whitespace-nowrap">
                   <div className="space-y-1">
-                    <div className="tabular-nums" title={d.libelle}>
-                      {d.jour.slice(5)}
-                      {d.trimestre !== null && (
-                        <span className="ms-1">{t("devoirs_trimestre", { rang: d.trimestre })}</span>
+                    {/* « DS n », la date en sous-titre ; « Colle » seule pour la moyenne de colles. */}
+                    <div title={d.libelle}>
+                      <div className="font-medium text-foreground">
+                        {numeros.get(d.id) === "colle" ? t("moyennes_colle") : t("moyennes_ds", { n: numeros.get(d.id) as number })}
+                      </div>
+                      {numeros.get(d.id) !== "colle" && (
+                        <div className="tabular-nums">
+                          {`${d.jour.slice(8, 10)}/${d.jour.slice(5, 7)}`}
+                          {d.trimestre !== null && <span className="ms-1">{t("devoirs_trimestre", { rang: d.trimestre })}</span>}
+                        </div>
                       )}
                     </div>
 

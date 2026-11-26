@@ -43,7 +43,7 @@ describe('feuillesParMatiere', () => {
     expect(f.sheet).toBe('MPETOILE Mathématiques');
     expect(f.stickyColumnsCount).toBe(3);
     const relu = (await readExcelFile(await writeExcelFile([f] as never).toBuffer()))[0].data;
-    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'DS Maths 1', 'DS Maths 2', 'DS Maths 3', 'Moyenne', 'Rang', null]);
+    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'DS 1', 'DS 2', 'DS 3', 'Moyenne', 'Rang', null]);
     expect(relu[1]).toEqual([null, null, null, '12/09 · coef. 1', '10/10 · coef. 2', '16/01 · coef. 1', null, 'Classe', 'MP']);
     expect(relu[2]).toEqual(['I2026-014', 'ADIB', 'Sami', 10, 16, 12, 13.5, 1, 3]);
     // Inconnu des identités : son nom affiché tient lieu de nom.
@@ -53,7 +53,7 @@ describe('feuillesParMatiere', () => {
   it('le trimestre réduit aux devoirs du trimestre, et ses rangs', async () => {
     const [f] = feuillesParMatiere([grille], { trimestre: 1, identites });
     const relu = (await readExcelFile(await writeExcelFile([f] as never).toBuffer()))[0].data;
-    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'DS Maths 1', 'DS Maths 2', 'Moyenne', 'Rang', null]);
+    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'DS 1', 'DS 2', 'Moyenne', 'Rang', null]);
     expect(relu[2]).toEqual(['I2026-014', 'ADIB', 'Sami', 10, 16, 14, 1, 2]);
   });
 });

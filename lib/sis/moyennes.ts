@@ -23,6 +23,8 @@ export interface DevoirDeGrille {
    * toujours pour un devoir « Colles », dont les notes se lisent à mesure.
    */
   rendu?: boolean;
+  /** `colles` : la colonne porte la moyenne de colles du trimestre (0.22, lot 9) — elle s'intitule « Colle ». */
+  source?: string | null;
 }
 
 export interface EleveDeGrille {
@@ -217,4 +219,16 @@ export function moyenneIndicative(
   const total = pesees.reduce((s, p) => s + p.poids, 0);
   if (total === 0) return null;
   return Math.round((pesees.reduce((s, p) => s + p.note * p.poids, 0) / total) * 100) / 100;
+}
+
+/**
+ * **Le titre d'une colonne** (Sadik, 26 nov. 2026) : « DS 1 », « DS 2 »… dans
+ * l'ordre des jours, sur l'année de la grille ; la colonne qui porte la
+ * moyenne de colles s'intitule « Colle », sans numéro ni date. Pur.
+ */
+export function numerosDesDevoirs(devoirs: Array<{ id: string; jour: string; source?: string | null }>): Map<string, number | 'colle'> {
+  const numeros = new Map<string, number | 'colle'>();
+  let k = 0;
+  for (const d of [...devoirs].sort((a, b) => a.jour.localeCompare(b.jour))) numeros.set(d.id, d.source === 'colles' ? 'colle' : ++k);
+  return numeros;
 }
