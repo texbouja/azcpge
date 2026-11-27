@@ -40,7 +40,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     });
     const p = request.nextUrl.searchParams;
     const classe = p.get('classe') ?? '';
-    const lignes = trierLesBulletins(bulletins.filter((b) => !classe || b.classeId === classe), p.get('tri') ?? '');
+    const lignes = trierLesBulletins(bulletins.filter((b) => !classe || b.classeId === classe), p.get('tri') ?? '', p.get('par-classe') === '1');
     if (!lignes.length) return NextResponse.json({ error: 'rien_a_exporter' }, { status: 404 });
 
     const nomDeClasse = classe ? conseil.classes.find((c) => c.id === classe)?.nom : null;

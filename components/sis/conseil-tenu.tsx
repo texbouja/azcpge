@@ -160,8 +160,10 @@ export function ConseilTenu({ conseilId, onFerme, onCloture }: { conseilId: stri
   const exporter = async (): Promise<ObtenuDExport> => {
     const q = new URLSearchParams();
     if (classe) q.set("classe", classe);
-    const tri = new URLSearchParams(window.location.search).get("tri-conseil");
+    const adresse = new URLSearchParams(window.location.search);
+    const tri = adresse.get("tri-conseil");
     if (tri) q.set("tri", tri);
+    if (adresse.get("par-classe") !== "0") q.set("par-classe", "1");
     const r = await apiFetch(`/api/sis/conseils/${conseilId}/export?${q}`, { headers: getActiveAccountSlotHeaders() });
     if (!r.ok) return r.status === 404 ? "rien" : "echec";
     const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "conseil.xlsx";
@@ -547,7 +549,10 @@ function GrilleDuConseil({ etat, bulletins: servis, onEleve }: { etat: Etat; bul
   const t = useTranslations("sis");
   const matieres = etat.enTete;
   const [tri, setTri] = useEtatDeLEcran("tri-conseil");
-  const bulletins = useMemo(() => trierLesBulletins(servis, tri), [servis, tri]);
+  // Cochée par défaut : l'ordre d'origine, classe par classe ; le tri joue dans chaque classe.
+  const [parClasseLu, setParClasse] = useEtatDeLEcran("par-classe", "1");
+  const parClasse = parClasseLu === "1";
+  const bulletins = useMemo(() => trierLesBulletins(servis, tri, parClasse), [servis, tri, parClasse]);
   /** Un clic trie, le suivant inverse : l'alphabet monte d'abord, une moyenne descend d'abord. */
   const trier = (cle: string) => {
     const [actuelle, sens] = tri.split(":");
@@ -567,7 +572,13 @@ function GrilleDuConseil({ etat, bulletins: servis, onEleve }: { etat: Etat; bul
           <thead className="sticky top-0 z-20 bg-muted text-xs text-muted-foreground shadow-[0_1px_0_var(--color-border),0_4px_6px_-2px_rgb(0_0_0_/_0.18)]">
             <tr>
               <th rowSpan={2} className="sticky start-0 z-30 bg-muted px-2 py-1 text-start font-normal" aria-sort={sensDe("eleve") === "asc" ? "ascending" : sensDe("eleve") === "desc" ? "descending" : "none"}>
-                <BoutonDeTri libelle={t("conseils_eleve")} sens={sensDe("eleve")} titre={t("conseils_trier_alpha")} onClick={() => trier("eleve")} />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                  <BoutonDeTri libelle={t("conseils_eleve")} sens={sensDe("eleve")} titre={t("conseils_trier_alpha")} onClick={() => trier("eleve")} />
+                  <label className="inline-flex items-center gap-1" title={t("conseils_par_classe_aide")}>
+                    <input type="checkbox" checked={parClasse} onChange={(e) => setParClasse(e.target.checked ? "1" : "0")} className="h-3 w-3" />
+                    {t("conseils_par_classe")}
+                  </label>
+                </div>
               </th>
               {matieres.map((m) => (
                 <th key={m.matiereId} colSpan={3} className={cn(th, sep)} title={`${t("conseils_coef")} ${m.coefficient}`}>

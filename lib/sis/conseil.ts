@@ -200,18 +200,26 @@ export function vueParClasse(lignes: LigneDeVue[]) {
  * **Le tri de la grille** (27 nov. 2026) : `eleve:asc|desc` — l'ordre
  * alphabétique, nom puis prénom ; `<matière|generale>:asc|desc` — la moyenne.
  * Sans moyenne (dispensé, rien de noté), un élève va en bas dans les deux
- * sens. Vide : l'ordre servi, classe puis nom. Pur.
+ * sens. Vide : l'ordre servi, classe puis nom. `parClasse` garde les classes
+ * groupées et trie dans chacune. Pur.
  */
-export function trierLesBulletins<B extends { eleve: string; triAlphabetique?: string; moyenneGenerale: number | null; matieres: Array<{ matiereId: string; moyenne: number | null; dispense?: boolean }> }>(bulletins: B[], tri: string): B[] {
+export function trierLesBulletins<
+  B extends { eleve: string; classe?: string; triAlphabetique?: string; moyenneGenerale: number | null; matieres: Array<{ matiereId: string; moyenne: number | null; dispense?: boolean }> }
+>(bulletins: B[], tri: string, parClasse = false): B[] {
   const [cle, sens] = tri.split(':');
-  if (!cle) return bulletins;
   const signe = sens === 'desc' ? -1 : 1;
-  if (cle === 'eleve') return [...bulletins].sort((a, b) => signe * (a.triAlphabetique ?? a.eleve).localeCompare(b.triAlphabetique ?? b.eleve, 'fr', { sensitivity: 'base' }));
   const moyenne = (b: B) => (cle === 'generale' ? b.moyenneGenerale : (b.matieres.find((m) => m.matiereId === cle && !m.dispense)?.moyenne ?? null));
-  return [...bulletins].sort((a, b) => {
+  const comparer = (a: B, b: B): number => {
+    if (!cle) return 0;
+    if (cle === 'eleve') return signe * (a.triAlphabetique ?? a.eleve).localeCompare(b.triAlphabetique ?? b.eleve, 'fr', { sensitivity: 'base' });
     const x = moyenne(a);
     const y = moyenne(b);
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
     return signe * (x - y);
-  });
+  };
+  if (!cle && !parClasse) return bulletins;
+  // **Par classe** (27 nov. 2026) : les classes dans l'ordre servi, le tri dans chacune ; sans tri, l'ordre d'origine.
+  const rangDeClasse = new Map<string, number>();
+  for (const b of bulletins) if (!rangDeClasse.has(b.classe ?? '')) rangDeClasse.set(b.classe ?? '', rangDeClasse.size);
+  return [...bulletins].sort((a, b) => (parClasse ? rangDeClasse.get(a.classe ?? '')! - rangDeClasse.get(b.classe ?? '')! : 0) || comparer(a, b));
 }
