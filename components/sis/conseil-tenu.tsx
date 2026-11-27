@@ -539,7 +539,7 @@ function GrilleDuConseil({ etat, bulletins, onEleve }: { etat: Etat; bulletins: 
     <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
       <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 z-20 bg-muted text-xs text-muted-foreground shadow-[0_1px_0_var(--color-border)]">
+          <thead className="sticky top-0 z-20 bg-muted text-xs text-muted-foreground shadow-[0_1px_0_var(--color-border),0_4px_6px_-2px_rgb(0_0_0_/_0.18)]">
             <tr>
               <th rowSpan={2} className="sticky start-0 z-30 bg-muted px-2 py-1 text-start font-normal">{t("conseils_eleve")}</th>
               {matieres.map((m) => (
