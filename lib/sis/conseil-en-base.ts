@@ -70,6 +70,8 @@ export interface ColonneDeMatiere {
 export interface Bulletin {
   personneId: string;
   eleve: string;
+  /** « NOM Prénom » : l'ordre alphabétique de la grille du conseil (0.04.13). */
+  triAlphabetique?: string;
   classeId: string;
   classe: string;
   matieres: ColonneDeMatiere[];
@@ -521,6 +523,7 @@ async function assemblerBulletins(
     return {
       personneId: e.personneId,
       eleve: nomAffiche(e.prenom, e.nom),
+      triAlphabetique: `${e.nom} ${e.prenom}`,
       classeId: e.classeId,
       classe: e.classe,
       matieres: colonnes,

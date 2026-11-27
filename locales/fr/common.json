@@ -5204,6 +5204,8 @@
     "conseils_dispense_court": "disp.",
     "conseils_rang_classe_aide": "Rang dans la classe",
     "conseils_rang_niveau_aide": "Rang dans le niveau",
+    "conseils_trier_alpha": "Trier par ordre alphabétique",
+    "conseils_trier_moyenne": "Trier par moyenne",
     "erreur_conseil_clos": "Ce conseil est clos : plus rien ne s’y édite.",
     "erreur_nature_non_conseil": "Cet événement n’est pas un conseil.",
     "erreur_grille_hors_filiere": "Cette grille n’est pas de la filière du conseil.",

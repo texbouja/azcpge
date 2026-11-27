@@ -5204,6 +5204,8 @@
     "conseils_dispense_court": "exempt",
     "conseils_rang_classe_aide": "Rank in the class",
     "conseils_rang_niveau_aide": "Rank in the level",
+    "conseils_trier_alpha": "Sort alphabetically",
+    "conseils_trier_moyenne": "Sort by average",
     "erreur_conseil_clos": "This council is closed: nothing can be edited.",
     "erreur_nature_non_conseil": "This event is not a council.",
     "erreur_grille_hors_filiere": "This weighting is not from the council’s stream.",

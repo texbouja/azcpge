@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, FileDown, LayoutGrid, Link as LinkIcon, Loader2, RefreshCw, Rows3 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, FileDown, LayoutGrid, Link as LinkIcon, Loader2, RefreshCw, Rows3 } from "lucide-react";
 import { OeilPdf } from "@/components/lms/lecture-pdf";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -52,6 +52,7 @@ interface Colonne {
 interface Bulletin {
   personneId: string;
   eleve: string;
+  triAlphabetique?: string;
   classeId: string;
   classe: string;
   matieres: Colonne[];
@@ -90,6 +91,26 @@ const pdfDe = (adresse: string) => async () => {
   if (!r.ok) throw new Error(String(r.status));
   return r.blob();
 };
+
+/**
+ * **Le tri de la grille** (27 nov. 2026) : `eleve:asc|desc` — l'ordre
+ * alphabétique, nom puis prénom ; `<matière|generale>:asc|desc` — la moyenne.
+ * Sans moyenne (dispensé, rien de noté), un élève va en bas dans les deux
+ * sens. Vide : l'ordre servi, classe puis nom. Pur.
+ */
+export function trierLesBulletins<B extends { eleve: string; triAlphabetique?: string; moyenneGenerale: number | null; matieres: Array<{ matiereId: string; moyenne: number | null; dispense?: boolean }> }>(bulletins: B[], tri: string): B[] {
+  const [cle, sens] = tri.split(":");
+  if (!cle) return bulletins;
+  const signe = sens === "desc" ? -1 : 1;
+  if (cle === "eleve") return [...bulletins].sort((a, b) => signe * (a.triAlphabetique ?? a.eleve).localeCompare(b.triAlphabetique ?? b.eleve, "fr", { sensitivity: "base" }));
+  const moyenne = (b: B) => (cle === "generale" ? b.moyenneGenerale : (b.matieres.find((m) => m.matiereId === cle && !m.dispense)?.moyenne ?? null));
+  return [...bulletins].sort((a, b) => {
+    const x = moyenne(a);
+    const y = moyenne(b);
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+    return signe * (x - y);
+  });
+}
 
 /** Un nombre de la grille, ou rien. */
 const n = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
@@ -527,9 +548,18 @@ function Carte({
 }
 
 /** Le mode Grille : une ligne par élève, chaque matière et la moyenne générale avec leurs deux rangs. */
-function GrilleDuConseil({ etat, bulletins, onEleve }: { etat: Etat; bulletins: Bulletin[]; onEleve: (id: string) => void }) {
+function GrilleDuConseil({ etat, bulletins: servis, onEleve }: { etat: Etat; bulletins: Bulletin[]; onEleve: (id: string) => void }) {
   const t = useTranslations("sis");
   const matieres = etat.enTete;
+  const [tri, setTri] = useEtatDeLEcran("tri-conseil");
+  const bulletins = useMemo(() => trierLesBulletins(servis, tri), [servis, tri]);
+  /** Un clic trie, le suivant inverse : l'alphabet monte d'abord, une moyenne descend d'abord. */
+  const trier = (cle: string) => {
+    const [actuelle, sens] = tri.split(":");
+    const premier = cle === "eleve" ? "asc" : "desc";
+    setTri(`${cle}:${actuelle === cle ? (sens === "asc" ? "desc" : "asc") : premier}`);
+  };
+  const sensDe = (cle: string) => (tri.split(":")[0] === cle ? (tri.split(":")[1] as "asc" | "desc") : null);
   const th = "px-1.5 py-1 font-normal whitespace-nowrap";
   const td = "px-1.5 py-1 text-center tabular-nums";
   const sep = "border-s border-border";
@@ -541,7 +571,9 @@ function GrilleDuConseil({ etat, bulletins, onEleve }: { etat: Etat; bulletins: 
         <table className="w-full text-sm">
           <thead className="sticky top-0 z-20 bg-muted text-xs text-muted-foreground shadow-[0_1px_0_var(--color-border),0_4px_6px_-2px_rgb(0_0_0_/_0.18)]">
             <tr>
-              <th rowSpan={2} className="sticky start-0 z-30 bg-muted px-2 py-1 text-start font-normal">{t("conseils_eleve")}</th>
+              <th rowSpan={2} className="sticky start-0 z-30 bg-muted px-2 py-1 text-start font-normal" aria-sort={sensDe("eleve") === "asc" ? "ascending" : sensDe("eleve") === "desc" ? "descending" : "none"}>
+                <BoutonDeTri libelle={t("conseils_eleve")} sens={sensDe("eleve")} titre={t("conseils_trier_alpha")} onClick={() => trier("eleve")} />
+              </th>
               {matieres.map((m) => (
                 <th key={m.matiereId} colSpan={3} className={cn(th, sep)} title={`${t("conseils_coef")} ${m.coefficient}`}>
                   {m.matiere} <span className="text-[10px]">×{m.coefficient}</span>
@@ -551,7 +583,7 @@ function GrilleDuConseil({ etat, bulletins, onEleve }: { etat: Etat; bulletins: 
             </tr>
             <tr>
               {[...matieres.map((m) => m.matiereId), "generale"].map((k) => (
-                <FragmentDeTetes key={k} th={th} sep={sep} />
+                <FragmentDeTetes key={k} th={th} sep={sep} sens={sensDe(k)} onTri={() => trier(k)} />
               ))}
             </tr>
           </thead>
@@ -587,11 +619,23 @@ function GrilleDuConseil({ etat, bulletins, onEleve }: { etat: Etat; bulletins: 
   );
 }
 
-function FragmentDeTetes({ th, sep }: { th: string; sep: string }) {
+function BoutonDeTri({ libelle, sens, titre, onClick }: { libelle: string; sens: "asc" | "desc" | null; titre: string; onClick: () => void }) {
+  const Icone = sens === "asc" ? ArrowUp : sens === "desc" ? ArrowDown : ArrowUpDown;
+  return (
+    <button type="button" onClick={onClick} title={titre} className={cn("inline-flex items-center gap-1 hover:text-foreground", sens && "text-foreground")}>
+      {libelle}
+      <Icone className={cn("h-3 w-3", !sens && "opacity-50")} />
+    </button>
+  );
+}
+
+function FragmentDeTetes({ th, sep, sens, onTri }: { th: string; sep: string; sens: "asc" | "desc" | null; onTri: () => void }) {
   const t = useTranslations("sis");
   return (
     <>
-      <th className={cn(th, sep)}>{t("conseils_moy_court")}</th>
+      <th className={cn(th, sep)} aria-sort={sens === "asc" ? "ascending" : sens === "desc" ? "descending" : "none"}>
+        <BoutonDeTri libelle={t("conseils_moy_court")} sens={sens} titre={t("conseils_trier_moyenne")} onClick={onTri} />
+      </th>
       <th className={th} title={t("conseils_rang_classe_aide")}>{t("conseils_classe_court")}</th>
       <th className={th} title={t("conseils_rang_niveau_aide")}>{t("conseils_niveau_court")}</th>
     </>
