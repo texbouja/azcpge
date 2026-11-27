@@ -16,10 +16,10 @@ describe('classeurDuConseil', () => {
   const [principale, lesGrilles] = feuilles;
 
   it('la grille choisie en tête, les coefficients lus dans Grilles', () => {
-    expect(principale.data[0][3]).toMatchObject({ value: 'CCMP' });
+    expect(principale.data[0][2]).toMatchObject({ value: 'CCMP' });
     const coef = principale.data[3][4]!;
     expect(coef.type).toBe('Formula');
-    expect(String(coef.value)).toContain('MATCH("Mathématiques",Grilles!$A$2:$A$3,0),MATCH($D$1,Grilles!$B$1:$C$1,0)');
+    expect(String(coef.value)).toContain('MATCH("Mathématiques",Grilles!$A$2:$A$3,0),MATCH($C$1,Grilles!$B$1:$C$1,0)');
     expect(coef.cache).toBe(9);
     expect(principale.data[3][7]!.cache).toBe(0);
     expect(liste).toBe('Grilles!$B$1:$C$1');
@@ -41,8 +41,8 @@ describe('classeurDuConseil', () => {
   it('les lettres des colonnes ; la liste se glisse avant les marges', () => {
     expect([lettre(0), lettre(25), lettre(26), lettre(27)]).toEqual(['A', 'Z', 'AA', 'AB']);
     const xml = '<worksheet><sheetData></sheetData><mergeCells count="1"/><pageMargins/></worksheet>';
-    expect(poserLaListe(xml, 'D1', 'Grilles!$B$1:$C$1')).toBe(
-      '<worksheet><sheetData></sheetData><mergeCells count="1"/><dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" sqref="D1"><formula1>Grilles!$B$1:$C$1</formula1></dataValidation></dataValidations><pageMargins/></worksheet>'
+    expect(poserLaListe(xml, 'C1', 'Grilles!$B$1:$C$1')).toBe(
+      '<worksheet><sheetData></sheetData><mergeCells count="1"/><dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" sqref="C1"><formula1>Grilles!$B$1:$C$1</formula1></dataValidation></dataValidations><pageMargins/></worksheet>'
     );
   });
 });

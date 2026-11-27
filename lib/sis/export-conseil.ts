@@ -50,7 +50,8 @@ const formule = (f: string, cache: number | null, plus: Partial<Cellule> = {}): 
 const chaine = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
 /** La feuille où la liste déroulante se pose, et sa cellule. */
-export const CELLULE_DE_LA_GRILLE = 'D1';
+/** C1 : dans les trois colonnes figées, la liste reste visible (Sadik, 27 nov.). */
+export const CELLULE_DE_LA_GRILLE = 'C1';
 export const FEUILLE_DES_GRILLES = 'Grilles';
 
 export function classeurDuConseil(
@@ -93,7 +94,7 @@ export function classeurDuConseil(
   const rangNiveau = (v: number | null) => (v === null ? null : 1 + mg.filter((x) => x !== null && x > v).length);
   const rangClasse = (i: number) => (mg[i] === null ? null : 1 + mg.filter((x, j) => x !== null && x > mg[i]! && lignes[j].classe === lignes[i].classe).length);
 
-  const selecteur: Array<Cellule | null> = [gras('Grille de coefficients', { columnSpan: 3 }), null, null, { value: choisie, type: String, fontWeight: 'bold', textColor: '#1d4ed8' }];
+  const selecteur: Array<Cellule | null> = [gras('Grille de coefficients', { columnSpan: 2 }), null, { value: choisie, type: String, fontWeight: 'bold', textColor: '#1d4ed8' }];
   const bloc = (libelle: string): Array<Cellule | null> => [gras(libelle, { columnSpan: 3, align: 'center' }), null, null];
   const sous = (): Array<Cellule | null> => ['Moy.', 'Rg cl.', 'Rg niv.'].map((x) => gras(x, { align: 'center' }));
   const entete1 = [gras('ID'), gras('NOM'), gras('PRÉNOM'), gras('Classe'), ...matieres.flatMap((m) => bloc(m.matiere)), ...bloc('Moyenne générale')];
@@ -105,7 +106,7 @@ export function classeurDuConseil(
     gras('Coef.', { align: 'right' }),
     ...matieres.flatMap((m) => [
       formule(
-        `IFERROR(INDEX(${FEUILLE_DES_GRILLES}!$B$2:$${L(G)}$${nG},MATCH(${chaine(m.matiere)},${FEUILLE_DES_GRILLES}!$A$2:$A$${nG},0),MATCH($D$1,${FEUILLE_DES_GRILLES}!$B$1:$${L(G)}$1,0)),0)`,
+        `IFERROR(INDEX(${FEUILLE_DES_GRILLES}!$B$2:$${L(G)}$${nG},MATCH(${chaine(m.matiere)},${FEUILLE_DES_GRILLES}!$A$2:$A$${nG},0),MATCH($C$1,${FEUILLE_DES_GRILLES}!$B$1:$${L(G)}$1,0)),0)`,
         coefsChoisis.get(m.matiereId) ?? 0,
         { align: 'center' }
       ),
