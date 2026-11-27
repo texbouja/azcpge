@@ -8,9 +8,13 @@ import writeExcelFile from 'write-excel-file/node';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
-import { leConseilEnBase, vueVivanteDuConseil } from '@/lib/sis/conseil-en-base';
-import { trierLesBulletins } from '@/lib/sis/conseil';
-import { feuilleDuConseil } from '@/lib/sis/export-releves';
+import { enTeteDuConseil as enTeteDuConseilEnBase, leConseilEnBase, vueVivanteDuConseil } from '@/lib/sis/conseil-en-base';
+import { filiereDuConseil, trierLesBulletins } from '@/lib/sis/conseil';
+import { nomDeFeuille } from '@/lib/sis/export-releves';
+import { classeurDuConseil, CELLULE_DE_LA_GRILLE, poserLaListe, type GrilleExportee } from '@/lib/sis/export-conseil';
+import { figerLesValeurs } from '@/lib/formulaires/export';
+import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { baremes, baremesLignes, matieres } from '@/db/schema';
 import { identitesDExport } from '@/lib/sis/identites-d-export';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
@@ -31,22 +35,50 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
     if (!portee.toutes && !conseil.classes.some((c) => dansLaPortee(portee, c.id))) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    const { enTete, bulletins } = await vueVivanteDuConseil(base, conseil, {
-      portee,
-      tableau: await liensDeLEcran(base, 'notes'),
-      fuseau: configuration.fuseau,
-      delaiHeures: configuration.delaiJustificationHeures,
-      maintenant: new Date()
-    });
+    // Les grilles de la filière, et les matières de toutes : changer de grille dans le classeur ne fait manquer aucune colonne.
+    const filiere = filiereDuConseil(conseil.classes.map((c) => c.niveau));
+    const lesGrilles = filiere
+      ? await base.select({ id: baremes.id, libelle: baremes.libelle }).from(baremes).where(eq(baremes.filiere, filiere)).orderBy(desc(baremes.parDefaut), asc(baremes.libelle))
+      : [];
+    const lignesDesGrilles = lesGrilles.length
+      ? await base.select({ baremeId: baremesLignes.baremeId, matiereId: baremesLignes.matiereId, coefficient: baremesLignes.coefficient }).from(baremesLignes).where(inArray(baremesLignes.baremeId, lesGrilles.map((g) => g.id)))
+      : [];
+    const enTeteDuConseil = await enTeteDuConseilEnBase(base, conseil.id);
+    const grilles: GrilleExportee[] = lesGrilles.map((g) => ({
+      libelle: g.libelle,
+      coefficients: new Map(lignesDesGrilles.filter((l) => l.baremeId === g.id).map((l) => [l.matiereId, Number(l.coefficient)]))
+    }));
+    // Un en-tête qui ne vient d'aucune grille garde sa colonne.
+    const choisie = lesGrilles.find((g) => g.id === conseil.baremeId)?.libelle ?? 'Conseil';
+    if (choisie === 'Conseil') grilles.unshift({ libelle: 'Conseil', coefficients: new Map(enTeteDuConseil.map((p) => [p.matiereId, p.coefficient])) });
+
+    const noms = new Map((await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres)).map((m) => [m.id, m.nom]));
+    const ids = [...new Set([...enTeteDuConseil.map((p) => p.matiereId), ...lignesDesGrilles.map((l) => l.matiereId)])];
+    const toutes = ids.map((matiereId) => ({ matiereId, matiere: noms.get(matiereId) ?? matiereId, coefficient: 1 }));
+
+    const { bulletins } = await vueVivanteDuConseil(
+      base,
+      conseil,
+      { portee, tableau: await liensDeLEcran(base, 'notes'), fuseau: configuration.fuseau, delaiHeures: configuration.delaiJustificationHeures, maintenant: new Date() },
+      toutes
+    );
     const p = request.nextUrl.searchParams;
     const classe = p.get('classe') ?? '';
-    const lignes = trierLesBulletins(bulletins.filter((b) => !classe || b.classeId === classe), p.get('tri') ?? '', p.get('par-classe') === '1');
+    // Le tri par moyenne générale suit celle de la grille du conseil, comme à l'écran.
+    const vus = await vueVivanteDuConseil(base, conseil, { portee, tableau: await liensDeLEcran(base, 'notes'), fuseau: configuration.fuseau, delaiHeures: configuration.delaiJustificationHeures, maintenant: new Date() });
+    const ordre = trierLesBulletins(vus.bulletins.filter((b) => !classe || b.classeId === classe), p.get('tri') ?? '', p.get('par-classe') === '1').map((b) => b.personneId);
+    const parId = new Map(bulletins.map((b) => [b.personneId, b]));
+    const lignes = ordre.map((id) => parId.get(id)!).filter(Boolean);
     if (!lignes.length) return NextResponse.json({ error: 'rien_a_exporter' }, { status: 404 });
 
     const nomDeClasse = classe ? conseil.classes.find((c) => c.id === classe)?.nom : null;
     const titre = `${conseil.libelle}${nomDeClasse ? ` — ${nomDeClasse}` : ''}`;
-    const feuille = feuilleDuConseil(titre, enTete, lignes, await identitesDExport(base, lignes.map((l) => l.personneId)));
-    const octets = await writeExcelFile([feuille] as never).toBuffer();
+    const { feuilles, liste } = classeurDuConseil(nomDeFeuille(titre, new Set()), toutes, grilles, choisie, lignes, await identitesDExport(base, lignes.map((l) => l.personneId)));
+    // Les valeurs des formules gardées, le recalcul à l'ouverture, puis la liste déroulante de la grille.
+    const fflate = await import('fflate');
+    const figes = fflate.unzipSync(figerLesValeurs(new Uint8Array(await writeExcelFile(feuilles as never).toBuffer()), feuilles, fflate));
+    figes['xl/worksheets/sheet1.xml'] = fflate.strToU8(poserLaListe(fflate.strFromU8(figes['xl/worksheets/sheet1.xml']), CELLULE_DE_LA_GRILLE, liste));
+    const octets = fflate.zipSync(figes);
     // Un nom de fichier sans accent ni signe : « Conseil-du-T1-MP.xlsx ».
     const nom = `${titre.normalize('NFD').replace(/\p{M}/gu, '').replace(/\*/g, 'etoile').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.xlsx`;
     return new NextResponse(new Uint8Array(octets), {

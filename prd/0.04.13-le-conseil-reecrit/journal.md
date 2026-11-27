@@ -46,3 +46,17 @@ l'élève ne montre pas ; la réclamation reste ouverte tant qu'il délibère.
 
 **Relevé, à blanc (T1 MP, CCMP).** 88 élèves, 87 moyennes générales ;
 CCMP ne porte pas la CAT — elle ne compte pas sous cette grille.
+
+## 27 nov. 2026
+
+**Question → réponse (Sadik) — l'export de la grille.** Bouton d'export,
+NOM et Prénom séparés, colonne des identifiants ; puis « que le xlsx exporté
+porte lui-même la possibilité de changer de grille de coefficients. Les
+moyennes doivent être des formules ». Classeur à deux feuilles : la grille
+du conseil (sélecteur en D1, ligne *Coef.* en INDEX/MATCH sur *Grilles*,
+moyenne générale et rangs en SUMPRODUCT/COUNTIFS/RANK) et *Grilles*. La
+bibliothèque n'écrit pas de validation : la liste déroulante est glissée
+dans le XML (`poserLaListe`), après `figerLesValeurs`. Essai à blanc sur le
+conseil T1 MP (grille X) : 86 moyennes gardées identiques à l'écran, 2
+vides des deux côtés. Pas de tableur sur la machine : le calcul par un
+tableur reste à voir à l'ouverture.

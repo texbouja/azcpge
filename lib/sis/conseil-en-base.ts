@@ -701,9 +701,11 @@ export async function degelerLeConseil(base: BaseOuTx, conseilId: string): Promi
 export async function vueVivanteDuConseil(
   base: Base,
   conseil: { id: string; annee: string; trimestre: number; classes: Array<{ id: string }> },
-  q: { portee: Portee; tableau: TableauDesLiens; fuseau: string; delaiHeures: number; maintenant: Date }
+  q: { portee: Portee; tableau: TableauDesLiens; fuseau: string; delaiHeures: number; maintenant: Date },
+  /** Un autre en-tête que celui du conseil : l'export y lit toutes les matières de ses grilles. */
+  autreEnTete?: Poids[]
 ) {
-  const enTete = await enTeteDuConseil(base, conseil.id);
+  const enTete = autreEnTete ?? (await enTeteDuConseil(base, conseil.id));
   const bulletins = await bulletinsDuConseil(base, {
     conseilId: conseil.id,
     annee: conseil.annee,
