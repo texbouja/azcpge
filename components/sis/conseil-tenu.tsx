@@ -535,12 +535,13 @@ function GrilleDuConseil({ etat, bulletins, onEleve }: { etat: Etat; bulletins: 
   const sep = "border-s border-border";
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
-      <div className="overflow-x-auto rounded-md border border-border">
+    // **Un seul cadre défile, dans les deux sens** : l'en-tête y reste en haut, la colonne des élèves à gauche (27 nov.).
+    <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
+      <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-xs text-muted-foreground">
+          <thead className="sticky top-0 z-20 bg-muted text-xs text-muted-foreground shadow-[0_1px_0_var(--color-border)]">
             <tr>
-              <th rowSpan={2} className="sticky start-0 z-10 bg-muted px-2 py-1 text-start font-normal">{t("conseils_eleve")}</th>
+              <th rowSpan={2} className="sticky start-0 z-30 bg-muted px-2 py-1 text-start font-normal">{t("conseils_eleve")}</th>
               {matieres.map((m) => (
                 <th key={m.matiereId} colSpan={3} className={cn(th, sep)} title={`${t("conseils_coef")} ${m.coefficient}`}>
                   {m.matiere} <span className="text-[10px]">×{m.coefficient}</span>
