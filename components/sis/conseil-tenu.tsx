@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, FileDown, LayoutGrid, Link as LinkIcon, Loader2, RefreshCw, Rows3 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, FileDown, LayoutGrid, Link as LinkIcon, Loader2, Maximize2, RefreshCw, Rows3, X } from "lucide-react";
 import { OeilPdf } from "@/components/lms/lecture-pdf";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -105,6 +105,15 @@ export function ConseilTenu({ conseilId, onFerme, onCloture }: { conseilId: stri
   const [mode, setMode] = useEtatDeLEcran("mode", "cartes");
   const [classe, setClasse] = useEtatDeLEcran("classe-conseil");
   const [eleve, setEleve] = useEtatDeLEcran("eleve");
+  const tl = useTranslations("lms");
+  /** **Le plein écran** (27 nov.), comme celui de l'éditeur : l'écran entier aux grilles ; Échap en sort. */
+  const [plein, setPlein] = useState(false);
+  useEffect(() => {
+    if (!plein) return;
+    const echap = (e: KeyboardEvent) => e.key === "Escape" && setPlein(false);
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [plein]);
   // **Par classe**, cochée d'emblée : l'ordre d'origine ; le tri, quelle que soit sa colonne, joue dans chaque classe.
   const [parClasseLu, setParClasse] = useEtatDeLEcran("par-classe", "1");
   const parClasse = parClasseLu === "1";
@@ -198,7 +207,7 @@ export function ConseilTenu({ conseilId, onFerme, onCloture }: { conseilId: stri
   const champ = "rounded-md border border-border bg-background px-2 py-1 text-sm";
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className={cn("flex h-full min-h-0 flex-col", plein && "fixed inset-0 z-50 bg-background")}>
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <button onClick={onFerme} className="rounded-md p-1 text-muted-foreground hover:bg-muted" title={t("retour")} aria-label={t("retour")}>
           <ChevronLeft className="h-4 w-4" />
@@ -217,6 +226,15 @@ export function ConseilTenu({ conseilId, onFerme, onCloture }: { conseilId: stri
             </a>
           </>
         )}
+        <button
+          type="button"
+          onClick={() => setPlein((p) => !p)}
+          title={tl(plein ? "md_quitter_plein_ecran" : "md_plein_ecran")}
+          aria-label={tl(plein ? "md_quitter_plein_ecran" : "md_plein_ecran")}
+          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted"
+        >
+          {plein ? <X className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+        </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 px-4 pt-2">
@@ -504,7 +522,8 @@ function Carte({
       </div>
 
       <label className="block space-y-1">
-        <span className="text-xs text-muted-foreground">{t("conseils_appreciation")}</span>
+        {/* L'intitulé sur sa ligne, le champ dessous (27 nov.). */}
+        <span className="block text-xs text-muted-foreground">{t("conseils_appreciation")}</span>
         {peutEcrire ? (
           <textarea
             value={appreciation}
