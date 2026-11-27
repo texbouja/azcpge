@@ -1,5 +1,6 @@
 "use client";
 
+import { rangsDuConseil } from "@/lib/sis/conseil";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
@@ -255,9 +256,20 @@ function GrilleDeMatiere({
 
   const rangs = grille.rangs[trimestre === null ? "" : String(trimestre)] ?? {};
 
+  /**
+   * **Des coefficients à soi** (27 nov. 2026) : qui ne règle pas les coefficients du centre peut en
+   * essayer d'autres ; la page recalcule, rien ne part au serveur. La direction, elle, les applique.
+   */
+  const locaux = !regleLesCoefficients && grille.devoirs.some((d) => (saisis[d.id] ?? d.coefficient) !== d.coefficient);
+  const enVigueur = regleLesCoefficients ? appliques : saisis;
   const moyennes = useMemo(
-    () => moyennesDeLaGrille(grille, (d: DevoirDeGrille) => Number(appliques[d.id] ?? 1)),
-    [grille, appliques]
+    () => moyennesDeLaGrille(grille, (d: DevoirDeGrille) => Number(enVigueur[d.id] ?? d.coefficient ?? 1)),
+    [grille, enVigueur]
+  );
+  /** Avec des coefficients à soi, le rang de classe se recalcule ici ; celui du niveau demanderait les autres classes. */
+  const rangsLocaux = useMemo(
+    () => (locaux ? rangsDuConseil(grille.eleves.map((e) => ({ personneId: e.personneId, moyenne: moyennes.get(e.personneId)?.valeur ?? null }))) : null),
+    [locaux, grille, moyennes]
   );
 
   /**
@@ -312,6 +324,15 @@ function GrilleDeMatiere({
         <h3 className="text-sm font-semibold">{grille.classe}</h3>
         <span className="text-sm text-muted-foreground">{grille.matiere}</span>
 
+        {locaux && (
+          <button
+            onClick={() => grille.devoirs.forEach((d) => onSaisir(d.id, d.coefficient))}
+            title={t("moyennes_retablir_aide")}
+            className="ms-auto rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+          >
+            {t("moyennes_retablir")}
+          </button>
+        )}
         {regleLesCoefficients && (
           <button
             onClick={appliquer}
@@ -348,20 +369,16 @@ function GrilleDeMatiere({
 
                     {/* **Le coefficient se règle ici** : c'est là qu'on voit
                         son effet. Un par défaut, le cas courant. */}
-                    {regleLesCoefficients ? (
-                      <input
-                        inputMode="decimal"
-                        value={saisis[d.id] ?? ""}
-                        title={t("devoirs_coefficient_aide")}
-                        onChange={(e) => onSaisir(d.id, e.target.value)}
-                        className={cn(
-                          "w-14 rounded-md border bg-background px-1.5 py-0.5 text-xs tabular-nums text-center",
-                          saisis[d.id] !== appliques[d.id] ? "border-primary" : "border-border"
-                        )}
-                      />
-                    ) : (
-                      <div className="tabular-nums">×{d.coefficient}</div>
-                    )}
+                    <input
+                      inputMode="decimal"
+                      value={saisis[d.id] ?? ""}
+                      title={t(regleLesCoefficients ? "devoirs_coefficient_aide" : "moyennes_coefficient_local_aide")}
+                      onChange={(e) => onSaisir(d.id, e.target.value)}
+                      className={cn(
+                        "w-14 rounded-md border bg-background px-1.5 py-0.5 text-xs tabular-nums text-center",
+                        saisis[d.id] !== (regleLesCoefficients ? appliques[d.id] : d.coefficient) ? "border-primary" : "border-border"
+                      )}
+                    />
                   </div>
                 </th>
               ))}
@@ -410,8 +427,12 @@ function GrilleDeMatiere({
                   })}
 
                   <td className="px-2 py-1 text-end tabular-nums font-semibold">{calculee?.valeur ?? ""}</td>
-                  <td className="px-2 py-1 text-end text-xs font-normal tabular-nums text-muted-foreground/80 whitespace-nowrap">{rangAffiche(rangs[e.personneId]?.classe)}</td>
-                  <td className="px-2 py-1 text-end text-xs font-normal tabular-nums text-muted-foreground/80 whitespace-nowrap">{rangAffiche(rangs[e.personneId]?.niveau)}</td>
+                  <td className="px-2 py-1 text-end text-xs font-normal tabular-nums text-muted-foreground/80 whitespace-nowrap">
+                    {rangsLocaux ? (rangsLocaux.get(e.personneId) ?? "") : rangAffiche(rangs[e.personneId]?.classe)}
+                  </td>
+                  <td className="px-2 py-1 text-end text-xs font-normal tabular-nums text-muted-foreground/80 whitespace-nowrap" title={rangsLocaux ? t("moyennes_rang_niveau_local_aide") : undefined}>
+                    {rangsLocaux ? "—" : rangAffiche(rangs[e.personneId]?.niveau)}
+                  </td>
                 </tr>
               );
             })}
