@@ -3,11 +3,12 @@
  * classeur** (0.04.13 ; Sadik, 27 nov. 2026) : ce que le mode Grille montre,
  * classe et tri compris, sur les chiffres vivants. À qui voit le conseil.
  */
+import { porteeSurLesNotes } from '@/lib/sis/portee-des-notes';
 import { NextRequest, NextResponse } from 'next/server';
 import writeExcelFile from 'write-excel-file/node';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
-import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { dansLaPortee, tientLeTemps } from '@/lib/sis/portee';
 import { enTeteDuConseil as enTeteDuConseilEnBase, leConseilEnBase, vueVivanteDuConseil } from '@/lib/sis/conseil-en-base';
 import { filiereDuConseil, trierLesBulletins } from '@/lib/sis/conseil';
 import { nomDeFeuille } from '@/lib/sis/export-releves';
@@ -32,7 +33,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     const configuration = await lireLaConfiguration(base);
     const conseil = await leConseilEnBase(base, id, configuration.fuseau);
     if (!conseil) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
-    const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
+    // Les classes où il intervient, colles comprises (27 nov.).
+    const portee = await porteeSurLesNotes(base, garde.adresse, tientLeTemps(garde));
     if (!portee.toutes && !conseil.classes.some((c) => dansLaPortee(portee, c.id))) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
     // Les grilles de la filière, et les matières de toutes : changer de grille dans le classeur ne fait manquer aucune colonne.

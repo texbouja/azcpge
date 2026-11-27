@@ -9,12 +9,13 @@
  * `GET` liste les conseils de l'année — un par trimestre et par niveau —,
  * avec leur état et leur décompte. `POST { trimestre, niveau }` en ouvre un.
  */
+import { porteeSurLesNotes } from '@/lib/sis/portee-des-notes';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { baremes, classes, conseils, conseilsValidations, personnes, trimestres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { dansLaPortee, tientLeTemps } from '@/lib/sis/portee';
 import { appliquerLaGrille, chargesDuConseil, classesDuConseil, enTeteDuConseil, libelleDuConseil } from '@/lib/sis/conseil-en-base';
 import { filiereDuConseil } from '@/lib/sis/conseil';
 import { decompter } from '@/lib/sis/cloture';
@@ -33,7 +34,8 @@ export async function GET(request: NextRequest) {
     const base = baseSis();
     const configuration = await lireLaConfiguration(base);
     const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
-    const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
+    // Les classes où il intervient, colles comprises (27 nov.).
+    const portee = await porteeSurLesNotes(base, garde.adresse, tientLeTemps(garde));
 
     const bornes = await base
       .select({ id: trimestres.id, rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin })

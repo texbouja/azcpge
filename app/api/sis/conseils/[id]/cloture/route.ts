@@ -14,6 +14,7 @@
  * barre, le conseil se clôt : attendre un geste de plus rendrait la
  * délibération dépendante de qui pense à cliquer en dernier.
  */
+import { porteeSurLesNotes } from '@/lib/sis/portee-des-notes';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -105,7 +106,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     const conseil = await leConseil(base, id);
     if (!conseil) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
+    // Les classes où il intervient, colles comprises (27 nov.).
+    const portee = await porteeSurLesNotes(base, garde.adresse, tientLeTemps(garde));
 
     if (!portee.toutes && !conseil.classes.some((c) => dansLaPortee(portee, c.id))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });

@@ -707,13 +707,18 @@ export async function vueVivanteDuConseil(
   autreEnTete?: Poids[]
 ) {
   const enTete = autreEnTete ?? (await enTeteDuConseil(base, conseil.id));
+  // **Qui entre au conseil en voit toutes les classes** (Sadik, 27 nov. 2026) : l'accès se
+  // vérifie avant, par la portée sur les notes (une classe où il intervient, colles
+  // comprises) ; la grille porte ensuite sur le niveau entier, comme le gel.
+  const toutes: Portee = { personneId: null, toutes: true, enseigne: false, classes: [], liens: [] };
   const bulletins = await bulletinsDuConseil(base, {
     conseilId: conseil.id,
     annee: conseil.annee,
     trimestre: conseil.trimestre,
     classeIds: conseil.classes.map((c) => c.id),
     enTete,
-    ...q
+    ...q,
+    portee: toutes
   });
   const vue = vueParClasse(bulletins);
   return {

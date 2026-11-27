@@ -8,9 +8,10 @@
  * diffère entre les deux routes, c'est **combien d'élèves elles en tirent**,
  * pas comment le conseil se charge.
  */
+import { porteeSurLesNotes } from '@/lib/sis/portee-des-notes';
 import type { baseSis } from '@/db/client';
 import type { Garde } from '@/lib/sis/garde';
-import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { dansLaPortee, tientLeTemps } from '@/lib/sis/portee';
 import { bulletinsGelesDuConseil, enTeteDuConseil, leConseilEnBase, type Bulletin } from '@/lib/sis/conseil-en-base';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import type { Entete } from '@/lib/sis/bulletin';
@@ -58,7 +59,7 @@ export async function chargerLeConseilPourBulletin(
 
   if (!conseil) return { ok: false, raison: 'introuvable' };
 
-  const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
+  const portee = await porteeSurLesNotes(base, garde.adresse, tientLeTemps(garde));
   const sesClasses = conseil.classes;
 
   if (!portee.toutes && !sesClasses.some((c) => dansLaPortee(portee, c.id))) {

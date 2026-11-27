@@ -60,3 +60,20 @@ dans le XML (`poserLaListe`), après `figerLesValeurs`. Essai à blanc sur le
 conseil T1 MP (grille X) : 86 moyennes gardées identiques à l'écran, 2
 vides des deux côtés. Pas de tableur sur la machine : le calcul par un
 tableur reste à voir à l'ouverture.
+
+**Question → réponse (Sadik) — la portée d'un professeur sur les notes.**
+« Un prof dont la classe est incluse dans un conseil doit pouvoir voir la
+grille de toutes les classes du conseil » ; puis : « La portée d'un prof doit
+normalement être calée sur toutes les classes où il intervient (colles
+comprises) […] implémenter ces droits à un niveau central ». `porteeSurLesNotes`
+(`lib/sis/portee-des-notes.ts`) : la portée générale, plus, pour qui enseigne,
+les classes de ses colles et simulations (règle des relevés, 0.04.10), par le
+lien `enseigne_anterieur`. Employée par le conseil (liste, écran, export,
+clôture en lecture) et le bulletin ; *Devoirs* et la saisie gardent la portée
+générale — voir un DS n'y donne pas la main. Relevé : boujaida.sadik MP2 →
+MP*, MP1, MP2 ; taibi.mimoun MP* → MP*, MP1, MP2.
+
+**Chemin écarté — contourner la portée dans le seul conseil.** Proposé puis
+retiré à la demande de Sadik : la règle doit valoir partout où un professeur
+lit des notes. Le conseil garde en plus sa règle à lui : qui y entre voit
+toutes ses classes.

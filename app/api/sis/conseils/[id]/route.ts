@@ -13,6 +13,7 @@
  * **Ce qui est clos est clos entièrement** (règle 17) : la clôture ne
  * verrouille pas que les chiffres, elle ferme toute édition.
  */
+import { porteeSurLesNotes } from '@/lib/sis/portee-des-notes';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -26,7 +27,7 @@ import {
   personnes
 } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { dansLaPortee, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { appliquerLaGrille, leConseilEnBase, vueVivanteDuConseil } from '@/lib/sis/conseil-en-base';
 import { filiereDuConseil } from '@/lib/sis/conseil';
@@ -57,7 +58,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     // 404 et non 403 : le refus ne renseigne pas sur l'existence.
     if (!conseil) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
+    // Les classes où il intervient, colles comprises (27 nov.).
+    const portee = await porteeSurLesNotes(base, garde.adresse, tientLeTemps(garde));
 
     if (!portee.toutes && !conseil.classes.some((c) => dansLaPortee(portee, c.id))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
