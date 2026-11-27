@@ -1,5 +1,7 @@
 "use client";
 
+import { useSisStore } from "@/stores/sis-store";
+import { peutExporterLesNotes } from "@/lib/sis/export-des-notes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
@@ -33,6 +35,8 @@ interface Etat {
 const jourCourt = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
 export function Colles() {
+  // L'export des notes n'est pas aux professeurs, quel que soit l'écran (27 nov.).
+  const exporte = useSisStore((s) => peutExporterLesNotes(s.session?.ecrans));
   const t = useTranslations("sis");
   const locale = useLocale();
   const nombre = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
@@ -114,7 +118,7 @@ export function Colles() {
           ))}
         </select>
         <div className="ms-auto">
-          <MenuDExport obtenir={obtenir} desactive={!tableaux.length} />
+          {exporte && <MenuDExport obtenir={obtenir} desactive={!tableaux.length} />}
         </div>
       </div>
 

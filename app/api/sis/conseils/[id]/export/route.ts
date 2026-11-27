@@ -3,6 +3,7 @@
  * classeur** (0.04.13 ; Sadik, 27 nov. 2026) : ce que le mode Grille montre,
  * classe et tri compris, sur les chiffres vivants. À qui voit le conseil.
  */
+import { peutExporterLesNotes } from '@/lib/sis/export-des-notes';
 import { porteeSurLesNotes } from '@/lib/sis/portee-des-notes';
 import { NextRequest, NextResponse } from 'next/server';
 import writeExcelFile from 'write-excel-file/node';
@@ -27,8 +28,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
   const verdict = await exigerEcran(request, 'conseils', 'consulter');
   if (!verdict.ok) return verdict.reponse;
   const { garde } = verdict;
-  // L'export est à qui tient le conseil (Sadik, 27 nov.) : un professeur lit la grille, il ne l'emporte pas.
-  if (!garde.peut('conseils', 'tenir')) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+  // L'export des notes n'est pas aux professeurs, quel que soit l'écran (Sadik, 27 nov.).
+  if (!peutExporterLesNotes(garde.session.ecrans)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
   const { id } = await contexte.params;
   try {
     const base = baseSis();

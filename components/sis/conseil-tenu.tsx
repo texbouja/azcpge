@@ -1,5 +1,7 @@
 "use client";
 
+import { useSisStore } from "@/stores/sis-store";
+import { peutExporterLesNotes } from "@/lib/sis/export-des-notes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, FileDown, LayoutGrid, Link as LinkIcon, Loader2, Maximize2, RefreshCw, Rows3, X } from "lucide-react";
@@ -108,6 +110,8 @@ export function ConseilTenu({ conseilId, onFerme, onCloture }: { conseilId: stri
   const [classe, setClasse] = useEtatDeLEcran("classe-conseil");
   const [eleve, setEleve] = useEtatDeLEcran("eleve");
   const tl = useTranslations("lms");
+  // L'export des notes n'est pas aux professeurs, quel que soit l'écran (27 nov.).
+  const exporte = useSisStore((s) => peutExporterLesNotes(s.session?.ecrans));
   /** **Le plein écran** (27 nov.), comme celui de l'éditeur : l'écran entier aux grilles ; Échap en sort. */
   const [plein, setPlein] = useState(false);
   useEffect(() => {
@@ -279,7 +283,7 @@ export function ConseilTenu({ conseilId, onFerme, onCloture }: { conseilId: stri
           ))}
         </div>
         {/* L'export de la grille : ce qu'elle montre, classe et tri compris (27 nov.). */}
-        {etat.direction && (mode || "cartes") === "grille" && <MenuDExport obtenir={exporter} desactive={!montres.length} />}
+        {exporte && (mode || "cartes") === "grille" && <MenuDExport obtenir={exporter} desactive={!montres.length} />}
         {etat.direction && <button onClick={() => void charger()} disabled={enCours} title={t("conseils_recalculer_aide")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40">
           <RefreshCw className={cn("h-3.5 w-3.5", enCours && "animate-spin")} />
           {t("conseils_recalculer")}

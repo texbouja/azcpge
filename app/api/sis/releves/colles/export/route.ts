@@ -4,6 +4,7 @@
  * portée. `classes` et `matieres` (identifiants, séparés par des virgules ;
  * `matieres` absent : toutes), `trimestre`.
  */
+import { peutExporterLesNotes } from '@/lib/sis/export-des-notes';
 import { NextRequest, NextResponse } from 'next/server';
 import writeExcelFile from 'write-excel-file/node';
 import { baseSis } from '@/db/client';
@@ -21,6 +22,8 @@ export const runtime = 'nodejs';
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'colles', 'consulter');
   if (!verdict.ok) return verdict.reponse;
+  // L'export des notes n'est pas aux professeurs, quel que soit l'écran (Sadik, 27 nov.).
+  if (!peutExporterLesNotes(verdict.garde.session.ecrans)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
   const p = request.nextUrl.searchParams;
   const classesVoulues = (p.get('classes') ?? '').split(',').filter(Boolean);
   const matieresVoulues = (p.get('matieres') ?? '').split(',').filter(Boolean);

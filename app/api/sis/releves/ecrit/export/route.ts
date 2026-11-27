@@ -11,6 +11,7 @@
  *
  * L'élève n'exporte pas : il lit son relevé à l'écran.
  */
+import { peutExporterLesNotes } from '@/lib/sis/export-des-notes';
 import { NextRequest, NextResponse } from 'next/server';
 import writeExcelFile from 'write-excel-file/node';
 import { baseSis } from '@/db/client';
@@ -29,6 +30,8 @@ export const runtime = 'nodejs';
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'notes', 'consulter');
   if (!verdict.ok) return verdict.reponse;
+  // L'export des notes n'est pas aux professeurs, quel que soit l'écran (Sadik, 27 nov.).
+  if (!peutExporterLesNotes(verdict.garde.session.ecrans)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
   const { garde } = verdict;
   if (garde.session.roles.includes('eleve') && !garde.peut('notes', 'saisir')) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 

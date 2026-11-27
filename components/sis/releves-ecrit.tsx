@@ -1,5 +1,6 @@
 "use client";
 
+import { peutExporterLesNotes } from "@/lib/sis/export-des-notes";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
@@ -24,6 +25,8 @@ export function RelevesDeLEcrit({ classeId, onglet: demande }: { classeId: strin
   const t = useTranslations("sis");
   // *Par élève* lit les classes : qui ne le peut pas (l'élève) lit le sien.
   const parClasse = useSisStore((s) => !!s.session?.ecrans.classes && Object.keys(s.session.ecrans.classes).length > 0);
+  // L'export des notes n'est pas aux professeurs (27 nov.).
+  const exporte = useSisStore((s) => peutExporterLesNotes(s.session?.ecrans));
   const [dansLAdresse, poser] = useEtatDeLEcran("vue", "eleve");
   const [onglet, setOnglet] = useState<OngletDesReleves>(demande ?? (dansLAdresse === "matiere" ? "matiere" : "eleve"));
   const choisir = (o: OngletDesReleves) => {
@@ -79,7 +82,7 @@ export function RelevesDeLEcrit({ classeId, onglet: demande }: { classeId: strin
           ))}
         </div>
         <div className="ms-auto pb-2">
-          <MenuDExport obtenir={obtenir} desactive={onglet === "eleve" && !cochees.length} />
+          {exporte && <MenuDExport obtenir={obtenir} desactive={onglet === "eleve" && !cochees.length} />}
         </div>
       </div>
       <div className="min-h-0 flex-1">{onglet === "matiere" ? <Moyennes integre onSelection={suivreParMatiere} /> : <Classes classeId={classeId} integre onCochees={suivreCochees} />}</div>
