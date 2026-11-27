@@ -5206,7 +5206,7 @@
     "conseils_rang_niveau_aide": "Rang dans le niveau",
     "conseils_trier_alpha": "Trier par ordre alphabétique",
     "conseils_trier_moyenne": "Trier par moyenne",
-    "conseils_par_classe": "par classe",
+    "conseils_par_classe": "Par classe",
     "conseils_par_classe_aide": "Grouper les élèves par classe ; le tri s’applique dans chaque classe",
     "erreur_conseil_clos": "Ce conseil est clos : plus rien ne s’y édite.",
     "erreur_nature_non_conseil": "Cet événement n’est pas un conseil.",
