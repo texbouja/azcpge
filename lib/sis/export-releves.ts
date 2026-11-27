@@ -215,3 +215,53 @@ export function feuillesDeColles(tableaux: Array<{ classe: string; matiere: stri
       };
     });
 }
+
+/** Ce que la feuille du conseil lit d'un bulletin vivant. */
+export interface LigneDuConseilExportee {
+  personneId: string;
+  eleve: string;
+  classe: string;
+  matieres: Array<{ matiereId: string; moyenne: number | null; rang: number | null; rangDeClasse: number | null; dispense?: boolean }>;
+  moyenneGenerale: number | null;
+  rangGeneral: number | null;
+  rangGeneralDeClasse: number | null;
+}
+
+/**
+ * **La grille du conseil en classeur** (0.04.13 ; Sadik, 27 nov. 2026) — la
+ * feuille du mode Grille : ID, NOM et PRÉNOM séparés, la classe, puis pour
+ * chaque matière de l'en-tête sa moyenne et ses rangs de classe et de niveau,
+ * enfin la moyenne générale et ses deux rangs. Les lignes dans l'ordre reçu
+ * (le tri de l'écran). Un élève dispensé d'une matière y lit « disp. ». Pure.
+ */
+export function feuilleDuConseil(
+  titre: string,
+  enTete: Array<{ matiereId: string; matiere: string; coefficient: number }>,
+  lignes: LigneDuConseilExportee[],
+  identites: Identites
+): Feuille {
+  const bloc = (libelle: string): Array<Cellule | null> => [gras(libelle, { columnSpan: 3, align: 'center' }), null, null];
+  const sous = (): Array<Cellule | null> => ['Moy.', 'Rg cl.', 'Rg niv.'].map((x) => gras(x, { align: 'center' }));
+  const entete1 = [...enteteDIdentite(), gras('Classe', { rowSpan: 2 }), ...enTete.flatMap((m) => bloc(`${m.matiere} ×${m.coefficient}`)), ...bloc('Moyenne générale')];
+  const entete2 = [...sousEnteteDIdentite(), null, ...enTete.flatMap(() => sous()), ...sous()];
+  const r = (x: number | null) => rang(x ?? undefined);
+  const donnees = lignes.map((l) => [
+    ...identiteDe(identites, l.personneId, l.eleve),
+    { value: l.classe, type: String } as Cellule,
+    ...enTete.flatMap((p) => {
+      const m = l.matieres.find((x) => x.matiereId === p.matiereId);
+      if (m?.dispense) return [{ value: 'disp.', type: String, align: 'center' } as Cellule, null, null];
+      return [note(m?.moyenne), r(m?.rangDeClasse ?? null), r(m?.rang ?? null)];
+    }),
+    note(l.moyenneGenerale),
+    r(l.rangGeneralDeClasse),
+    r(l.rangGeneral)
+  ]);
+  return {
+    sheet: nomDeFeuille(titre, new Set()),
+    data: [entete1, entete2, ...donnees],
+    columns: [...LARGEURS_D_IDENTITE, { width: 8 }, ...enTete.flatMap(() => [{ width: 8 }, { width: 6 }, { width: 6 }]), { width: 9 }, { width: 6 }, { width: 6 }],
+    stickyRowsCount: 2,
+    stickyColumnsCount: COLONNES_D_IDENTITE
+  };
+}

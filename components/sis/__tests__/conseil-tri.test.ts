@@ -1,7 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }));
-const { trierLesBulletins } = await import('../conseil-tenu');
+import { trierLesBulletins } from '@/lib/sis/conseil';
 
 /** **Le tri de la grille du conseil** (27 nov. 2026). */
 const b = (eleve: string, triAlphabetique: string, generale: number | null, maths: number | null, dispense = false) => ({

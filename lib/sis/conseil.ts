@@ -195,3 +195,23 @@ export function vueParClasse(lignes: LigneDeVue[]) {
     repereGeneralDuNiveau: repere(lignes.flatMap((l) => (l.moyenneGenerale === null ? [] : [l.moyenneGenerale])))
   };
 }
+
+/**
+ * **Le tri de la grille** (27 nov. 2026) : `eleve:asc|desc` — l'ordre
+ * alphabétique, nom puis prénom ; `<matière|generale>:asc|desc` — la moyenne.
+ * Sans moyenne (dispensé, rien de noté), un élève va en bas dans les deux
+ * sens. Vide : l'ordre servi, classe puis nom. Pur.
+ */
+export function trierLesBulletins<B extends { eleve: string; triAlphabetique?: string; moyenneGenerale: number | null; matieres: Array<{ matiereId: string; moyenne: number | null; dispense?: boolean }> }>(bulletins: B[], tri: string): B[] {
+  const [cle, sens] = tri.split(':');
+  if (!cle) return bulletins;
+  const signe = sens === 'desc' ? -1 : 1;
+  if (cle === 'eleve') return [...bulletins].sort((a, b) => signe * (a.triAlphabetique ?? a.eleve).localeCompare(b.triAlphabetique ?? b.eleve, 'fr', { sensitivity: 'base' }));
+  const moyenne = (b: B) => (cle === 'generale' ? b.moyenneGenerale : (b.matieres.find((m) => m.matiereId === cle && !m.dispense)?.moyenne ?? null));
+  return [...bulletins].sort((a, b) => {
+    const x = moyenne(a);
+    const y = moyenne(b);
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+    return signe * (x - y);
+  });
+}

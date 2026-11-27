@@ -28,8 +28,8 @@ import {
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
-import { appliquerLaGrille, bulletinsDuConseil, leConseilEnBase, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
-import { filiereDuConseil, vueParClasse } from '@/lib/sis/conseil';
+import { appliquerLaGrille, leConseilEnBase, vueVivanteDuConseil } from '@/lib/sis/conseil-en-base';
+import { filiereDuConseil } from '@/lib/sis/conseil';
 import { examinerLAppreciation } from '@/lib/sis/appreciation';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { tracer } from '@/lib/sis/trace';
@@ -63,37 +63,15 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 
-    const tableau = await liensDeLEcran(base, 'notes');
-    const enTete = await enTeteDuConseil(base, id);
-    const classeIds = conseil.classes.map((c) => c.id);
-
-    const bulletins = await bulletinsDuConseil(base, {
-      conseilId: id,
-      annee: conseil.annee,
-      trimestre: conseil.trimestre,
-      classeIds,
-      enTete,
+    const { enTete, bulletins: vus, repereGeneralDuNiveau } = await vueVivanteDuConseil(base, conseil, {
       portee,
-      tableau,
+      tableau: await liensDeLEcran(base, 'notes'),
       fuseau: configuration.fuseau,
       delaiHeures: configuration.delaiJustificationHeures,
       maintenant
     });
 
     const filiere = filiereDuConseil(conseil.classes.map((c) => c.niveau));
-
-    // **Ce que la classe ajoute au niveau** (0.04.13) : rangs et repères de classe, repères généraux.
-    const vue = vueParClasse(bulletins);
-    const vus = bulletins.map((b) => ({
-      ...b,
-      matieres: b.matieres.map((m) => ({
-        ...m,
-        rangDeClasse: vue.rangsDeClasse.get(`${b.personneId}\u0000${m.matiereId}`) ?? null,
-        repereDeClasse: vue.reperesDeClasse.get(`${b.classeId}\u0000${m.matiereId}`) ?? null
-      })),
-      rangGeneralDeClasse: vue.rangsGenerauxDeClasse.get(b.personneId) ?? null,
-      repereGeneralDeClasse: vue.reperesGenerauxDeClasse.get(b.classeId) ?? null
-    }));
 
     /**
      * **Les grilles qu'on peut charger** : celles de la filière des classes
@@ -141,7 +119,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       },
       enTete,
       bulletins: vus,
-      repereGeneralDuNiveau: vue.repereGeneralDuNiveau,
+      repereGeneralDuNiveau,
       grilles,
       destinations,
       matieres: await base

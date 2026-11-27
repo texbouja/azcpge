@@ -38,7 +38,7 @@ import type { Portee } from '@/lib/sis/portee';
 import { liensDeLEcran, type TableauDesLiens } from '@/lib/sis/liens';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
 import { moyennesDeLaGrille, trousDeLaGrille, tuplesDeLaGrille, type Trou } from '@/lib/sis/moyennes';
-import { moyenneGenerale, rangsDuConseil, type Poids } from '@/lib/sis/conseil';
+import { moyenneGenerale, rangsDuConseil, vueParClasse, type Poids } from '@/lib/sis/conseil';
 import { moyenne, pourAfficher } from '@/lib/sis/calcul';
 import { etatDeLAbsence } from '@/lib/sis/absences';
 import { nomAffiche } from '@/lib/sis/noms';
@@ -691,4 +691,40 @@ export async function gelerLeConseil(
  */
 export async function degelerLeConseil(base: BaseOuTx, conseilId: string): Promise<void> {
   await base.delete(conseilsNotesGelees).where(eq(conseilsNotesGelees.conseilId, conseilId));
+}
+
+/**
+ * **La vue vivante du conseil** (0.04.13) — l'en-tête, les bulletins du niveau
+ * et ce que la classe y ajoute (rangs et repères de classe), le repère général
+ * du niveau. Commune à l'écran et à son export.
+ */
+export async function vueVivanteDuConseil(
+  base: Base,
+  conseil: { id: string; annee: string; trimestre: number; classes: Array<{ id: string }> },
+  q: { portee: Portee; tableau: TableauDesLiens; fuseau: string; delaiHeures: number; maintenant: Date }
+) {
+  const enTete = await enTeteDuConseil(base, conseil.id);
+  const bulletins = await bulletinsDuConseil(base, {
+    conseilId: conseil.id,
+    annee: conseil.annee,
+    trimestre: conseil.trimestre,
+    classeIds: conseil.classes.map((c) => c.id),
+    enTete,
+    ...q
+  });
+  const vue = vueParClasse(bulletins);
+  return {
+    enTete,
+    repereGeneralDuNiveau: vue.repereGeneralDuNiveau,
+    bulletins: bulletins.map((b) => ({
+      ...b,
+      matieres: b.matieres.map((m) => ({
+        ...m,
+        rangDeClasse: vue.rangsDeClasse.get(`${b.personneId}\u0000${m.matiereId}`) ?? null,
+        repereDeClasse: vue.reperesDeClasse.get(`${b.classeId}\u0000${m.matiereId}`) ?? null
+      })),
+      rangGeneralDeClasse: vue.rangsGenerauxDeClasse.get(b.personneId) ?? null,
+      repereGeneralDeClasse: vue.reperesGenerauxDeClasse.get(b.classeId) ?? null
+    }))
+  };
 }

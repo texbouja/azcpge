@@ -9,6 +9,8 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { toast } from "@/stores/toast-store";
 import { cn } from "@/lib/utils";
+import { trierLesBulletins } from "@/lib/sis/conseil";
+import { MenuDExport, type ObtenuDExport } from "@/components/sis/menu-d-export";
 
 /**
  * **Le conseil tenu** (0.04.13 ; Sadik, 26 nov. 2026) — l'outil de travail qui
@@ -92,26 +94,6 @@ const pdfDe = (adresse: string) => async () => {
   return r.blob();
 };
 
-/**
- * **Le tri de la grille** (27 nov. 2026) : `eleve:asc|desc` — l'ordre
- * alphabétique, nom puis prénom ; `<matière|generale>:asc|desc` — la moyenne.
- * Sans moyenne (dispensé, rien de noté), un élève va en bas dans les deux
- * sens. Vide : l'ordre servi, classe puis nom. Pur.
- */
-export function trierLesBulletins<B extends { eleve: string; triAlphabetique?: string; moyenneGenerale: number | null; matieres: Array<{ matiereId: string; moyenne: number | null; dispense?: boolean }> }>(bulletins: B[], tri: string): B[] {
-  const [cle, sens] = tri.split(":");
-  if (!cle) return bulletins;
-  const signe = sens === "desc" ? -1 : 1;
-  if (cle === "eleve") return [...bulletins].sort((a, b) => signe * (a.triAlphabetique ?? a.eleve).localeCompare(b.triAlphabetique ?? b.eleve, "fr", { sensitivity: "base" }));
-  const moyenne = (b: B) => (cle === "generale" ? b.moyenneGenerale : (b.matieres.find((m) => m.matiereId === cle && !m.dispense)?.moyenne ?? null));
-  return [...bulletins].sort((a, b) => {
-    const x = moyenne(a);
-    const y = moyenne(b);
-    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
-    return signe * (x - y);
-  });
-}
-
 /** Un nombre de la grille, ou rien. */
 const n = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
 
@@ -174,6 +156,17 @@ export function ConseilTenu({ conseilId, onFerme, onCloture }: { conseilId: stri
   );
 
   const montres = useMemo(() => (etat?.bulletins ?? []).filter((b) => !classe || b.classeId === classe), [etat, classe]);
+
+  const exporter = async (): Promise<ObtenuDExport> => {
+    const q = new URLSearchParams();
+    if (classe) q.set("classe", classe);
+    const tri = new URLSearchParams(window.location.search).get("tri-conseil");
+    if (tri) q.set("tri", tri);
+    const r = await apiFetch(`/api/sis/conseils/${conseilId}/export?${q}`, { headers: getActiveAccountSlotHeaders() });
+    if (!r.ok) return r.status === 404 ? "rien" : "echec";
+    const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "conseil.xlsx";
+    return { blob: await r.blob(), nom };
+  };
 
   if (erreur && !etat) {
     return (
@@ -260,6 +253,8 @@ export function ConseilTenu({ conseilId, onFerme, onCloture }: { conseilId: stri
             </button>
           ))}
         </div>
+        {/* L'export de la grille : ce qu'elle montre, classe et tri compris (27 nov.). */}
+        {(mode || "cartes") === "grille" && <MenuDExport obtenir={exporter} desactive={!montres.length} />}
         <button onClick={() => void charger()} disabled={enCours} title={t("conseils_recalculer_aide")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40">
           <RefreshCw className={cn("h-3.5 w-3.5", enCours && "animate-spin")} />
           {t("conseils_recalculer")}
