@@ -173,6 +173,7 @@ export async function enTeteDuConseil(base: Base, conseilId: string): Promise<Po
       .select({
         matiereId: conseilsCoefficients.matiereId,
         matiere: matieres.nom,
+        matiereCourt: matieres.nomCourt,
         coefficient: conseilsCoefficients.coefficient
       })
       .from(conseilsCoefficients)

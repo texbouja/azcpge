@@ -10,6 +10,8 @@
 export interface Poids {
   matiereId: string;
   matiere: string;
+  /** Le nom court (« Maths », « SI ») : les en-têtes de la grille et de son classeur (27 nov.). */
+  matiereCourt?: string | null;
   coefficient: number;
 }
 

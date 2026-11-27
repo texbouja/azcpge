@@ -80,7 +80,7 @@ interface Etat {
     baremeId: string | null;
     filiere: string | null;
   };
-  enTete: Array<{ matiereId: string; matiere: string; coefficient: number }>;
+  enTete: Array<{ matiereId: string; matiere: string; matiereCourt?: string | null; coefficient: number }>;
   bulletins: Bulletin[];
   repereGeneralDuNiveau: Repere | null;
   grilles: Array<{ id: string; libelle: string; ecole: string | null; parDefaut: boolean }>;
@@ -583,8 +583,8 @@ function GrilleDuConseil({ etat, bulletins: servis, parClasse, onEleve }: { etat
                 <BoutonDeTri libelle={t("conseils_eleve")} sens={sensDe("eleve")} titre={t("conseils_trier_alpha")} onClick={() => trier("eleve")} />
               </th>
               {matieres.map((m) => (
-                <th key={m.matiereId} colSpan={3} className={cn(th, sep)} title={`${t("conseils_coef")} ${m.coefficient}`}>
-                  <span className="font-semibold text-foreground">{m.matiere}</span> <span className="text-[10px]">×{m.coefficient}</span>
+                <th key={m.matiereId} colSpan={3} className={cn(th, sep)} title={`${m.matiere} — ${t("conseils_coef")} ${m.coefficient}`}>
+                  <span className="font-semibold text-foreground">{m.matiereCourt || m.matiere}</span> <span className="text-[10px]">×{m.coefficient}</span>
                 </th>
               ))}
               <th colSpan={3} className={cn(th, sep, "font-semibold text-foreground")}>{t("conseils_moyenne_generale")}</th>

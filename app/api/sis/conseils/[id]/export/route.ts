@@ -52,7 +52,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     const choisie = lesGrilles.find((g) => g.id === conseil.baremeId)?.libelle ?? 'Conseil';
     if (choisie === 'Conseil') grilles.unshift({ libelle: 'Conseil', coefficients: new Map(enTeteDuConseil.map((p) => [p.matiereId, p.coefficient])) });
 
-    const noms = new Map((await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres)).map((m) => [m.id, m.nom]));
+    // Le nom court, en tête de colonne comme dans la feuille Grilles (27 nov.).
+    const noms = new Map((await base.select({ id: matieres.id, nom: matieres.nom, court: matieres.nomCourt }).from(matieres)).map((m) => [m.id, m.court || m.nom]));
     const ids = [...new Set([...enTeteDuConseil.map((p) => p.matiereId), ...lignesDesGrilles.map((l) => l.matiereId)])];
     const toutes = ids.map((matiereId) => ({ matiereId, matiere: noms.get(matiereId) ?? matiereId, coefficient: 1 }));
 
