@@ -129,7 +129,9 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         .from(matieres)
         .orderBy(asc(matieres.nom)),
       /** **Clos, plus rien ne s'édite** (règle 17) — chiffres compris. */
-      peutTenir: garde.peut('conseils', 'tenir') && conseil.etat !== 'clos'
+      peutTenir: garde.peut('conseils', 'tenir') && conseil.etat !== 'clos',
+      /** La direction, clos ou non : recalculer et exporter sont à elle (27 nov.). */
+      direction: garde.peut('conseils', 'tenir')
     });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {

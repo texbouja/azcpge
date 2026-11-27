@@ -86,6 +86,8 @@ interface Etat {
   grilles: Array<{ id: string; libelle: string; ecole: string | null; parDefaut: boolean }>;
   destinations: Array<{ id: string; nom: string }>;
   peutTenir: boolean;
+  /** Recalculer et exporter : à qui tient le conseil. */
+  direction?: boolean;
 }
 
 const pdfDe = (adresse: string) => async () => {
@@ -277,11 +279,11 @@ export function ConseilTenu({ conseilId, onFerme, onCloture }: { conseilId: stri
           ))}
         </div>
         {/* L'export de la grille : ce qu'elle montre, classe et tri compris (27 nov.). */}
-        {(mode || "cartes") === "grille" && <MenuDExport obtenir={exporter} desactive={!montres.length} />}
-        <button onClick={() => void charger()} disabled={enCours} title={t("conseils_recalculer_aide")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40">
+        {etat.direction && (mode || "cartes") === "grille" && <MenuDExport obtenir={exporter} desactive={!montres.length} />}
+        {etat.direction && <button onClick={() => void charger()} disabled={enCours} title={t("conseils_recalculer_aide")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40">
           <RefreshCw className={cn("h-3.5 w-3.5", enCours && "animate-spin")} />
           {t("conseils_recalculer")}
-        </button>
+        </button>}
         {/* À l'extrémité de la ligne : il vaut quelle que soit la colonne du tri (27 nov.). */}
         {(mode || "cartes") === "grille" && conseil.classeIds.length > 1 && !classe && (
           <label className="ms-auto inline-flex items-center gap-1.5 text-xs" title={t("conseils_par_classe_aide")}>

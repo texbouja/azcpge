@@ -27,6 +27,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
   const verdict = await exigerEcran(request, 'conseils', 'consulter');
   if (!verdict.ok) return verdict.reponse;
   const { garde } = verdict;
+  // L'export est à qui tient le conseil (Sadik, 27 nov.) : un professeur lit la grille, il ne l'emporte pas.
+  if (!garde.peut('conseils', 'tenir')) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
   const { id } = await contexte.params;
   try {
     const base = baseSis();
