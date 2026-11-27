@@ -5916,6 +5916,7 @@
     "ferme_date": "Fermé le {date}",
     "ouvre_le_date": "Ouvre le {date}",
     "jusqua": "jusqu’au {date}",
+    "ferme_depuis": "Fermé depuis le {date}",
     "introuvable": "Introuvable.",
     "modifiable": "Réponse modifiable",
     "nombre": "Nombre",

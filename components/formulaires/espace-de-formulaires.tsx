@@ -110,8 +110,9 @@ export function EspaceDeFormulaires({ ou, nature, titre, cadre = true }: { ou: O
                   <TexteEnLigne texte={f.titre} className="block truncate text-sm font-semibold" />
                   <span className="block text-xs text-muted-foreground">
                     {[
-                      t(`etat_${f.etat}`),
-                      f.etat === "a_venir" && f.ouvreLe ? dateCourte(f.ouvreLe) : f.fermeLe ? t("jusqua", { date: dateCourte(f.fermeLe) }) : null,
+                      // Fermé, il l'est depuis sa date — « jusqu'au » ne se dit que d'un formulaire ouvert.
+                      f.etat === "ferme" && f.fermeLe ? t("ferme_depuis", { date: dateCourte(f.fermeLe) }) : t(`etat_${f.etat}`),
+                      f.etat === "a_venir" && f.ouvreLe ? dateCourte(f.ouvreLe) : f.fermeLe && f.etat !== "ferme" ? t("jusqua", { date: dateCourte(f.fermeLe) }) : null,
                       f.reponses !== undefined ? t("reponses_n", { n: f.reponses }) : null,
                     ]
                       .filter(Boolean)

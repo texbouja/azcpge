@@ -5916,6 +5916,7 @@
     "ferme_date": "Closed on {date}",
     "ouvre_le_date": "Opens on {date}",
     "jusqua": "until {date}",
+    "ferme_depuis": "Closed since {date}",
     "introuvable": "Not found.",
     "modifiable": "Answer can be changed",
     "nombre": "Number",
