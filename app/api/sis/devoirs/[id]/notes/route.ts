@@ -54,7 +54,7 @@ import {
   verifierLesNotes,
   type ContexteNotes
 } from '@/lib/import/notes';
-import { etendue, harmoniser, pourAfficher, rangs, type Copie } from '@/lib/sis/calcul';
+import { etendue, nombreOuRien, notesSur20, pourAfficher, rangs, type Copie } from '@/lib/sis/calcul';
 import { nomAffiche } from '@/lib/sis/noms';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
@@ -215,7 +215,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         ? { min: Number(epreuve.noteMin20), max: Number(epreuve.noteMax20) }
         : null;
 
-    const calcul = cible ? harmoniser(copies, cible) : null;
+    // L'échelle commune (0.13.6) : la fourchette entière, sinon le barème, sinon le refus nommé.
+    const calcul = notesSur20(copies, { bareme: nombreOuRien(epreuve.bareme), min: nombreOuRien(epreuve.noteMin20), max: nombreOuRien(epreuve.noteMax20) });
     const places = rangs(copies);
     const constatee = etendue(copies);
 

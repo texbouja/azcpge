@@ -25,7 +25,7 @@ import {
 } from '@/db/schema';
 import { etendueSurLesNotes, type Portee } from '@/lib/sis/portee';
 import type { TableauDesLiens } from '@/lib/sis/liens';
-import { harmoniser, pourAfficher, type Copie } from '@/lib/sis/calcul';
+import { notesSur20, nombreOuRien, pourAfficher, type Copie } from '@/lib/sis/calcul';
 import { trimestreDuJour } from '@/lib/sis/devoir';
 import { nomAffiche } from '@/lib/sis/noms';
 import type { Grille } from '@/lib/sis/moyennes';
@@ -76,6 +76,7 @@ export async function grillesDesMoyennes(
       coefficient: devoirs.coefficient,
       noteMin20: devoirs.noteMin20,
       noteMax20: devoirs.noteMax20,
+      bareme: devoirs.bareme,
       periodeId: devoirs.periodeId,
       source: devoirs.source,
       renduLe: devoirs.renduLe
@@ -126,7 +127,8 @@ export async function grillesDesMoyennes(
   const sur20 = new Map<string, Map<string, number>>();
 
   for (const d of lesDevoirs) {
-    if (d.noteMin20 === null || d.noteMax20 === null) continue;
+    // L'échelle commune (0.13.6) : la fourchette entière, sinon le barème, sinon rien.
+    if ((d.noteMin20 === null || d.noteMax20 === null) && d.bareme === null) continue;
 
     const copies: Copie[] = toutesLesNotes
       .filter((n) => n.devoirId === d.id)
@@ -136,7 +138,7 @@ export async function grillesDesMoyennes(
         absent: n.absent
       }));
 
-    const h = harmoniser(copies, { min: Number(d.noteMin20), max: Number(d.noteMax20) });
+    const h = notesSur20(copies, { bareme: nombreOuRien(d.bareme), min: nombreOuRien(d.noteMin20), max: nombreOuRien(d.noteMax20) });
     if (h.ok) sur20.set(d.id, h.notes);
   }
 
@@ -221,7 +223,7 @@ export async function grillesDesMoyennes(
           jour: d.jour,
           trimestre: trimestreDuJour(d.jour, bornes)?.rang ?? null,
           coefficient: d.coefficient,
-          sansEchelle: d.source !== 'colles' && (d.noteMin20 === null || d.noteMax20 === null),
+          sansEchelle: d.source !== 'colles' && (d.noteMin20 === null || d.noteMax20 === null) && d.bareme === null,
           rendu: d.source === 'colles' || d.renduLe !== null,
           source: d.source
         })),

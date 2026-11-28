@@ -113,6 +113,46 @@ export function harmoniser(copies: Copie[], cible: Cible): Harmonisation {
   return { ok: true, notes, source };
 }
 
+/** L'échelle d'une épreuve : son barème et sa fourchette sur 20, chacun facultatif. */
+export interface Echelle {
+  bareme: number | null;
+  min: number | null;
+  max: number | null;
+}
+
+export type NotesSur20 =
+  | { ok: true; notes: Map<string, number>; mode: 'harmonisation' | 'bareme'; source: Etendue | null }
+  | { ok: false; refus: CodeDeRefus | 'echelle_manquante'; source?: Etendue };
+
+/**
+ * **La note sur 20 d'une épreuve, selon ce qu'on en sait** (0.13.6 ; Sadik,
+ * 28 nov. 2026) — une règle, partout où la note sur 20 se calcule :
+ *
+ * - la fourchette entière (note minimale **et** maximale) → l'harmonisation ;
+ * - l'une des deux manque → la note **ramenée au barème** (brute × 20 / barème) ;
+ * - ni fourchette entière ni barème → refus `echelle_manquante` : l'écran
+ *   demande d'en renseigner au moins un.
+ */
+export function notesSur20(copies: Copie[], echelle: Echelle): NotesSur20 {
+  if (echelle.min !== null && echelle.max !== null) {
+    const h = harmoniser(copies, { min: echelle.min, max: echelle.max });
+    return h.ok ? { ok: true, notes: h.notes, mode: 'harmonisation', source: h.source } : h;
+  }
+  if (echelle.bareme !== null && echelle.bareme > 0) {
+    const notes = new Map<string, number>();
+    for (const c of composees(copies)) notes.set(c.personneId, (c.valeur * 20) / echelle.bareme);
+    return { ok: true, notes, mode: 'bareme', source: etendue(copies) };
+  }
+  return { ok: false, refus: 'echelle_manquante' };
+}
+
+/** Un nombre lu en base ou saisi (`14,5`), ou rien. Pur. */
+export const nombreOuRien = (v: string | number | null | undefined): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(String(v).trim().replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+};
+
 /**
  * **Les rangs d'un jeu de copies.**
  *

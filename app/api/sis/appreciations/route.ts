@@ -39,7 +39,7 @@ import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
 import { moyennesDeLaGrille } from '@/lib/sis/moyennes';
-import { harmoniser, pourAfficher, rangs, type Copie } from '@/lib/sis/calcul';
+import { nombreOuRien, notesSur20, pourAfficher, rangs, type Copie } from '@/lib/sis/calcul';
 import { examinerLAppreciation } from '@/lib/sis/appreciation';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
@@ -106,6 +106,7 @@ export async function GET(request: NextRequest) {
           matiereId: periodes.matiereId,
           matiere: matieres.nom,
           noteMin20: devoirs.noteMin20,
+          bareme: devoirs.bareme,
           noteMax20: devoirs.noteMax20
         })
         .from(devoirs)
@@ -162,12 +163,8 @@ export async function GET(request: NextRequest) {
       /** **Le rang porte sur l'épreuve entière** (règle 4), pas sur la classe. */
       const places = rangs(copies);
 
-      const cible =
-        epreuve.noteMin20 !== null && epreuve.noteMax20 !== null
-          ? { min: Number(epreuve.noteMin20), max: Number(epreuve.noteMax20) }
-          : null;
-
-      const calcul = cible ? harmoniser(copies, cible) : null;
+      // L'échelle commune (0.13.6) : la fourchette entière, sinon le barème.
+      const calcul = notesSur20(copies, { bareme: nombreOuRien(epreuve.bareme), min: nombreOuRien(epreuve.noteMin20), max: nombreOuRien(epreuve.noteMax20) });
 
       const ecrites = new Map(
         (

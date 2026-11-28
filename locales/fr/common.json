@@ -5280,6 +5280,7 @@
     "devoirs_derouler": "Dérouler la feuille.",
     "devoirs_replier": "Replier la feuille.",
     "feuille_saisies_aide": "Copies saisies sur copies attendues.",
+    "erreur_echelle_manquante": "Ni fourchette entière ni barème : renseignez au moins le barème, ou la note minimale et la note maximale.",
     "appel_notes_a_effacer": "Ces élèves sont déclarés absents mais leur copie porte une note : {liste}. Effacer ces notes et les déclarer absents ?",
     "appel_notes_rendues": "Épreuve rendue : la note de {liste} reste. Elle se corrige dans Saisie, avec un motif.",
     "feuille_copies": "Copies {n}/{total}",

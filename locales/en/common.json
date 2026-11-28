@@ -5280,6 +5280,7 @@
     "devoirs_derouler": "Open the mark sheet.",
     "devoirs_replier": "Close the mark sheet.",
     "feuille_saisies_aide": "Papers entered out of papers expected.",
+    "erreur_echelle_manquante": "Neither a full range nor a total: fill in at least the total, or both the minimum and maximum grade.",
     "appel_notes_a_effacer": "These students are marked absent but their paper has a grade: {liste}. Erase these grades and mark them absent?",
     "appel_notes_rendues": "Returned test: the grade of {liste} stays. Correct it in Saisie, with a reason.",
     "feuille_copies": "Papers {n}/{total}",

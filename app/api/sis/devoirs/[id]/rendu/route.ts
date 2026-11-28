@@ -40,6 +40,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
         matiereId: periodes.matiereId,
         noteMin20: devoirs.noteMin20,
         noteMax20: devoirs.noteMax20,
+        bareme: devoirs.bareme,
         source: devoirs.source,
         renduLe: devoirs.renduLe
       })
@@ -64,9 +65,10 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
     if (devoir.source === 'colles') return NextResponse.json({ error: 'notes_des_colles' }, { status: 409 });
     if (devoir.renduLe) return NextResponse.json({ error: 'deja_rendue', renduLe: devoir.renduLe }, { status: 409 });
 
-    // Sans fourchette, aucune note n'est sur 20 : l'élève ne lirait rien.
-    if (devoir.noteMin20 === null || devoir.noteMax20 === null) {
-      return NextResponse.json({ error: 'fourchette_manquante', champs: ['noteMin20', 'noteMax20'] }, { status: 409 });
+    // Sans échelle, aucune note n'est sur 20 : l'élève ne lirait rien. La fourchette entière,
+    // ou à défaut le barème, suffit (0.13.6).
+    if ((devoir.noteMin20 === null || devoir.noteMax20 === null) && devoir.bareme === null) {
+      return NextResponse.json({ error: 'echelle_manquante', champs: ['bareme', 'noteMin20', 'noteMax20'] }, { status: 409 });
     }
 
     /**
