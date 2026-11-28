@@ -201,7 +201,7 @@ export async function correcteursPossibles(
  */
 export async function reporterLAppelSurLesNotes(
   tx: Transaction,
-  { seanceId, absents }: { seanceId: string; absents: string[] }
+  { seanceId, absents, ecraser = false }: { seanceId: string; absents: string[]; /** Confirmé à l'écran : la note d'un absent s'efface (28 nov.). */ ecraser?: boolean }
 ): Promise<string[]> {
   const [seance] = await tx
     .select({ periodeId: seances.periodeId, classeId: seances.classeId, annee: seances.annee })
@@ -235,7 +235,9 @@ export async function reporterLAppelSurLesNotes(
 
   for (const personneId of siens) {
     if (vises.has(personneId)) {
-      if (notees.has(personneId)) {
+      // Une note posée ne cède à l'appel que confirmée, et jamais sur une épreuve rendue : là, une
+      // correction porte un motif que l'élève lit (0.04.4) — elle se fait dans *Saisie*.
+      if (notees.has(personneId) && !(ecraser && !devoir.renduLe)) {
         contredits.push(personneId);
         continue;
       }

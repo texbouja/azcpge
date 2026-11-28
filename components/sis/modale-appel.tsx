@@ -178,17 +178,36 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
       // autres.** Un appel est un geste par salle : avoir relevé MP1 reste
       // vrai même si MP2 n'a pas pu s'écrire.
       const manquees: string[] = [];
+      /** Des absents dont la copie porte déjà une note (un 0 importé, souvent) : l'appel ne l'a pas effacée. */
+      const contredites: Array<{ f: (typeof feuilles)[number]; eleves: Array<{ eleve: string; valeur: number | null; rendu: boolean }> }> = [];
+      const envoyer = (f: (typeof feuilles)[number], ecraserLesNotes = false) =>
+        apiFetch(adresseDe(f), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({ absents: [...(absents[cleDe(f)] ?? [])], ...(ecraserLesNotes ? { ecraserLesNotes } : {}) }),
+        }).catch(() => null);
       for (const f of feuilles) {
         if (!f.peutEcrire) continue;
 
-        const r = await apiFetch(adresseDe(f), {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-          body: JSON.stringify({ absents: [...(absents[cleDe(f)] ?? [])] }),
-        }).catch(() => null);
+        const r = await envoyer(f);
 
         if (!r?.ok) manquees.push(f.seance.classe ?? "—");
+        else {
+          const c = ((await r.json().catch(() => ({}))) as { contredites?: Array<{ eleve: string; valeur: number | null; rendu: boolean }> }).contredites ?? [];
+          if (c.length) contredites.push({ f, eleves: c });
+        }
       }
+      // **La note d'un absent s'efface sur confirmation** (28 nov.) — jamais sur une épreuve rendue,
+      // dont la correction porte un motif : celle-là se corrige dans *Saisie*.
+      const effacables = contredites.filter((c) => c.eleves.some((e) => !e.rendu));
+      const rendues = contredites.flatMap((c) => c.eleves.filter((e) => e.rendu));
+      if (effacables.length) {
+        const liste = effacables.flatMap((c) => c.eleves.filter((e) => !e.rendu).map((e) => `${e.eleve} (${e.valeur ?? "—"})`)).join(", ");
+        if (window.confirm(t("appel_notes_a_effacer", { liste }))) {
+          for (const c of effacables) if (!(await envoyer(c.f, true))?.ok) manquees.push(c.f.seance.classe ?? "—");
+        }
+      }
+      if (rendues.length) window.alert(t("appel_notes_rendues", { liste: rendues.map((e) => `${e.eleve} (${e.valeur ?? "—"})`).join(", ") }));
       // Les classes qui n'ont pas pu s'écrire se nomment : valider de nouveau les reprend.
       if (manquees.length) {
         setNonEnregistrees(manquees);

@@ -14,7 +14,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, cohortes, inscriptions, matieres, personnes, presences, seances, tipeFeuilles } from '@/db/schema';
+import { classes, cohortes, devoirs, inscriptions, matieres, notes, personnes, presences, seances, tipeFeuilles } from '@/db/schema';
 import { surLaFeuille } from '@/lib/sis/absences';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -266,7 +266,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
 
   const { garde } = verdict;
   const { seanceId } = await contexte.params;
-  const corps = (await request.json().catch(() => ({}))) as { absents?: unknown; ensemble?: unknown };
+  const corps = (await request.json().catch(() => ({}))) as { absents?: unknown; ensemble?: unknown; ecraserLesNotes?: unknown };
 
   try {
     const seance = await laSeance(seanceId);
@@ -431,7 +431,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
          * seule plume sur l'absence, et une absence qui ne descendrait pas
          * laisserait la grille croire que la copie attend encore.
          */
-        contredits = [...contredits, ...(await reporterLAppelSurLesNotes(tx, { seanceId: c.id, absents: c.absents }))];
+        contredits = [...contredits, ...(await reporterLAppelSurLesNotes(tx, { seanceId: c.id, absents: c.absents, ecraser: corps.ecraserLesNotes === true }))];
       }
     });
 
@@ -451,7 +451,18 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
        * note alors qu'on déclare l'élève absent. On ne tranche pas à sa
        * place — effacer une correction serait pire que le désaccord.
        */
-      copiesNotees: contredits.length
+      copiesNotees: contredits.length,
+      /** Qui, et quelle note : l'écran les nomme et demande s'il faut les déclarer absents (28 nov.). */
+      contredites: contredits.length
+        ? await base
+            .select({ personneId: personnes.id, nom: personnes.nom, prenom: personnes.prenom, valeur: notes.valeur, rendu: devoirs.renduLe })
+            .from(notes)
+            .innerJoin(personnes, eq(personnes.id, notes.personneId))
+            .innerJoin(devoirs, eq(devoirs.id, notes.devoirId))
+            .innerJoin(seances, eq(seances.periodeId, devoirs.periodeId))
+            .where(and(eq(seances.id, seanceId), inArray(notes.personneId, contredits)))
+            .then((l) => l.map((x) => ({ personneId: x.personneId, eleve: `${x.prenom} ${x.nom}`, valeur: x.valeur === null ? null : Number(x.valeur), rendu: x.rendu !== null })))
+        : []
     });
   } catch (error) {
     logger.error('SIS : la validation de l’appel a échoué', {
