@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { nombreOuRien } from "@/lib/sis/calcul";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Send, Upload } from "lucide-react";
 import { DepuisFichiers } from "@/components/files/depuis-fichiers";
@@ -138,8 +139,13 @@ export function SaisieDesNotes({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => void envoyer({}), []);
 
+  // L'échelle commune (0.13.6) : la fourchette entière, ou à défaut le barème.
   const pretARendre =
-    copies.attendues > 0 && copies.saisies >= copies.attendues && reglage.noteMin20 !== "" && reglage.noteMax20 !== "";
+    copies.attendues > 0 && copies.saisies >= copies.attendues && ((reglage.noteMin20 !== "" && reglage.noteMax20 !== "") || reglage.bareme !== "");
+  const echelle = useMemo(
+    () => ({ bareme: nombreOuRien(reglage.bareme), min: nombreOuRien(reglage.noteMin20), max: nombreOuRien(reglage.noteMax20) }),
+    [reglage]
+  );
 
   /** Des tableaux lus au fichier, portés sur les cartes — ou l'arrêt. */
   const porter = async (tableaux: Array<{ source: string; lignes: unknown[][] }>) => {
@@ -282,6 +288,7 @@ export function SaisieDesNotes({
       {cartes && (
         <GrilleDesNotes
           lecture={lecture}
+          echelle={echelle}
           cartes={cartes}
           correcteurs={correcteurs}
           onChange={(id, cle, valeur) => {

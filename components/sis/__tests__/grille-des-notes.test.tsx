@@ -3,7 +3,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { useState } from 'react';
 import { GrilleDesNotes, ordonner, valeurDeRang, type CarteDeNote } from '../grille-des-notes';
 
-/** **La grille des notes** (0.13.5) : un en-tête, une ligne par copie, les filtres, le clavier, le collage. */
+/** **La grille des notes** (0.13.5, 0.13.6) : un en-tête, une ligne par copie, /20 et rang déduits, le tri, les filtres, le clavier, le collage. */
 vi.mock('next-intl', () => {
   const t = Object.assign((cle: string) => cle, { has: () => false });
   return { useTranslations: () => t };
@@ -12,6 +12,7 @@ vi.mock('next-intl', () => {
 // Les filtres vivent dans l'adresse ; ici, dans un état local.
 vi.mock('@/hooks/use-etat-de-l-ecran', () => ({
   useEtatDeLEcran: (_cle: string, defaut = '') => useState(defaut),
+  useListeDeLEcran: () => useState<string[]>([]),
 }));
 
 const carte = (id: string, nom: string, prenom: string, classe: string, note = '', erreurs: Record<string, string> = {}): CarteDeNote => ({
@@ -25,7 +26,7 @@ const cartes = [
 ];
 
 function Grille(props: Partial<Parameters<typeof GrilleDesNotes>[0]>) {
-  return <GrilleDesNotes cartes={cartes} correcteurs={[]} onChange={() => {}} onColler={() => {}} onQuitter={() => {}} {...props} />;
+  return <GrilleDesNotes cartes={cartes} echelle={{ bareme: 20, min: null, max: null }} correcteurs={[]} onChange={() => {}} onColler={() => {}} onQuitter={() => {}} {...props} />;
 }
 
 const notes = () => screen.getAllByRole('textbox').filter((x) => x.getAttribute('inputmode') === 'decimal') as HTMLInputElement[];
@@ -35,17 +36,33 @@ describe('GrilleDesNotes', () => {
 
   it('un seul en-tête, une ligne par copie, une ligne de tête par classe', () => {
     render(<Grille />);
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['', 'notes_eleve', 'notes_note']);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['', 'notes_eleve', 'notes_note', 'feuille_col_sur20', 'feuille_col_rang']);
     expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['MP*', 'PSI']);
     expect(notes().map((x) => x.value)).toEqual(['14', '', '25']);
   });
 
-  it('trier par rang : classe par classe, la plus haute note d’abord, puis par nom', () => {
+  it('trier par note : classe par classe, la plus haute d’abord, puis l’inverse ; par nom', () => {
     render(<Grille cartes={[...cartes, carte('d', 'DAOUDI', 'Driss', 'MP*', '16')]} />);
+    const qui = () => notes().map((x) => x.getAttribute('aria-label')?.split(' — ')[1]);
     fireEvent.click(screen.getByTitle('notes_trier_rang'));
-    expect(notes().map((x) => x.getAttribute('aria-label')?.split(' — ')[1])).toEqual(['DAOUDI Driss', 'ALAOUI Amina', 'BENNANI Badr', 'CHERKAOUI Chama']);
+    expect(qui()).toEqual(['DAOUDI Driss', 'ALAOUI Amina', 'BENNANI Badr', 'CHERKAOUI Chama']);
+    fireEvent.click(screen.getByTitle('notes_trier_rang'));
+    expect(qui()).toEqual(['ALAOUI Amina', 'DAOUDI Driss', 'BENNANI Badr', 'CHERKAOUI Chama']);
     fireEvent.click(screen.getByTitle('notes_trier_nom'));
     expect(notes().map((x) => x.value)).toEqual(['14', '', '16', '25']);
+  });
+
+  it('la note sur 20 et le rang se déduisent à la frappe, sur l’épreuve entière', () => {
+    const { rerender } = render(<Grille echelle={{ bareme: 40, min: null, max: null }} />);
+    const ligne = (nom: string) => screen.getByText(nom).closest('tr')!.querySelectorAll('td');
+    expect([ligne('ALAOUI')[3].textContent, ligne('ALAOUI')[4].textContent]).toEqual(['7', '2']);
+    expect([ligne('CHERKAOUI')[3].textContent, ligne('CHERKAOUI')[4].textContent]).toEqual(['12.5', '1']);
+    rerender(<Grille echelle={{ bareme: 40, min: 5, max: 15 }} />);
+    expect(ligne('ALAOUI')[3].textContent).toBe('5');
+    expect(ligne('CHERKAOUI')[3].textContent).toBe('15');
+    rerender(<Grille echelle={{ bareme: null, min: 5, max: null }} />);
+    expect(ligne('ALAOUI')[3].textContent).toBe('');
+    expect(screen.getByText('erreur_echelle_manquante')).toBeTruthy();
   });
 
   it('l’ordre se fige pendant la saisie', () => {
@@ -58,15 +75,18 @@ describe('GrilleDesNotes', () => {
 
   it('filtre : sans note, à corriger, la classe, la recherche sans accents', () => {
     render(<Grille />);
-    const [classe, copies] = screen.getAllByRole('combobox') as HTMLSelectElement[];
+    const [copies] = screen.getAllByRole('combobox') as HTMLSelectElement[];
     fireEvent.change(copies, { target: { value: 'sans-note' } });
     expect(notes()).toHaveLength(1);
     fireEvent.change(copies, { target: { value: 'a-corriger' } });
     expect(screen.getByText('CHERKAOUI')).toBeTruthy();
     expect(notes()).toHaveLength(1);
     fireEvent.change(copies, { target: { value: '' } });
-    fireEvent.change(classe, { target: { value: 'MP*' } });
+    fireEvent.click(screen.getByRole('button', { name: 'MP*' }));
     expect(notes()).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'PSI' }));
+    expect(notes()).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'PSI' }));
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'bad' } });
     expect(notes().map((x) => x.getAttribute('aria-label'))).toEqual(['notes_note — BENNANI Badr']);
   });
@@ -95,13 +115,15 @@ describe('GrilleDesNotes', () => {
     expect(onColler).not.toHaveBeenCalled();
   });
 
-  it('le rang : virgule lue, absent et vide en bas, les classes gardées', () => {
+  it('l’ordre : virgule lue, absent et vide en bas ; par classe, ou sur toute l’épreuve', () => {
     expect(valeurDeRang('9,5')).toBe(9.5);
-    expect(valeurDeRang('abs')).toBe(-Infinity);
-    expect(valeurDeRang('')).toBe(-Infinity);
+    expect(valeurDeRang('abs')).toBe(null);
+    expect(valeurDeRang('')).toBe(null);
     const notesDe = (cs: CarteDeNote[]) => new Map(cs.map((c) => [c.id, c.valeurs.note]));
     const cs = [carte('x', 'B', 'b', 'PSI', '12'), carte('y', 'A', 'a', 'MP*', 'abs'), carte('z', 'C', 'c', 'MP*', '8')];
-    expect(ordonner(cs, 'rang', notesDe(cs)).map((c) => c.id)).toEqual(['x', 'z', 'y']);
-    expect(ordonner(cs, 'nom', notesDe(cs)).map((c) => c.id)).toEqual(['x', 'y', 'z']);
+    expect(ordonner(cs, 'note:desc', notesDe(cs)).map((c) => c.id)).toEqual(['x', 'z', 'y']);
+    expect(ordonner(cs, 'eleve:asc', notesDe(cs)).map((c) => c.id)).toEqual(['x', 'y', 'z']);
+    expect(ordonner(cs, 'eleve:asc', notesDe(cs), false).map((c) => c.id)).toEqual(['y', 'x', 'z']);
+    expect(ordonner(cs, '', notesDe(cs), true).map((c) => c.id)).toEqual(['x', 'y', 'z']);
   });
 });

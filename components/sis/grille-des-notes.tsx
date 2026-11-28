@@ -2,9 +2,10 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, ArrowDown, CheckCircle2, RefreshCw } from "lucide-react";
-import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, RefreshCw } from "lucide-react";
+import { useEtatDeLEcran, useListeDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import type { LigneImportee } from "@/lib/import/lecture";
+import { etendue, nombreOuRien, notesSur20, pourAfficher, rangs, type Copie, type Echelle } from "@/lib/sis/calcul";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,10 +15,15 @@ import { cn } from "@/lib/utils";
  * remontent la colonne ; une colonne collée d'un tableur se répand vers le
  * bas. Les filtres vivent dans l'adresse (0.11.1).
  *
- * **Le tri** : par nom, ou par rang (la note, de la plus haute), toujours
- * classe par classe. L'ordre se fige au tri et à chaque relecture : une
- * ligne ne s'échappe pas sous le curseur pendant qu'on tape sa note ; un
- * second clic sur l'en-tête le recalcule.
+ * **La grille unique** (0.13.6) : seules la note brute et le correcteur se
+ * saisissent ; la note sur 20 et le rang s'en déduisent à chaque frappe, sur
+ * l'épreuve entière, par l'échelle commune (`notesSur20`). L'harmonisation se
+ * lit en tête.
+ *
+ * **Le tri** (comme au conseil) : par élève ou par note, un clic puis l'autre
+ * sens ; *Tri par classe* garde les classes groupées. L'ordre se fige au tri
+ * et à chaque relecture : une ligne ne s'échappe pas sous le curseur pendant
+ * qu'on tape sa note.
  */
 export interface CarteDeNote extends LigneImportee {
   nature?: "nouvelle" | "maj" | "inchangee";
@@ -26,27 +32,44 @@ export interface CarteDeNote extends LigneImportee {
 
 type Colonne = "note" | "correcteur";
 
-/** Une note pour le rang : `14,5` → 14.5 ; absent, vide ou illisible → en bas. Pur. */
-export function valeurDeRang(note: string | undefined): number {
-  const n = Number((note ?? "").trim().replace(",", "."));
-  return (note ?? "").trim() && Number.isFinite(n) ? n : -Infinity;
+/** Une note pour le tri : `14,5` → 14.5 ; absent, vide ou illisible → `null`. Pur. */
+export function valeurDeRang(note: string | undefined): number | null {
+  return /^abs(ent)?$/i.test((note ?? "").trim()) ? null : nombreOuRien(note);
 }
 
-/** Classe par classe, dans leur ordre ; dans chacune, par nom ou par rang. Pur. */
-export function ordonner(cartes: CarteDeNote[], tri: "nom" | "rang", notes: Map<string, string>): CarteDeNote[] {
+/** La copie d'une carte, pour le calcul : `abs` est une absence, une case vide n'est rien. Pur. */
+export function copieDe(c: CarteDeNote): Copie {
+  const brute = (c.valeurs.note ?? "").trim();
+  return { personneId: c.id, valeur: valeurDeRang(brute), absent: /^abs(ent)?$/i.test(brute) };
+}
+
+/**
+ * **L'ordre de la grille** : `eleve:asc|desc`, `note:desc|asc` ; vide, l'ordre
+ * servi. `parClasse` garde les classes dans leur ordre et trie dans chacune.
+ * Sans note, un élève va en bas dans les deux sens. Pur.
+ */
+export function ordonner(cartes: CarteDeNote[], tri: string, notes: Map<string, string>, parClasse = true): CarteDeNote[] {
+  const [cle, sens] = tri.split(":");
+  const signe = sens === "desc" ? -1 : 1;
   const classes = [...new Set(cartes.map((c) => c.source))];
   const parNom = (a: CarteDeNote, b: CarteDeNote) =>
     `${a.valeurs.nom} ${a.valeurs.prenom}`.localeCompare(`${b.valeurs.nom} ${b.valeurs.prenom}`, "fr", { sensitivity: "base" });
-  return [...cartes].sort(
-    (a, b) =>
-      classes.indexOf(a.source) - classes.indexOf(b.source) ||
-      (tri === "rang" ? valeurDeRang(notes.get(b.id)) - valeurDeRang(notes.get(a.id)) || 0 : 0) ||
-      parNom(a, b)
-  );
+  const comparer = (a: CarteDeNote, b: CarteDeNote) => {
+    if (cle === "eleve") return signe * parNom(a, b);
+    if (cle === "note") {
+      const x = valeurDeRang(notes.get(a.id));
+      const y = valeurDeRang(notes.get(b.id));
+      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+      return signe * (x - y);
+    }
+    return 0;
+  };
+  return [...cartes].sort((a, b) => (parClasse ? classes.indexOf(a.source) - classes.indexOf(b.source) : 0) || comparer(a, b));
 }
 
 export function GrilleDesNotes({
   lecture = 0,
+  echelle,
   cartes,
   correcteurs,
   onChange,
@@ -55,6 +78,8 @@ export function GrilleDesNotes({
 }: {
   /** Change à chaque relecture complète : l'ordre s'y recalcule. */
   lecture?: number;
+  /** Le barème et la fourchette tels que saisis au-dessus : la note sur 20 les suit à la frappe. */
+  echelle: Echelle;
   cartes: CarteDeNote[];
   correcteurs: string[];
   onChange: (id: string, cle: Colonne, valeur: string) => void;
@@ -65,28 +90,43 @@ export function GrilleDesNotes({
   const t = useTranslations("sis");
   const ti = useTranslations("import");
   const [recherche, setRecherche] = useEtatDeLEcran("eleve");
-  const [classe, setClasse] = useEtatDeLEcran("classe-copies");
+  // Plusieurs classes à la fois ; aucune cochée, toutes (28 nov.).
+  const [classesVues, setClassesVues] = useListeDeLEcran("classes-copies");
   const [copies, setCopies] = useEtatDeLEcran("copies");
   const [correcteur, setCorrecteur] = useEtatDeLEcran("correcteur");
-  const [triLu, setTri] = useEtatDeLEcran("tri");
-  const tri = triLu === "rang" ? "rang" : "nom";
+  const [tri, setTri] = useEtatDeLEcran("tri-notes");
+  const [parClasseLu, setParClasse] = useEtatDeLEcran("par-classe", "1");
+  const parClasse = parClasseLu === "1";
   const cellules = useRef(new Map<string, HTMLInputElement | HTMLSelectElement>());
   const instantane = () => new Map(cartes.map((c) => [c.id, c.valeurs.note ?? ""]));
   const [notesDuTri, setNotesDuTri] = useState(instantane);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setNotesDuTri(instantane()), [lecture, tri]);
-  const trier = (voulu: "nom" | "rang") => {
-    setTri(voulu === "rang" ? "rang" : "");
+  /** Un clic trie, le suivant inverse : l'alphabet monte d'abord, une note descend d'abord. */
+  const trier = (cle: "eleve" | "note") => {
+    const [actuelle, sens] = tri.split(":");
+    setTri(`${cle}:${actuelle === cle ? (sens === "asc" ? "desc" : "asc") : cle === "eleve" ? "asc" : "desc"}`);
     setNotesDuTri(instantane());
   };
+  const sensDe = (cle: string) => (tri.split(":")[0] === cle ? (tri.split(":")[1] as "asc" | "desc") : null);
+
+  // **Ce qui se déduit** : la note sur 20 et le rang, sur l'épreuve entière, à chaque frappe.
+  const vraies = useMemo(() => cartes.filter((c) => !c.id.startsWith("fichier:")), [cartes]);
+  const lesCopies = useMemo(() => vraies.map(copieDe), [vraies]);
+  const sur20 = useMemo(() => notesSur20(lesCopies, echelle), [lesCopies, echelle]);
+  const places = useMemo(() => rangs(lesCopies), [lesCopies]);
+  const constatee = useMemo(() => etendue(lesCopies), [lesCopies]);
+  const saisies = lesCopies.filter((c) => c.valeur !== null || c.absent).length;
+  const absents = lesCopies.filter((c) => c.absent).length;
+  const bornes20 = sur20.ok && sur20.notes.size ? { min: pourAfficher(Math.min(...sur20.notes.values())), max: pourAfficher(Math.max(...sur20.notes.values())) } : null;
 
   const fautive = (c: CarteDeNote) => Object.keys(c.erreurs ?? {}).length > 0;
   const classes = useMemo(() => [...new Set(cartes.filter((c) => !c.id.startsWith("fichier:")).map((c) => c.source))], [cartes]);
   const plie = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-  const ordonnees = useMemo(() => ordonner(cartes, tri, notesDuTri), [cartes, tri, notesDuTri]);
+  const ordonnees = useMemo(() => ordonner(cartes, tri, notesDuTri, parClasse), [cartes, tri, notesDuTri, parClasse]);
   const montrees = ordonnees.filter((c) => {
-    if (classe && c.source !== classe) return false;
+    if (classesVues.length && !classesVues.includes(c.source)) return false;
     if (copies === "sans-note" && (c.valeurs.note ?? "").trim()) return false;
     if (copies === "a-corriger" && !fautive(c)) return false;
     if (correcteur && (c.valeurs.correcteur ?? "") !== (correcteur === "-" ? "" : correcteur)) return false;
@@ -127,6 +167,23 @@ export function GrilleDesNotes({
 
   return (
     <div className="space-y-2">
+      {/* **L'harmonisation, en tête** : chaque chiffre porte son nom ; le refus se dit. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
+        <span title={t("feuille_saisies_aide")}>{t("feuille_copies", { n: saisies, total: vraies.length })}</span>
+        {absents > 0 && <span title={t("feuille_absents_aide")}>{t("feuille_absents", { n: absents })}</span>}
+        {constatee && (
+          <span title={t("feuille_etendue_aide")}>
+            {t("feuille_brut", { min: pourAfficher(constatee.min), max: pourAfficher(constatee.max), moyenne: pourAfficher(constatee.moyenne) })}
+          </span>
+        )}
+        {bornes20 && sur20.ok && (
+          <span title={t(sur20.mode === "bareme" ? "feuille_sur20_bareme_aide" : "feuille_cible_aide")}>
+            {t("feuille_sur20", bornes20)}
+            {sur20.mode === "bareme" && <span className="ms-1">· {t("feuille_au_bareme")}</span>}
+          </span>
+        )}
+        {!sur20.ok && saisies > absents && <span className="text-destructive">{t(`erreur_${sur20.refus}`)}</span>}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
@@ -137,12 +194,22 @@ export function GrilleDesNotes({
           className={cn(filtre, "w-40 flex-1 sm:flex-none")}
         />
         {classes.length > 1 && (
-          <select value={classe} onChange={(e) => setClasse(e.target.value)} aria-label={t("notes_classe")} className={filtre}>
-            <option value="">{t("notes_toutes_classes")}</option>
-            {classes.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+          <div role="group" aria-label={t("notes_classe")} className="inline-flex flex-wrap gap-1">
+            {classes.map((c) => {
+              const cochee = classesVues.includes(c);
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={cochee}
+                  onClick={() => setClassesVues(cochee ? classesVues.filter((x) => x !== c) : [...classesVues, c])}
+                  className={cn("rounded-md border px-2 py-1 text-xs", cochee ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted")}
+                >
+                  {c}
+                </button>
+              );
+            })}
+          </div>
         )}
         <select value={copies} onChange={(e) => setCopies(e.target.value)} aria-label={t("notes_copies")} className={cn(filtre, copies === "a-corriger" && "border-red-500 text-red-600")}>
           <option value="">{t("notes_toutes_copies")}</option>
@@ -161,6 +228,12 @@ export function GrilleDesNotes({
         <span className="ms-auto text-xs tabular-nums text-muted-foreground">
           {montrees.length} / {cartes.length}
         </span>
+        {classes.length > 1 && (
+          <label className="inline-flex items-center gap-1.5 text-xs" title={t("conseils_par_classe_aide")}>
+            <input type="checkbox" checked={parClasse} onChange={(e) => setParClasse(e.target.checked ? "1" : "0")} className="h-3.5 w-3.5" />
+            {t("conseils_par_classe")}
+          </label>
+        )}
       </div>
 
       <div className="max-h-[70vh] overflow-auto rounded-md border border-border">
@@ -168,18 +241,14 @@ export function GrilleDesNotes({
           <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
             <tr>
               <th className="w-6" />
-              <th className="px-2 py-1.5 text-start font-medium" aria-sort={tri === "nom" ? "ascending" : "none"}>
-                <button type="button" onClick={() => trier("nom")} title={t("notes_trier_nom")} className={cn("inline-flex items-center gap-1 hover:text-foreground", tri === "nom" && "text-foreground")}>
-                  {t("notes_eleve")}
-                  {tri === "nom" && <ArrowDown className="h-3 w-3" />}
-                </button>
+              <th className="px-2 py-1.5 text-start font-medium" aria-sort={sensDe("eleve") === "asc" ? "ascending" : sensDe("eleve") === "desc" ? "descending" : "none"}>
+                <BoutonDeTri libelle={t("notes_eleve")} sens={sensDe("eleve")} titre={t("notes_trier_nom")} onClick={() => trier("eleve")} />
               </th>
-              <th className="w-20 px-2 py-1.5 text-end font-medium" aria-sort={tri === "rang" ? "descending" : "none"}>
-                <button type="button" onClick={() => trier("rang")} title={t("notes_trier_rang")} className={cn("inline-flex items-center gap-1 hover:text-foreground", tri === "rang" && "text-foreground")}>
-                  {tri === "rang" && <ArrowDown className="h-3 w-3" />}
-                  {t("notes_note")}
-                </button>
+              <th className="w-20 px-2 py-1.5 text-end font-medium" aria-sort={sensDe("note") === "asc" ? "ascending" : sensDe("note") === "desc" ? "descending" : "none"}>
+                <BoutonDeTri libelle={t("notes_note")} sens={sensDe("note")} titre={t("notes_trier_rang")} onClick={() => trier("note")} />
               </th>
+              <th className="w-14 px-2 py-1.5 text-end font-medium" title={t("feuille_sur20_aide")}>{t("feuille_col_sur20")}</th>
+              <th className="w-12 px-2 py-1.5 text-end font-medium" title={t("feuille_rang_aide")}>{t("feuille_col_rang")}</th>
               {correcteurs.length > 0 && <th className="px-2 py-1.5 text-start font-medium">{t("notes_correcteur")}</th>}
             </tr>
           </thead>
@@ -193,12 +262,13 @@ export function GrilleDesNotes({
                   "w-full rounded-sm border bg-transparent px-1.5 py-1 outline-none focus:bg-background focus:ring-2 focus:ring-primary/40",
                   fausse ? "border-red-500" : "border-transparent hover:border-border"
                 );
-              const nouvelleClasse = classes.length > 1 && !classe && (i === 0 || montrees[i - 1].source !== c.source);
+              const nouvelleClasse = parClasse && classes.length > 1 && classesVues.length !== 1 && (i === 0 || montrees[i - 1].source !== c.source);
+              const vingt = sur20.ok ? sur20.notes.get(c.id) : undefined;
               return (
                 <Fragment key={c.id}>
                 {nouvelleClasse && (
                   <tr className="border-t border-border bg-muted/50">
-                    <th colSpan={5} scope="rowgroup" className="px-2 py-1 text-start text-xs font-semibold">{c.source}</th>
+                    <th colSpan={7} scope="rowgroup" className="px-2 py-1 text-start text-xs font-semibold">{c.source}</th>
                   </tr>
                 )}
                 <tr className={cn("border-t border-border", enFaute && "bg-red-500/5")}>
@@ -230,6 +300,9 @@ export function GrilleDesNotes({
                       className={cn(cellule(!!erreurs.note), "text-end tabular-nums")}
                     />
                   </td>
+                  {/* Déduites, jamais saisies : elles suivent la frappe. */}
+                  <td className="px-2 py-0.5 text-end tabular-nums font-medium">{vingt === undefined ? "" : pourAfficher(vingt)}</td>
+                  <td className="px-2 py-0.5 text-end tabular-nums text-muted-foreground">{places.get(c.id) ?? ""}</td>
                   {correcteurs.length > 0 && (
                     <td className="px-1 py-0.5">
                       <select
@@ -258,5 +331,15 @@ export function GrilleDesNotes({
         </table>
       </div>
     </div>
+  );
+}
+
+function BoutonDeTri({ libelle, sens, titre, onClick }: { libelle: string; sens: "asc" | "desc" | null; titre: string; onClick: () => void }) {
+  const Icone = sens === "asc" ? ArrowUp : sens === "desc" ? ArrowDown : ArrowUpDown;
+  return (
+    <button type="button" onClick={onClick} title={titre} className={cn("inline-flex items-center gap-1 hover:text-foreground", sens && "text-foreground")}>
+      {libelle}
+      <Icone className={cn("h-3 w-3", !sens && "opacity-50")} />
+    </button>
   );
 }

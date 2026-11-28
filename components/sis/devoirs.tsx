@@ -311,7 +311,8 @@ export function Devoirs() {
                   }}
                 />
               )}
-              {deroule === d.id && d.source !== "colles" && <Feuille key={lue} devoirId={d.id} />}
+              {/* La grille unique (0.13.6) : qui saisit y lit aussi /20 et rang ; la feuille reste à qui lit seulement. */}
+              {deroule === d.id && d.source !== "colles" && !etat.peutSaisir && <Feuille key={lue} devoirId={d.id} />}
               {deroule === d.id && d.source === "colles" && etat.peutSaisir && <NotesDeLaDirection devoirId={d.id} />}
               </li>
             ))}
