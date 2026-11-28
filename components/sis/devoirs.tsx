@@ -494,23 +494,22 @@ function Feuille({ devoirId }: { devoirId: string }) {
   return (
     <div className="border-t border-border">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs text-muted-foreground tabular-nums">
-        <span title={t("feuille_saisies_aide")}>
-          {feuille.saisies} / {feuille.attendues}
-        </span>
-        {feuille.absents > 0 && <span title={t("feuille_absents_aide")}>{feuille.absents}</span>}
+        {/* Chaque chiffre porte son nom, court : une donnée, pas une phrase (28 nov.). */}
+        <span title={t("feuille_saisies_aide")}>{t("feuille_copies", { n: feuille.saisies, total: feuille.attendues })}</span>
+        {feuille.absents > 0 && <span title={t("feuille_absents_aide")}>{t("feuille_absents", { n: feuille.absents })}</span>}
 
         {/* **L'étendue constatée** — celle des copies, jamais celle du barème :
             une épreuve sur 40 dont personne n'a dépassé 20 s'harmonise sur ce
             que les copies disent. */}
         {feuille.etendue && (
           <span title={t("feuille_etendue_aide")}>
-            {feuille.etendue.min} – {feuille.etendue.max} · {feuille.etendue.moyenne}
+            {t("feuille_brut", { min: feuille.etendue.min, max: feuille.etendue.max, moyenne: feuille.etendue.moyenne })}
           </span>
         )}
 
         {feuille.cible && (
           <span title={t("feuille_cible_aide")}>
-            → {feuille.cible.min} – {feuille.cible.max}
+            {t("feuille_sur20", { min: feuille.cible.min, max: feuille.cible.max })}
           </span>
         )}
 
@@ -521,6 +520,15 @@ function Feuille({ devoirId }: { devoirId: string }) {
         )}
       </div>
 
+      {/* Les colonnes se nomment une fois, en tête. */}
+      <div className="hidden items-center gap-x-3 border-b border-border px-3 pb-1 text-[11px] text-muted-foreground sm:flex">
+        <span className="hidden w-14 shrink-0 sm:block" />
+        <span className="min-w-32 flex-1">{t("feuille_col_eleve")}</span>
+        <span className="w-8" title={t("feuille_rang_aide")}>{t("feuille_col_rang")}</span>
+        <span className="w-12 text-end" title={t("feuille_sur20_aide")}>{t("feuille_col_sur20")}</span>
+        <span className="w-28" title={t("feuille_correcteur_aide")}>{t("feuille_col_correcteur")}</span>
+        <span className="w-12 text-end">{t("feuille_col_brut")}</span>
+      </div>
       <ul>
         {feuille.lignes.map((l, i) => (
           <li
@@ -555,10 +563,10 @@ function Feuille({ devoirId }: { devoirId: string }) {
               {l.sur20 ?? ""}
             </span>
 
-            <span className="text-xs text-muted-foreground">
+            <span className="w-28 truncate text-xs text-muted-foreground">
               {feuille.correcteurs.find((c) => c.personneId === l.correcteurId)?.qui ?? ""}
             </span>
-            <span className="text-xs tabular-nums">{l.absent ? t("absent") : (l.valeur ?? "—")}</span>
+            <span className="w-12 text-end text-xs tabular-nums">{l.absent ? t("absent") : (l.valeur ?? "—")}</span>
 
             {/* **Le professeur signale, il ne corrige pas** (règle 2).
                 Le geste n'existe que sur une note qui existe. */}
