@@ -15,7 +15,7 @@
  */
 import { dispenses as dispensesDeLAnnee } from '@/db/schema';
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import {
   classes,
@@ -94,7 +94,8 @@ export async function GET(request: NextRequest) {
       .from(devoirs)
       .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
       .leftJoin(matieres, eq(matieres.id, periodes.matiereId))
-      .where(eq(periodes.annee, annee))
+      // La colonne « Colle » (0.04.14) n'est pas une épreuve : elle vit aux relevés, pas ici.
+      .where(and(eq(periodes.annee, annee), or(isNull(devoirs.source), ne(devoirs.source, 'colles'))))
       .orderBy(asc(periodes.debutLe));
 
     const ids = lignes.map((l) => l.periodeId);

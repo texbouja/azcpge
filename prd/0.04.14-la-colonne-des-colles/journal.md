@@ -38,3 +38,15 @@ aucune donnée touchée. Migration 0199 : la nature, du socle (`systeme`),
 hors de l'Agenda (`periode` faux, comme le conseil), sans séance. Puis
 `scripts/az/poser-colonnes-colles.ts` : 22 colonnes, 22 devoirs, 52 classes.
 La pose ne retient plus la lecture : un échec se journalise.
+
+## 28 nov. 2026
+
+**Contradiction — les colonnes « Colle » paraissaient dans *Saisie des
+notes*.** La liste des devoirs ne filtrait pas `source = 'colles'` : 22
+lignes datées du 5 déc., sans copie, comptées « à corriger », et, dépliées,
+le panneau de la direction (élèves sans colle notée). Sadik : « on retient
+le retrait de la saisie des notes, mais cet écran contient encore des
+reliquats de ce dispositif ». Retirés : les colonnes de la liste, le
+panneau et sa route (`/devoirs/[id]/colles`), la bascule `source` du
+`PATCH` d'un devoir. La colonne garde son coefficient, réglé aux relevés.
+Aucune note n'avait été posée par la direction sur une colonne (0 ligne).

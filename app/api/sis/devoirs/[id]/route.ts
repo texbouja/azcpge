@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { devoirs, notes, periodes, personnes } from '@/db/schema';
+import { devoirs, periodes, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { faceJugeeLisible } from '@/lib/sis/devoir-corps';
 import { jugerLeDevoir } from '@/lib/sis/devoir-en-base';
@@ -76,22 +76,6 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       if (!sienne) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 
-    /**
-     * **La source des notes** (0.22, lot 9) : `colles` tire les notes des
-     * évaluations de colle. Refusée sur un devoir déjà noté : ses copies
-     * saisies resteraient en base sans plus compter nulle part.
-     */
-    if (corps.source !== undefined) {
-      if (corps.source !== null && corps.source !== 'colles') {
-        return NextResponse.json({ error: 'source_inconnue', champs: ['source'] }, { status: 400 });
-      }
-      if (corps.source === 'colles' && devoir.source !== 'colles') {
-        const [notee] = await base.select({ id: notes.id }).from(notes).where(eq(notes.devoirId, id)).limit(1);
-        if (notee) return NextResponse.json({ error: 'devoir_deja_note', champs: ['source'] }, { status: 409 });
-      }
-      await base.update(devoirs).set({ source: corps.source as 'colles' | null }).where(eq(devoirs.id, id));
-    }
-
     // Ce que le corps ne dit pas ne change pas : régler un coefficient ne doit
     // pas effacer un barème déjà saisi, ni une fourchette déjà posée.
     const face = faceJugeeLisible({
@@ -141,10 +125,10 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       genre: 'ecriture',
       objet: 'devoir',
       objetId: id,
-      detail: `« ${devoir.libelle} » — coefficient ${face.face.coefficient}, barème ${face.face.bareme ?? '—'}${corps.source !== undefined ? `, notes ${corps.source === 'colles' ? 'des colles' : 'saisies'}` : ''}`
+      detail: `« ${devoir.libelle} » — coefficient ${face.face.coefficient}, barème ${face.face.bareme ?? '—'}`
     });
 
-    return NextResponse.json({ id, ...face.face, source: corps.source === undefined ? devoir.source : corps.source });
+    return NextResponse.json({ id, ...face.face, source: devoir.source });
   } catch (error) {
     logger.error('SIS : le devoir n’a pas pu se régler', {
       error: error instanceof Error ? error.message : 'inconnu'

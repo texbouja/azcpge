@@ -50,8 +50,6 @@ interface Devoir {
   notes: number;
   /** Combien de copies l'épreuve attend — l'effectif de ses classes. */
   attendues: number;
-  /** `colles` : les notes sont la moyenne des colles du trimestre (0.22, lot 9). */
-  source: string | null;
   /** Le jour du centre où l’épreuve a été rendue (0.04.4) ; `null` : à rendre. */
   renduLe: string | null;
 }
@@ -274,11 +272,6 @@ export function Devoirs() {
                 {/* « 0 » seul ne dit rien : intacte, ou sans candidat ? Le
                     rapport dit où en est la correction. Un devoir « Colles »
                     n'a pas de copies : il le dit à leur place. */}
-                {d.source === "colles" ? (
-                  <span title={t("devoirs_source_colles_aide")} className="text-xs text-muted-foreground">
-                    {t("devoirs_source_colles")}
-                  </span>
-                ) : (
                 <span
                   title={t("devoirs_notes_aide")}
                   className={cn(
@@ -288,7 +281,6 @@ export function Devoirs() {
                 >
                   {d.notes} / {d.attendues}
                 </span>
-                )}
                 {d.renduLe && (
                   <span title={t("devoirs_rendue_aide")} className="text-xs text-primary tabular-nums">
                     {t("devoirs_rendue", { jour: d.renduLe })}
@@ -296,9 +288,7 @@ export function Devoirs() {
                 )}
               </div>
 
-              {/* Le détour « un DS prend la moyenne des colles » est retiré (0.04.14) : la colonne « Colle »
-                  de chaque matière se pose d'elle-même. */}
-              {deroule === d.id && etat.peutSaisir && d.source !== "colles" && (
+              {deroule === d.id && etat.peutSaisir && (
                 <SaisieDesNotes
                   devoirId={d.id}
                   libelle={d.libelle}
@@ -312,8 +302,7 @@ export function Devoirs() {
                 />
               )}
               {/* La grille unique (0.13.6) : qui saisit y lit aussi /20 et rang ; la feuille reste à qui lit seulement. */}
-              {deroule === d.id && d.source !== "colles" && !etat.peutSaisir && <Feuille key={lue} devoirId={d.id} />}
-              {deroule === d.id && d.source === "colles" && etat.peutSaisir && <NotesDeLaDirection devoirId={d.id} />}
+              {deroule === d.id && !etat.peutSaisir && <Feuille key={lue} devoirId={d.id} />}
               </li>
             ))}
           </ul>
@@ -389,68 +378,6 @@ interface FeuilleChargee {
  * il n'y a rien en base — et c'est ce qui distingue *pas encore corrigé* de
  * *copie non rendue*.
  */
-/**
- * **Les notes que pose la direction** sur un devoir « Colles » (0.22,
- * lot 7.1) : pour l'élève sans aucune colle notée sur le trimestre, et lui
- * seul — la moyenne de colles fait la note de tous les autres. Rien ne se
- * rend pour qui n'est pas de la direction (404).
- */
-function NotesDeLaDirection({ devoirId }: { devoirId: string }) {
-  const t = useTranslations("sis");
-  const [etat, setEtat] = useState<{ notees: number; sansNote: Array<{ personneId: string; eleve: string; classe: string; note: string | null }> } | null>(null);
-  const [saisies, setSaisies] = useState<Record<string, string>>({});
-  const [fautif, setFautif] = useState<string | null>(null);
-
-  const charger = useCallback(async () => {
-    const r = await apiFetch(`/api/sis/devoirs/${devoirId}/colles`, { headers: getActiveAccountSlotHeaders() });
-    if (!r.ok) return setEtat(null);
-    const corps = (await r.json()) as NonNullable<typeof etat>;
-    setEtat(corps);
-    setSaisies(Object.fromEntries(corps.sansNote.map((e) => [e.personneId, e.note ?? ""])));
-  }, [devoirId]);
-
-  useEffect(() => {
-    void charger();
-  }, [charger]);
-
-  if (!etat) return null;
-
-  const poser = async (personneId: string) => {
-    const brute = (saisies[personneId] ?? "").trim().replace(",", ".");
-    const n = Number(brute);
-    if (brute !== "" && (!Number.isFinite(n) || n < 0 || n > 20)) return setFautif(personneId);
-    setFautif(null);
-    const r = await apiFetch(`/api/sis/devoirs/${devoirId}/notes`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ personneId, valeur: brute === "" ? null : n }),
-    });
-    if (!r.ok) setFautif(personneId);
-  };
-
-  return (
-    <div className="space-y-1 border-t border-border px-3 py-2 text-sm">
-      <p className="text-xs tabular-nums text-muted-foreground">{t("devoirs_colles_notees", { n: etat.notees })}</p>
-      {etat.sansNote.map((e) => (
-        <label key={e.personneId} className="flex items-center gap-3" title={t("devoirs_colles_sans_note_aide")}>
-          <span className="min-w-0 flex-1 truncate">{e.eleve}</span>
-          <span className="text-xs text-muted-foreground">{e.classe}</span>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={saisies[e.personneId] ?? ""}
-            onChange={(x) => setSaisies((s) => ({ ...s, [e.personneId]: x.target.value }))}
-            onBlur={() => void poser(e.personneId)}
-            aria-invalid={fautif === e.personneId}
-            className={cn("w-16 rounded-md border bg-background px-2 py-1 text-end tabular-nums", fautif === e.personneId ? "border-red-500" : "border-border")}
-          />
-          <span className="w-8 text-xs text-muted-foreground">/ 20</span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
 function Feuille({ devoirId }: { devoirId: string }) {
   const t = useTranslations("sis");
   const [feuille, setFeuille] = useState<FeuilleChargee | null>(null);
