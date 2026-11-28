@@ -29,7 +29,9 @@ function Grille(props: Partial<Parameters<typeof GrilleDesNotes>[0]>) {
   return <GrilleDesNotes cartes={cartes} echelle={{ bareme: 20, min: null, max: null }} correcteurs={[]} onChange={() => {}} onColler={() => {}} onQuitter={() => {}} {...props} />;
 }
 
-const notes = () => screen.getAllByRole('textbox').filter((x) => x.getAttribute('inputmode') === 'decimal') as HTMLInputElement[];
+const notes = () => screen.getAllByRole('textbox').filter((x) => x.getAttribute('aria-label')?.startsWith('notes_note')) as HTMLInputElement[];
+const vingt = (nom: string) => screen.getByText(nom).closest('tr')!.querySelector('input[aria-label^="feuille_col_sur20"]') as HTMLInputElement;
+const affiche = (x: HTMLInputElement) => x.value || x.placeholder;
 
 describe('GrilleDesNotes', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -55,14 +57,32 @@ describe('GrilleDesNotes', () => {
   it('la note sur 20 et le rang se déduisent à la frappe, sur l’épreuve entière', () => {
     const { rerender } = render(<Grille echelle={{ bareme: 40, min: null, max: null }} />);
     const ligne = (nom: string) => screen.getByText(nom).closest('tr')!.querySelectorAll('td');
-    expect([ligne('ALAOUI')[3].textContent, ligne('ALAOUI')[4].textContent]).toEqual(['7', '2']);
-    expect([ligne('CHERKAOUI')[3].textContent, ligne('CHERKAOUI')[4].textContent]).toEqual(['12.5', '1']);
+    expect([affiche(vingt('ALAOUI')), ligne('ALAOUI')[4].textContent]).toEqual(['7', '2']);
+    expect([affiche(vingt('CHERKAOUI')), ligne('CHERKAOUI')[4].textContent]).toEqual(['12.5', '1']);
+    expect(vingt('BENNANI').disabled).toBe(true);
     rerender(<Grille echelle={{ bareme: 40, min: 5, max: 15 }} />);
-    expect(ligne('ALAOUI')[3].textContent).toBe('5');
-    expect(ligne('CHERKAOUI')[3].textContent).toBe('15');
+    expect(affiche(vingt('ALAOUI'))).toBe('5');
+    expect(affiche(vingt('CHERKAOUI'))).toBe('15');
     rerender(<Grille echelle={{ bareme: null, min: 5, max: null }} />);
-    expect(ligne('ALAOUI')[3].textContent).toBe('');
+    expect(affiche(vingt('ALAOUI'))).toBe('');
     expect(screen.getByText('erreur_echelle_manquante')).toBeTruthy();
+  });
+
+  it('une note sur 20 fixée vaut, épinglée, et les autres s’harmonisent sans elle (0.13.7)', () => {
+    const quatre = [...cartes.slice(0, 2), carte('c', 'CHERKAOUI', 'Chama', 'PSI', '20'), carte('d', 'DAOUDI', 'Driss', 'MP*', '2')];
+    const onChange = vi.fn();
+    const { rerender } = render(<Grille cartes={quatre} echelle={{ bareme: 20, min: 6, max: 16 }} onChange={onChange} />);
+    // Sans fixée : 2 → 6, 20 → 16.
+    expect(affiche(vingt('DAOUDI'))).toBe('6');
+    fireEvent.change(vingt('DAOUDI'), { target: { value: '3' } });
+    expect(onChange).toHaveBeenCalledWith('d', 'sur20', '3');
+    const fixee = quatre.map((c) => (c.id === 'd' ? { ...c, valeurs: { ...c.valeurs, sur20: '3' } } : c));
+    rerender(<Grille cartes={fixee} echelle={{ bareme: 20, min: 6, max: 16 }} onChange={onChange} />);
+    expect(vingt('DAOUDI').value).toBe('3');
+    expect(screen.getByLabelText('feuille_sur20_fixee')).toBeTruthy();
+    // Les autres : 14 → 6, 20 → 16.
+    expect(affiche(vingt('ALAOUI'))).toBe('6');
+    expect(affiche(vingt('CHERKAOUI'))).toBe('16');
   });
 
   it('l’ordre se fige pendant la saisie', () => {

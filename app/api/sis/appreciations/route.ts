@@ -39,7 +39,7 @@ import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
 import { moyennesDeLaGrille } from '@/lib/sis/moyennes';
-import { nombreOuRien, notesSur20, pourAfficher, rangs, type Copie } from '@/lib/sis/calcul';
+import { nombreOuRien, notesSur20, pourAfficher, rangs, rangsDeLEpreuve, type Copie } from '@/lib/sis/calcul';
 import { examinerLAppreciation } from '@/lib/sis/appreciation';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
@@ -119,7 +119,7 @@ export async function GET(request: NextRequest) {
       if (!epreuve) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
       const lesNotes = await base
-        .select({ personneId: notes.personneId, valeur: notes.valeur, absent: notes.absent })
+        .select({ personneId: notes.personneId, valeur: notes.valeur, absent: notes.absent, sur20Fixee: notes.sur20Fixee })
         .from(notes)
         .where(eq(notes.devoirId, epreuve.id));
 
@@ -157,14 +157,14 @@ export async function GET(request: NextRequest) {
       const copies: Copie[] = lesNotes.map((n) => ({
         personneId: n.personneId,
         valeur: n.valeur === null ? null : Number(n.valeur),
-        absent: n.absent
+        absent: n.absent,
+        sur20Fixee: n.sur20Fixee === null ? null : Number(n.sur20Fixee)
       }));
-
-      /** **Le rang porte sur l'épreuve entière** (règle 4), pas sur la classe. */
-      const places = rangs(copies);
 
       // L'échelle commune (0.13.6) : la fourchette entière, sinon le barème.
       const calcul = notesSur20(copies, { bareme: nombreOuRien(epreuve.bareme), min: nombreOuRien(epreuve.noteMin20), max: nombreOuRien(epreuve.noteMax20) });
+      /** **Le rang porte sur l'épreuve entière** (règle 4), pas sur la classe — et sur la note sur 20, quand une est fixée (0.13.7). */
+      const places = rangsDeLEpreuve(copies, calcul);
 
       const ecrites = new Map(
         (

@@ -2,10 +2,10 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Pin, RefreshCw } from "lucide-react";
 import { useEtatDeLEcran, useListeDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import type { LigneImportee } from "@/lib/import/lecture";
-import { etendue, nombreOuRien, notesSur20, pourAfficher, rangs, type Copie, type Echelle } from "@/lib/sis/calcul";
+import { etendue, nombreOuRien, notesSur20, pourAfficher, rangsDeLEpreuve, type Copie, type Echelle } from "@/lib/sis/calcul";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,6 +20,10 @@ import { cn } from "@/lib/utils";
  * l'épreuve entière, par l'échelle commune (`notesSur20`). L'harmonisation se
  * lit en tête.
  *
+ * **La note sur 20 fixée** (0.13.7) : la case /20 montre le calcul ; y écrire
+ * fixe la note de l'élève, qui sort de l'échelle des autres ; la vider la rend
+ * au calcul. Une note fixée porte une épingle.
+ *
  * **Le tri** (comme au conseil) : par élève ou par note, un clic puis l'autre
  * sens ; *Tri par classe* garde les classes groupées. L'ordre se fige au tri
  * et à chaque relecture : une ligne ne s'échappe pas sous le curseur pendant
@@ -30,7 +34,7 @@ export interface CarteDeNote extends LigneImportee {
   erreurs: Record<string, string>;
 }
 
-type Colonne = "note" | "correcteur";
+type Colonne = "note" | "sur20" | "correcteur";
 
 /** Une note pour le tri : `14,5` → 14.5 ; absent, vide ou illisible → `null`. Pur. */
 export function valeurDeRang(note: string | undefined): number | null {
@@ -40,7 +44,8 @@ export function valeurDeRang(note: string | undefined): number | null {
 /** La copie d'une carte, pour le calcul : `abs` est une absence, une case vide n'est rien. Pur. */
 export function copieDe(c: CarteDeNote): Copie {
   const brute = (c.valeurs.note ?? "").trim();
-  return { personneId: c.id, valeur: valeurDeRang(brute), absent: /^abs(ent)?$/i.test(brute) };
+  const fixee = nombreOuRien(c.valeurs.sur20);
+  return { personneId: c.id, valeur: valeurDeRang(brute), absent: /^abs(ent)?$/i.test(brute), sur20Fixee: fixee !== null && fixee >= 0 && fixee <= 20 ? fixee : null };
 }
 
 /**
@@ -98,7 +103,20 @@ export function GrilleDesNotes({
   const [parClasseLu, setParClasse] = useEtatDeLEcran("par-classe", "1");
   const parClasse = parClasseLu === "1";
   const cellules = useRef(new Map<string, HTMLInputElement | HTMLSelectElement>());
-  const instantane = () => new Map(cartes.map((c) => [c.id, c.valeurs.note ?? ""]));
+
+  // **Ce qui se déduit** : la note sur 20 et le rang, sur l'épreuve entière, à chaque frappe.
+  const vraies = useMemo(() => cartes.filter((c) => !c.id.startsWith("fichier:")), [cartes]);
+  const lesCopies = useMemo(() => vraies.map(copieDe), [vraies]);
+  const sur20 = useMemo(() => notesSur20(lesCopies, echelle), [lesCopies, echelle]);
+  const places = useMemo(() => rangsDeLEpreuve(lesCopies, sur20), [lesCopies, sur20]);
+  const constatee = useMemo(() => etendue(lesCopies), [lesCopies]);
+  const saisies = lesCopies.filter((c) => c.valeur !== null || c.absent).length;
+  const absents = lesCopies.filter((c) => c.absent).length;
+  const fixees = lesCopies.filter((c) => c.sur20Fixee !== null && c.valeur !== null && !c.absent).length;
+  const bornes20 = sur20.ok && sur20.notes.size ? { min: pourAfficher(Math.min(...sur20.notes.values())), max: pourAfficher(Math.max(...sur20.notes.values())) } : null;
+
+  // Le tri par note suit la note sur 20 quand elle se calcule : une note fixée peut changer l'ordre.
+  const instantane = () => new Map(cartes.map((c) => [c.id, sur20.ok && sur20.notes.has(c.id) ? String(sur20.notes.get(c.id)) : c.valeurs.note ?? ""]));
   const [notesDuTri, setNotesDuTri] = useState(instantane);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setNotesDuTri(instantane()), [lecture, tri]);
@@ -109,16 +127,6 @@ export function GrilleDesNotes({
     setNotesDuTri(instantane());
   };
   const sensDe = (cle: string) => (tri.split(":")[0] === cle ? (tri.split(":")[1] as "asc" | "desc") : null);
-
-  // **Ce qui se déduit** : la note sur 20 et le rang, sur l'épreuve entière, à chaque frappe.
-  const vraies = useMemo(() => cartes.filter((c) => !c.id.startsWith("fichier:")), [cartes]);
-  const lesCopies = useMemo(() => vraies.map(copieDe), [vraies]);
-  const sur20 = useMemo(() => notesSur20(lesCopies, echelle), [lesCopies, echelle]);
-  const places = useMemo(() => rangs(lesCopies), [lesCopies]);
-  const constatee = useMemo(() => etendue(lesCopies), [lesCopies]);
-  const saisies = lesCopies.filter((c) => c.valeur !== null || c.absent).length;
-  const absents = lesCopies.filter((c) => c.absent).length;
-  const bornes20 = sur20.ok && sur20.notes.size ? { min: pourAfficher(Math.min(...sur20.notes.values())), max: pourAfficher(Math.max(...sur20.notes.values())) } : null;
 
   const fautive = (c: CarteDeNote) => Object.keys(c.erreurs ?? {}).length > 0;
   const classes = useMemo(() => [...new Set(cartes.filter((c) => !c.id.startsWith("fichier:")).map((c) => c.source))], [cartes]);
@@ -144,10 +152,11 @@ export function GrilleDesNotes({
   };
 
   const touche = (e: React.KeyboardEvent, i: number, col: Colonne) => {
-    if (e.key === "Enter" || (e.key === "ArrowDown" && col === "note")) {
+    const enLigne = col !== "correcteur";
+    if (e.key === "Enter" || (e.key === "ArrowDown" && enLigne)) {
       e.preventDefault();
       aller(e.shiftKey ? i - 1 : i + 1, col);
-    } else if (e.key === "ArrowUp" && col === "note") {
+    } else if (e.key === "ArrowUp" && enLigne) {
       e.preventDefault();
       aller(i - 1, col);
     }
@@ -180,6 +189,12 @@ export function GrilleDesNotes({
           <span title={t(sur20.mode === "bareme" ? "feuille_sur20_bareme_aide" : "feuille_cible_aide")}>
             {t("feuille_sur20", bornes20)}
             {sur20.mode === "bareme" && <span className="ms-1">· {t("feuille_au_bareme")}</span>}
+          </span>
+        )}
+        {fixees > 0 && (
+          <span className="inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-400" title={t("feuille_fixees_aide")}>
+            <Pin className="h-3 w-3" aria-hidden />
+            {t("feuille_fixees", { n: fixees })}
           </span>
         )}
         {!sur20.ok && saisies > absents && <span className="text-destructive">{t(`erreur_${sur20.refus}`)}</span>}
@@ -247,7 +262,7 @@ export function GrilleDesNotes({
               <th className="w-20 px-2 py-1.5 text-end font-medium" aria-sort={sensDe("note") === "asc" ? "ascending" : sensDe("note") === "desc" ? "descending" : "none"}>
                 <BoutonDeTri libelle={t("notes_note")} sens={sensDe("note")} titre={t("notes_trier_rang")} onClick={() => trier("note")} />
               </th>
-              <th className="w-14 px-2 py-1.5 text-end font-medium" title={t("feuille_sur20_aide")}>{t("feuille_col_sur20")}</th>
+              <th className="w-20 px-2 py-1.5 text-end font-medium" title={t("feuille_sur20_aide")}>{t("feuille_col_sur20")}</th>
               <th className="w-12 px-2 py-1.5 text-end font-medium" title={t("feuille_rang_aide")}>{t("feuille_col_rang")}</th>
               {correcteurs.length > 0 && <th className="px-2 py-1.5 text-start font-medium">{t("notes_correcteur")}</th>}
             </tr>
@@ -264,6 +279,9 @@ export function GrilleDesNotes({
                 );
               const nouvelleClasse = parClasse && classes.length > 1 && classesVues.length !== 1 && (i === 0 || montrees[i - 1].source !== c.source);
               const vingt = sur20.ok ? sur20.notes.get(c.id) : undefined;
+              const copie = copieDe(c);
+              const sansCopie = copie.absent || copie.valeur === null;
+              const fixee = !sansCopie && (c.valeurs.sur20 ?? "").trim() !== "";
               return (
                 <Fragment key={c.id}>
                 {nouvelleClasse && (
@@ -300,8 +318,29 @@ export function GrilleDesNotes({
                       className={cn(cellule(!!erreurs.note), "text-end tabular-nums")}
                     />
                   </td>
-                  {/* Déduites, jamais saisies : elles suivent la frappe. */}
-                  <td className="px-2 py-0.5 text-end tabular-nums font-medium">{vingt === undefined ? "" : pourAfficher(vingt)}</td>
+                  {/* Le calcul en clair ; une note écrite le remplace, épinglée (0.13.7). */}
+                  <td className="px-1 py-0.5">
+                    <div className="flex items-center gap-0.5">
+                      {fixee ? <Pin className="h-3 w-3 shrink-0 text-amber-600" aria-label={t("feuille_sur20_fixee")} /> : <span className="w-3 shrink-0" />}
+                      <input
+                        ref={(el) => void (el ? cellules.current.set(`${c.id}:sur20`, el) : cellules.current.delete(`${c.id}:sur20`))}
+                        inputMode="decimal"
+                        value={sansCopie ? "" : c.valeurs.sur20 ?? ""}
+                        placeholder={vingt === undefined ? "" : String(pourAfficher(vingt))}
+                        disabled={sansCopie}
+                        title={erreurs.sur20 ? motif(erreurs.sur20) : fixee ? t("feuille_sur20_fixee_aide") : t("feuille_sur20_fixer_aide")}
+                        aria-label={`${t("feuille_col_sur20")} — ${c.valeurs.nom} ${c.valeurs.prenom}`}
+                        onChange={(e) => onChange(c.id, "sur20", e.target.value)}
+                        onKeyDown={(e) => touche(e, i, "sur20")}
+                        onBlur={onQuitter}
+                        className={cn(
+                          cellule(!!erreurs.sur20),
+                          "text-end tabular-nums font-medium placeholder:text-foreground disabled:cursor-default",
+                          fixee && "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                        )}
+                      />
+                    </div>
+                  </td>
                   <td className="px-2 py-0.5 text-end tabular-nums text-muted-foreground">{places.get(c.id) ?? ""}</td>
                   {correcteurs.length > 0 && (
                     <td className="px-1 py-0.5">

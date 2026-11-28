@@ -412,6 +412,8 @@ export const notes = pgTable(
      * fixent l'échelle.
      */
     absent: boolean('absent').notNull().default(false),
+    /** **La note sur 20 fixée à la main** (0.13.7, migration 0200) : vide, elle se calcule ; posée, elle vaut, hors de l'échelle des autres. */
+    sur20Fixee: numeric('sur20_fixee', { precision: 5, scale: 2 }),
     /**
      * La fiche de qui a saisi, **quand il en a une**.
      *

@@ -56,7 +56,7 @@ describe('notes — la vérification', () => {
     cartes[1].valeurs.note = '15';
     const v = verifierLesNotes(cartes, ctx, 20);
     expect(v.map((x) => x.nature)).toEqual(['nouvelle', 'maj', 'inchangee']);
-    expect(v[0].ecriture).toEqual({ valeur: '12', absent: false, correcteurId: null });
+    expect(v[0].ecriture).toEqual({ valeur: '12', absent: false, correcteurId: null, sur20Fixee: null });
   });
 
   it('une cellule vide n’efface pas une note en base', () => {
@@ -81,8 +81,25 @@ describe('notes — la vérification', () => {
     cartes[0].valeurs.note = 'ABS';
     cartes[2].valeurs.note = '9,5';
     const v = verifierLesNotes(cartes, ctx, 20);
-    expect(v[0].ecriture).toEqual({ valeur: null, absent: true, correcteurId: null });
+    expect(v[0].ecriture).toEqual({ valeur: null, absent: true, correcteurId: null, sur20Fixee: null });
     expect(v[2].ecriture).toMatchObject({ valeur: '9.5' });
+  });
+
+  it('la note sur 20 fixée : posée, vidée, bornée ; une carte sans la case la garde ; un absent la perd (0.13.7)', () => {
+    const avecFixee: ContexteNotes = { ...ctx, enBase: new Map([['e2', { valeur: '14.50', absent: false, correcteurId: 'p1', sur20Fixee: '16.00' }]]) };
+    const cartes = cartesDeLaBase(avecFixee);
+    expect(cartes[1].valeurs.sur20).toBe('16');
+    expect(verifierLesNotes(cartes, avecFixee, 20)[1].nature).toBe('inchangee');
+    cartes[1].valeurs.sur20 = '';
+    expect(verifierLesNotes(cartes, avecFixee, 20)[1].ecriture).toMatchObject({ valeur: '14.5', sur20Fixee: null });
+    cartes[1].valeurs.sur20 = '17,5';
+    expect(verifierLesNotes(cartes, avecFixee, 20)[1].ecriture).toMatchObject({ sur20Fixee: '17.5' });
+    cartes[1].valeurs.sur20 = '21';
+    expect(verifierLesNotes(cartes, avecFixee, 20)[1].erreurs).toEqual({ sur20: 'note_sur20_invalide' });
+    const { sur20: _, ...sansLaCase } = cartes[1].valeurs;
+    expect(verifierLesNotes([{ ...cartes[1], valeurs: { ...sansLaCase, note: '15' } }], avecFixee, 20)[0].ecriture).toMatchObject({ valeur: '15', sur20Fixee: '16' });
+    cartes[1].valeurs = { ...cartes[1].valeurs, sur20: '16', note: 'abs' };
+    expect(verifierLesNotes(cartes, avecFixee, 20)[1].ecriture).toMatchObject({ absent: true, sur20Fixee: null });
   });
 
   it('reconnaît un correcteur par son nom dans un ordre ou l’autre, ou son adresse', () => {

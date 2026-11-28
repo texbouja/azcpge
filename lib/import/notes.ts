@@ -25,6 +25,8 @@ export interface NoteEnBase {
   valeur: string | null;
   absent: boolean;
   correcteurId: string | null;
+  /** La note sur 20 fixée à la main (0.13.7), ou vide : elle se calcule. */
+  sur20Fixee?: string | null;
 }
 
 export interface Correcteur {
@@ -85,6 +87,7 @@ export function cartesDeLaBase(ctx: ContexteNotes): LigneImportee[] {
         nom: e.nom,
         prenom: e.prenom,
         note: noteAffichee(n),
+        sur20: n?.sur20Fixee != null && !n.absent ? String(Number(n.sur20Fixee)) : '',
         correcteur: correcteur ? nomDuCorrecteur(correcteur) : ''
       }
     };
@@ -142,7 +145,7 @@ export interface VerdictDeNote {
   nature: 'nouvelle' | 'maj' | 'inchangee';
   erreurs: Record<string, string>;
   /** Ce qui s'écrira, si la carte change quelque chose. */
-  ecriture: { valeur: string | null; absent: boolean; correcteurId: string | null } | null;
+  ecriture: { valeur: string | null; absent: boolean; correcteurId: string | null; sur20Fixee: string | null } | null;
 }
 
 /** Vérifie les cartes contre le barème, la liste des correcteurs et la base. */
@@ -189,6 +192,19 @@ export function verifierLesNotes(
       else correcteurId = c.personneId;
     }
 
+    // **La note sur 20 fixée** (0.13.7) : la case vide la rend au calcul ; une
+    // carte qui ne la porte pas (un fichier) la laisse telle qu'elle est.
+    const fixeeAvant = avant?.sur20Fixee != null ? String(Number(avant.sur20Fixee)) : null;
+    let sur20Fixee = fixeeAvant;
+    if (carte.valeurs.sur20 !== undefined) {
+      const s20 = carte.valeurs.sur20.trim().replace(',', '.');
+      if (!s20) sur20Fixee = null;
+      else if (!/^\d+(\.\d{1,2})?$/.test(s20) || Number(s20) > 20) erreurs.sur20 = 'note_sur20_invalide';
+      else sur20Fixee = String(Number(s20));
+    }
+    // Une copie non rendue n'a pas de note sur 20.
+    if (absent || valeur === null) sur20Fixee = null;
+
     // Un correcteur sans note ne fait pas naître de ligne (règle 9).
     const rien = valeur === null && !absent;
     const change =
@@ -196,13 +212,14 @@ export function verifierLesNotes(
       (!avant ||
         (avant.valeur == null ? null : String(Number(avant.valeur))) !== valeur ||
         avant.absent !== absent ||
-        avant.correcteurId !== correcteurId);
+        avant.correcteurId !== correcteurId ||
+        fixeeAvant !== sur20Fixee);
 
     return {
       id: carte.id,
       nature: change ? (avant ? 'maj' : 'nouvelle') : 'inchangee',
       erreurs,
-      ecriture: change ? { valeur, absent, correcteurId } : null
+      ecriture: change ? { valeur, absent, correcteurId, sur20Fixee } : null
     };
   });
 }

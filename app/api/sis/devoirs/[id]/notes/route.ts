@@ -54,7 +54,7 @@ import {
   verifierLesNotes,
   type ContexteNotes
 } from '@/lib/import/notes';
-import { etendue, nombreOuRien, notesSur20, pourAfficher, rangs, type Copie } from '@/lib/sis/calcul';
+import { etendue, nombreOuRien, notesSur20, pourAfficher, rangsDeLEpreuve, type Copie } from '@/lib/sis/calcul';
 import { nomAffiche } from '@/lib/sis/noms';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
@@ -158,6 +158,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
             personneId: notes.personneId,
             valeur: notes.valeur,
             absent: notes.absent,
+            sur20Fixee: notes.sur20Fixee,
             correcteurId: notes.correcteurId
           })
           .from(notes)
@@ -206,7 +207,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       return {
         personneId: e.personneId,
         valeur: n && n.valeur !== null ? Number(n.valeur) : null,
-        absent: n?.absent ?? false
+        absent: n?.absent ?? false,
+        sur20Fixee: n && n.sur20Fixee !== null && !n.absent ? Number(n.sur20Fixee) : null
       };
     });
 
@@ -217,7 +219,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
 
     // L'échelle commune (0.13.6) : la fourchette entière, sinon le barème, sinon le refus nommé.
     const calcul = notesSur20(copies, { bareme: nombreOuRien(epreuve.bareme), min: nombreOuRien(epreuve.noteMin20), max: nombreOuRien(epreuve.noteMax20) });
-    const places = rangs(copies);
+    const places = rangsDeLEpreuve(copies, calcul);
     const constatee = etendue(copies);
 
     const lignes = eleves.map((e) => {
@@ -240,6 +242,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
           calcul?.ok && calcul.notes.has(e.personneId)
             ? pourAfficher(calcul.notes.get(e.personneId)!)
             : null,
+        /** Fixée à la main (0.13.7), hors du calcul des autres. */
+        fixee: note?.sur20Fixee != null && !note.absent,
         /** Un absent n'a pas de rang (règle 5). */
         rang: places.get(e.personneId) ?? null
       };
@@ -520,7 +524,7 @@ async function contexteDesNotes(
           .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom))
       : Promise.resolve([]),
     base
-      .select({ personneId: notes.personneId, valeur: notes.valeur, absent: notes.absent, correcteurId: notes.correcteurId })
+      .select({ personneId: notes.personneId, valeur: notes.valeur, absent: notes.absent, correcteurId: notes.correcteurId, sur20Fixee: notes.sur20Fixee })
       .from(notes)
       .where(eq(notes.devoirId, epreuve.id)),
     epreuve.matiereId
@@ -530,7 +534,7 @@ async function contexteDesNotes(
   return {
     // Un élève dispensé de la matière n'a pas de copie (0.04.12) : une ligne de fichier à son nom est hors épreuve.
     eleves: (await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, eleves)).map((e) => ({ ...e, code: e.code ?? '' })),
-    enBase: new Map(posees.map((n) => [n.personneId, { valeur: n.valeur, absent: n.absent, correcteurId: n.correcteurId }])),
+    enBase: new Map(posees.map((n) => [n.personneId, { valeur: n.valeur, absent: n.absent, correcteurId: n.correcteurId, sur20Fixee: n.sur20Fixee }])),
     correcteurs: possibles
   };
 }
@@ -545,6 +549,8 @@ function lignesRecues(brutes: unknown): LigneImportee[] {
       const v = l.valeurs?.[k];
       valeurs[k] = typeof v === 'string' ? v.slice(0, 200) : '';
     }
+    // La note sur 20 fixée (0.13.7) : absente de la carte, elle reste telle qu'en base.
+    if (typeof l.valeurs?.sur20 === 'string') valeurs.sur20 = l.valeurs.sur20.slice(0, 20);
     return { id: typeof l.id === 'string' ? l.id : String(i), source: typeof l.source === 'string' ? l.source : '', valeurs };
   });
 }
@@ -623,7 +629,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
        */
       const changees: CopieChangee[] = epreuve.renduLe
         ? aEcrire
-            .map((v) => ({ personneId: v.id, avant: ctx.enBase.get(v.id) ?? null, apres: { valeur: v.ecriture!.valeur, absent: v.ecriture!.absent } }))
+            .map((v) => ({ personneId: v.id, avant: ctx.enBase.get(v.id) ?? null, apres: { valeur: v.ecriture!.valeur, absent: v.ecriture!.absent, sur20Fixee: v.ecriture!.sur20Fixee } }))
             .filter((c) => !memeCopie(c.avant, c.apres))
         : [];
       const deLEpreuve = epreuve.renduLe !== null && fourchetteChangee(epreuve, face.face);

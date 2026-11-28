@@ -4055,7 +4055,8 @@
     "motif_hors_epreuve": "Not in this test",
     "motif_note_invalide": "Number or abs",
     "motif_note_hors_bareme": "Above the scale",
-    "motif_correcteur_hors_liste": "Unknown marker"
+    "motif_correcteur_hors_liste": "Unknown marker",
+    "motif_note_sur20_invalide": "Mark out of 20 between 0 and 20"
   },
   "fils": {
     "repondre": "Reply",
@@ -4852,7 +4853,7 @@
     "erreur_reserve_a_la_direction": "Reserved to the management.",
     "erreur_sortie_avec_bulletin_a_venir": "Unenrolling a student with a report card is not available yet.",
     "erreur_compte_non_detruit": "The directory refused to delete the account. Nothing was erased.",
-    "erreur_date_invalide": "Invalid leaving date.",
+    "erreur_date_invalide": "Invalid date.",
     "erreur_motif_manquant": "Missing reason.",
     "statut_enseignant": "Teacher",
     "invitation_jamaisInvitee": "Never invited",
@@ -5299,7 +5300,7 @@
     "feuille_absent_aide": "Paper not handed in — it enters no calculation.",
     "feuille_etendue_aide": "Observed range of the papers, and their mean.",
     "feuille_cible_aide": "Target range of the scaling, out of 20.",
-    "feuille_sur20_aide": "Scaled mark out of 20 — recomputed, never stored.",
+    "feuille_sur20_aide": "Mark out of 20 — computed; typing one pins it.",
     "feuille_rang_aide": "Rank within the whole assessment.",
     "erreur_epreuve_vide": "No paper sat: nothing to scale.",
     "erreur_epreuve_sans_etendue": "Every paper carries the same mark: nothing to spread.",
@@ -5501,7 +5502,6 @@
     "ma_semaine_courante": "Current week",
     "colloscope_bornes_du_aide": "First day of the first oral exam week",
     "colloscope_bornes_au_aide": "Last day of the last oral exam week",
-    "erreur_date_invalide": "Invalid date.",
     "erreur_bornes_absentes": "Set the first and last day.",
     "erreur_aucune_semaine": "No oral exam week between these dates.",
     "erreur_niveau_inconnu": "Unknown level.",
@@ -5877,7 +5877,12 @@
     "periode_defaire_echec": "Could not undo",
     "periode_integrer_titre": "Add its sessions to the timetables",
     "periode_integrer_titre_remplace": "Add its sessions to the timetables, in place of what overlaps its hours",
-    "periode_retirer_des_edt_titre": "Remove its sessions from the timetables; what they replaced comes back"
+    "periode_retirer_des_edt_titre": "Remove its sessions from the timetables; what they replaced comes back",
+    "feuille_sur20_fixee": "Pinned",
+    "feuille_sur20_fixee_aide": "Set by hand — clear to go back to the computed mark",
+    "feuille_sur20_fixer_aide": "Typing a mark pins it, outside the others’ scaling",
+    "feuille_fixees": "{n, plural, one {# pinned} other {# pinned}}",
+    "feuille_fixees_aide": "Marks out of 20 set by hand, outside the scaling"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

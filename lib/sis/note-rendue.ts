@@ -26,6 +26,8 @@ type BaseOuTx = Base | Parameters<Parameters<Base['transaction']>[0]>[0];
 export interface EtatDeCopie {
   valeur: string | number | null;
   absent: boolean;
+  /** La note sur 20 fixée à la main (0.13.7) : la changer déplace la note de l'élève. */
+  sur20Fixee?: string | number | null;
 }
 
 export interface CopieChangee {
@@ -39,10 +41,12 @@ const MOTIF_MAX = 1000;
 
 const valeurDe = (e: EtatDeCopie | null) => (e === null || e.absent || e.valeur === null ? null : Number(e.valeur));
 
-/** Vrai quand la copie n'a pas bougé : même absence, même valeur. */
+const fixeeDe = (e: EtatDeCopie) => (e.absent || e.sur20Fixee === null || e.sur20Fixee === undefined ? null : Number(e.sur20Fixee));
+
+/** Vrai quand la copie n'a pas bougé : même absence, même valeur, même note sur 20 fixée. */
 export function memeCopie(a: EtatDeCopie | null, b: EtatDeCopie | null): boolean {
   if (a === null || b === null) return a === b;
-  return a.absent === b.absent && valeurDe(a) === valeurDe(b);
+  return a.absent === b.absent && valeurDe(a) === valeurDe(b) && fixeeDe(a) === fixeeDe(b);
 }
 
 /** Vrai quand la fourchette a bougé — le seul réglage qui déplace une note sur 20. */

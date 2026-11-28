@@ -4055,7 +4055,8 @@
     "motif_hors_epreuve": "Hors de l’épreuve",
     "motif_note_invalide": "Nombre ou abs",
     "motif_note_hors_bareme": "Au-delà du barème",
-    "motif_correcteur_hors_liste": "Correcteur inconnu"
+    "motif_correcteur_hors_liste": "Correcteur inconnu",
+    "motif_note_sur20_invalide": "Note sur 20 entre 0 et 20"
   },
   "fils": {
     "repondre": "Répondre",
@@ -4852,7 +4853,7 @@
     "erreur_reserve_a_la_direction": "Réservé à la direction.",
     "erreur_sortie_avec_bulletin_a_venir": "La sortie d’un élève qui a un bulletin n’est pas encore disponible.",
     "erreur_compte_non_detruit": "L’annuaire a refusé de détruire le compte. Rien n’a été effacé.",
-    "erreur_date_invalide": "Date de sortie invalide.",
+    "erreur_date_invalide": "Date invalide.",
     "erreur_motif_manquant": "Motif manquant.",
     "statut_enseignant": "Enseignant",
     "invitation_jamaisInvitee": "Jamais invitée",
@@ -5299,7 +5300,7 @@
     "feuille_absent_aide": "Copie non rendue — elle n’entre dans aucun calcul.",
     "feuille_etendue_aide": "Étendue constatée des copies, et leur moyenne.",
     "feuille_cible_aide": "Fourchette d’arrivée de l’harmonisation, sur 20.",
-    "feuille_sur20_aide": "Note harmonisée sur 20 — recalculée, jamais stockée.",
+    "feuille_sur20_aide": "Note sur 20 — calculée ; une note écrite la fixe.",
     "feuille_rang_aide": "Rang dans l’épreuve entière.",
     "erreur_epreuve_vide": "Aucune copie composée : rien à harmoniser.",
     "erreur_epreuve_sans_etendue": "Toutes les copies portent la même note : rien à redresser.",
@@ -5501,7 +5502,6 @@
     "ma_semaine_courante": "Semaine courante",
     "colloscope_bornes_du_aide": "Premier jour de la première semaine de colle",
     "colloscope_bornes_au_aide": "Dernier jour de la dernière semaine de colle",
-    "erreur_date_invalide": "Date invalide.",
     "erreur_bornes_absentes": "Premier et dernier jour à poser.",
     "erreur_aucune_semaine": "Aucune semaine de colle entre ces dates.",
     "erreur_niveau_inconnu": "Niveau inconnu.",
@@ -5877,7 +5877,12 @@
     "periode_defaire_echec": "Le geste ne s’est pas défait",
     "periode_integrer_titre": "Poser ses séances dans les emplois du temps",
     "periode_integrer_titre_remplace": "Poser ses séances dans les emplois du temps, à la place de ce qui croise ses heures",
-    "periode_retirer_des_edt_titre": "Retirer ses séances des emplois du temps ; ce qu’elles remplaçaient revient"
+    "periode_retirer_des_edt_titre": "Retirer ses séances des emplois du temps ; ce qu’elles remplaçaient revient",
+    "feuille_sur20_fixee": "Fixée",
+    "feuille_sur20_fixee_aide": "Fixée à la main — vider pour revenir au calcul",
+    "feuille_sur20_fixer_aide": "Écrire une note la fixe, hors du calcul des autres",
+    "feuille_fixees": "{n, plural, one {# fixée} other {# fixées}}",
+    "feuille_fixees_aide": "Notes sur 20 fixées à la main, hors de l’harmonisation"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

@@ -94,7 +94,8 @@ export async function grillesDesMoyennes(
       devoirId: notes.devoirId,
       personneId: notes.personneId,
       valeur: notes.valeur,
-      absent: notes.absent
+      absent: notes.absent,
+      sur20Fixee: notes.sur20Fixee
     })
     .from(notes)
     .where(
@@ -135,7 +136,8 @@ export async function grillesDesMoyennes(
       .map((n) => ({
         personneId: n.personneId,
         valeur: n.valeur === null ? null : Number(n.valeur),
-        absent: n.absent
+        absent: n.absent,
+        sur20Fixee: n.sur20Fixee === null ? null : Number(n.sur20Fixee)
       }));
 
     const h = notesSur20(copies, { bareme: nombreOuRien(d.bareme), min: nombreOuRien(d.noteMin20), max: nombreOuRien(d.noteMax20) });

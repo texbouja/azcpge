@@ -22,6 +22,8 @@ export interface Copie {
   /** La note brute, sur le barème du devoir. `null` quand l'élève est absent. */
   valeur: number | null;
   absent: boolean;
+  /** **La note sur 20 fixée à la main** (0.13.7) : elle vaut, et la copie sort de l'échelle des autres. */
+  sur20Fixee?: number | null;
 }
 
 /**
@@ -134,16 +136,36 @@ export type NotesSur20 =
  *   demande d'en renseigner au moins un.
  */
 export function notesSur20(copies: Copie[], echelle: Echelle): NotesSur20 {
+  // **Les exceptions fixées à la main** (0.13.7) gardent leur note ; l'échelle se calcule sur les autres.
+  const fixees = composees(copies).filter((c) => c.sur20Fixee !== null && c.sur20Fixee !== undefined);
+  const libres = copies.filter((c) => !fixees.includes(c as (typeof fixees)[number]));
+  const avecLesFixees = (notes: Map<string, number>) => {
+    for (const c of fixees) notes.set(c.personneId, c.sur20Fixee!);
+    return notes;
+  };
   if (echelle.min !== null && echelle.max !== null) {
-    const h = harmoniser(copies, { min: echelle.min, max: echelle.max });
-    return h.ok ? { ok: true, notes: h.notes, mode: 'harmonisation', source: h.source } : h;
+    // Toutes fixées : il n'y a plus rien à harmoniser, et rien n'est faux.
+    if (fixees.length && !composees(libres).length) return { ok: true, notes: avecLesFixees(new Map()), mode: 'harmonisation', source: etendue(copies) };
+    const h = harmoniser(libres, { min: echelle.min, max: echelle.max });
+    return h.ok ? { ok: true, notes: avecLesFixees(h.notes), mode: 'harmonisation', source: h.source } : h;
   }
   if (echelle.bareme !== null && echelle.bareme > 0) {
     const notes = new Map<string, number>();
-    for (const c of composees(copies)) notes.set(c.personneId, (c.valeur * 20) / echelle.bareme);
-    return { ok: true, notes, mode: 'bareme', source: etendue(copies) };
+    for (const c of composees(libres)) notes.set(c.personneId, (c.valeur * 20) / echelle.bareme);
+    return { ok: true, notes: avecLesFixees(notes), mode: 'bareme', source: etendue(copies) };
   }
+  if (fixees.length && !composees(libres).length) return { ok: true, notes: avecLesFixees(new Map()), mode: 'bareme', source: etendue(copies) };
   return { ok: false, refus: 'echelle_manquante' };
+}
+
+/**
+ * **Le rang d'une épreuve** (0.13.7) : sur les notes sur 20 quand elles se
+ * calculent — une note fixée à la main peut changer l'ordre des notes brutes —,
+ * sinon sur les notes brutes. Pur.
+ */
+export function rangsDeLEpreuve(copies: Copie[], sur20: NotesSur20): Map<string, number> {
+  if (!sur20.ok) return rangs(copies);
+  return rangs(copies.map((c) => ({ ...c, valeur: sur20.notes.get(c.personneId) ?? (c.absent ? null : c.valeur) })));
 }
 
 /** Un nombre lu en base ou saisi (`14,5`), ou rien. Pur. */

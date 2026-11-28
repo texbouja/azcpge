@@ -4,7 +4,7 @@ import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, Loader2, UserRoundCheck } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, Pin, UserRoundCheck } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { ModaleAppel } from "@/components/sis/modale-appel";
 import { SaisieDesNotes } from "@/components/sis/saisie-des-notes";
@@ -355,6 +355,8 @@ interface LigneDeNote {
   sur20: number | null;
   /** Un absent n'a pas de rang (règle 5). */
   rang: number | null;
+  /** Fixée à la main (0.13.7). */
+  fixee?: boolean;
 }
 
 interface FeuilleChargee {
@@ -560,7 +562,8 @@ function Feuille({ devoirId }: { devoirId: string }) {
             <span title={t("feuille_rang_aide")} className="w-8 text-xs tabular-nums text-muted-foreground">
               {l.rang ?? ""}
             </span>
-            <span title={t("feuille_sur20_aide")} className="w-12 text-xs tabular-nums text-end">
+            <span title={l.fixee ? t("feuille_sur20_fixee") : t("feuille_sur20_aide")} className={cn("inline-flex w-12 items-center justify-end gap-0.5 text-xs tabular-nums", l.fixee && "text-amber-700 dark:text-amber-400")}>
+              {l.fixee && <Pin className="h-3 w-3" aria-hidden />}
               {l.sur20 ?? ""}
             </span>
 

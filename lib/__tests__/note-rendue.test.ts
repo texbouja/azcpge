@@ -14,6 +14,10 @@ describe('memeCopie', () => {
     expect(memeCopie({ valeur: '12', absent: false }, { valeur: '13', absent: false })).toBe(false);
     expect(memeCopie({ valeur: '12', absent: false }, { valeur: null, absent: true })).toBe(false);
     expect(memeCopie(null, { valeur: '12', absent: false })).toBe(false);
+    // La note sur 20 fixée compte (0.13.7) ; un absent n'en a pas.
+    expect(memeCopie({ valeur: '12', absent: false, sur20Fixee: '15.00' }, { valeur: '12', absent: false, sur20Fixee: 15 })).toBe(true);
+    expect(memeCopie({ valeur: '12', absent: false, sur20Fixee: null }, { valeur: '12', absent: false, sur20Fixee: '15' })).toBe(false);
+    expect(memeCopie({ valeur: '12', absent: false }, { valeur: '12', absent: false, sur20Fixee: null })).toBe(true);
   });
   it('deux absences sont la même copie', () => {
     expect(memeCopie({ valeur: null, absent: true }, { valeur: null, absent: true })).toBe(true);
