@@ -4,7 +4,7 @@ import { useSisStore } from "@/stores/sis-store";
 import { peutExporterLesNotes } from "@/lib/sis/export-des-notes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Info, Loader2 } from "lucide-react";
+import { Info, Loader2, Pin } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { tableauDeColles, type ClasseDeColles, type TableauDeColles } from "@/lib/sis/tableau-de-colles";
@@ -29,6 +29,8 @@ interface Etat {
   aujourdhui: string;
   /** Les matières gardées en notes brutes (0.22.20). */
   sansAjustement?: string[];
+  /** La direction pose la moyenne d'un élève qui n'en a pas (29 nov.). */
+  peutPoser?: boolean;
   trimestres: Array<{ rang: number; debut: string; fin: string }>;
   classes: ClasseDeColles[];
 }
@@ -87,6 +89,26 @@ export function Colles() {
     );
   }, [etat, classesVues, matieresCochees, bornes]);
 
+  /**
+   * **Poser la moyenne d'un élève qui n'en a pas** (Sadik, 29 nov. 2026) —
+   * sur la colonne « Colle » du trimestre, par la saisie des notes ; vide, elle
+   * s'efface. Rend le code d'erreur, ou `null`.
+   */
+  const poser = async (devoirId: string, personneId: string, valeur: string): Promise<string | null> => {
+    try {
+      const r = await apiFetch(`/api/sis/devoirs/${encodeURIComponent(devoirId)}/notes`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ personneId, valeur: valeur.trim() === "" ? null : valeur.trim().replace(",", ".") }),
+      });
+      if (!r.ok) return ((await r.json().catch(() => ({}))) as { error?: string }).error ?? "indisponible";
+      await charger();
+      return null;
+    } catch {
+      return "indisponible";
+    }
+  };
+
   /** **Le fichier exporté** : ce qui est montré (0.04.11) ; son nom vient de la route. */
   const obtenir = async (): Promise<ObtenuDExport> => {
     const q = new URLSearchParams({ classes: classesVues.map((c) => c.id).join(",") });
@@ -138,7 +160,7 @@ export function Colles() {
                   {x.classe.nom} <span className="font-normal text-muted-foreground">{x.matiere.nom}</span>
                 </h3>
               )}
-              <TableDeColles tableau={x.tableau} nombre={nombre} />
+              <TableDeColles tableau={x.tableau} nombre={nombre} poser={etat.peutPoser ? poser : null} />
             </section>
           ))
       )}
@@ -154,7 +176,7 @@ export function Colles() {
  */
 function CalculDeLaMoyenne({ brutes }: { brutes: string[] }) {
   const t = useTranslations("sis");
-  const points = ["sur20", "biais", "reduction", "cases"] as const;
+  const points = ["sur20", "biais", "reduction", "cases", "posee"] as const;
   return (
     <aside className="max-w-[72ch] rounded-md border border-sky-500/30 bg-sky-500/5 px-3 py-2.5 text-sm">
       <p className="flex items-center gap-1.5 font-medium">
@@ -172,7 +194,15 @@ function CalculDeLaMoyenne({ brutes }: { brutes: string[] }) {
 }
 
 /** Le tableau d'une classe dans une matière : les élèves, leurs semaines, la moyenne. */
-function TableDeColles({ tableau, nombre }: { tableau: TableauDeColles; nombre: (n: number) => string }) {
+function TableDeColles({
+  tableau,
+  nombre,
+  poser,
+}: {
+  tableau: TableauDeColles;
+  nombre: (n: number) => string;
+  poser: ((devoirId: string, personneId: string, valeur: string) => Promise<string | null>) | null;
+}) {
   const t = useTranslations("sis");
   return (
     <div className="overflow-x-auto rounded-md border border-border">
@@ -220,12 +250,97 @@ function TableDeColles({ tableau, nombre }: { tableau: TableauDeColles; nombre: 
                 </td>
               ))}
               <td className="sticky right-0 z-10 bg-background px-2 py-1.5 text-end font-medium tabular-nums sm:px-3">
-                {l.moyenne === null ? <span className="text-muted-foreground">—</span> : nombre(l.moyenne)}
+                {poser && l.aPoser ? (
+                  <MoyennePosee
+                    key={`${l.aPoser}-${l.moyenne}`}
+                    valeur={l.moyenne}
+                    dispense={l.dispense}
+                    nombre={nombre}
+                    onPoser={(v) => poser(l.aPoser as string, l.personneId, v)}
+                  />
+                ) : l.moyenne === null ? (
+                  <span className="text-muted-foreground" title={l.dispense ? t("colles_dispense_aide") : undefined}>
+                    {l.dispense ? t("conseils_dispense_court") : "—"}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1">
+                    {l.posee && <Pin className="h-3 w-3 text-amber-600" aria-label={t("colles_moyenne_posee")} />}
+                    {nombre(l.moyenne)}
+                  </span>
+                )}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/**
+ * **La moyenne que la direction pose** — pour l'élève sans colle notée sur le
+ * trimestre, ou dispensé de la matière. Elle s'écrit en quittant la case ;
+ * vide, elle s'efface. Une case non posée d'un dispensé dit « disp. ».
+ */
+function MoyennePosee({
+  valeur,
+  dispense,
+  nombre,
+  onPoser,
+}: {
+  valeur: number | null;
+  dispense: boolean;
+  nombre: (n: number) => string;
+  onPoser: (valeur: string) => Promise<string | null>;
+}) {
+  const t = useTranslations("sis");
+  const initiale = valeur === null ? "" : nombre(valeur);
+  const [texte, setTexte] = useState(initiale);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
+
+  const ecrire = async () => {
+    if (texte.trim() === initiale) return;
+    const n = Number(texte.trim().replace(",", "."));
+    if (texte.trim() !== "" && !(Number.isFinite(n) && n >= 0 && n <= 20)) {
+      setErreur("moyenne_sur_20");
+      return;
+    }
+    setEnCours(true);
+    const code = await onPoser(texte);
+    setEnCours(false);
+    setErreur(code);
+  };
+
+  const message = erreur ? (t.has(`erreur_${erreur}`) ? t(`erreur_${erreur}`) : t("erreur_indisponible")) : null;
+  return (
+    <span className="inline-flex items-center justify-end gap-1">
+      {valeur !== null && <Pin className="h-3 w-3 shrink-0 text-amber-600" aria-label={t("colles_moyenne_posee")} />}
+      <input
+        value={texte}
+        onChange={(e) => {
+          setTexte(e.target.value);
+          setErreur(null);
+        }}
+        onBlur={() => void ecrire()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            setTexte(initiale);
+            setErreur(null);
+          }
+        }}
+        disabled={enCours}
+        inputMode="decimal"
+        placeholder={dispense ? t("conseils_dispense_court") : "—"}
+        aria-label={t("colles_moyenne_a_poser")}
+        title={message ?? t("colles_moyenne_a_poser_aide")}
+        className={cn(
+          "w-14 rounded border border-dashed border-border bg-background px-1.5 py-0.5 text-end text-sm tabular-nums",
+          "placeholder:text-xs placeholder:text-muted-foreground focus:border-solid focus:outline-none focus:ring-1 focus:ring-ring",
+          erreur && "border-destructive text-destructive"
+        )}
+      />
+    </span>
   );
 }

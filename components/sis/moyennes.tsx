@@ -400,6 +400,8 @@ function GrilleDeMatiere({
                             qu'un blanc qu'on prendrait pour une absence. */}
                         {d.sansEchelle ? (
                           <span title={t("moyennes_sans_echelle_aide")}>—</span>
+                        ) : e.dispenses?.includes(d.id) ? (
+                          <span className="text-xs">{t("conseils_dispense_court")}</span>
                         ) : trouee ? (
                           "?"
                         ) : (

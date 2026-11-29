@@ -229,21 +229,32 @@ export async function grillesDesMoyennes(
           rendu: d.source === 'colles' || d.renduLe !== null,
           source: d.source
         })),
-        eleves: sesEleves.filter((e) => !estDispense(dispenses, e.personneId, matiereId)).map((e) => ({
-          personneId: e.personneId,
-          eleve: nomAffiche(e.prenom, e.nom),
-          notes: Object.fromEntries(
-            concernes.map((d) => {
-              const n = sur20.get(d.id)?.get(e.personneId);
-              return [d.id, n === undefined ? null : pourAfficher(n)];
-            })
-          ),
-          // Déclarés absents : la grille les rend `null` comme les cases
-          // oubliées, et seule cette liste les en distingue (règle 30).
-          absents: concernes
-            .filter((d) => declares.has(`${d.id}\u0000${e.personneId}`))
-            .map((d) => d.id)
-        }))
+        // Un dispensé n'y entre que par une moyenne de colles posée (29 nov.) :
+        // elle compte, et ses autres cases sont dispensées, pas trouées.
+        eleves: sesEleves
+          .filter(
+            (e) =>
+              !estDispense(dispenses, e.personneId, matiereId) ||
+              concernes.some((d) => d.source === 'colles' && sur20.get(d.id)?.has(e.personneId))
+          )
+          .map((e) => ({
+            personneId: e.personneId,
+            eleve: nomAffiche(e.prenom, e.nom),
+            notes: Object.fromEntries(
+              concernes.map((d) => {
+                const n = sur20.get(d.id)?.get(e.personneId);
+                return [d.id, n === undefined ? null : pourAfficher(n)];
+              })
+            ),
+            ...(estDispense(dispenses, e.personneId, matiereId)
+              ? { dispenses: concernes.filter((d) => !sur20.get(d.id)?.has(e.personneId)).map((d) => d.id) }
+              : {}),
+            // Déclarés absents : la grille les rend `null` comme les cases
+            // oubliées, et seule cette liste les en distingue (règle 30).
+            absents: concernes
+              .filter((d) => declares.has(`${d.id}\u0000${e.personneId}`))
+              .map((d) => d.id)
+          }))
       });
     }
   }

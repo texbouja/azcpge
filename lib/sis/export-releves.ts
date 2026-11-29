@@ -118,7 +118,7 @@ export function feuillesParMatiere(grilles: GrilleRangee[], { trimestre = null, 
       const r = rangs[e.personneId];
       return [
         ...identiteDe(identites, e.personneId, e.eleve),
-        ...devoirs.map((d) => (d.sansEchelle ? null : e.absents?.includes(d.id) ? { value: 'abs', type: String, align: 'center' as const } : note(e.notes[d.id]))),
+        ...devoirs.map((d) => (d.sansEchelle ? null : e.absents?.includes(d.id) ? { value: 'abs', type: String, align: 'center' as const } : e.dispenses?.includes(d.id) ? { value: 'disp.', type: String, align: 'center' as const } : note(e.notes[d.id]))),
         note(moyennes.get(e.personneId)?.valeur),
         rang(r?.classe[0]),
         rang(r?.niveau[0])

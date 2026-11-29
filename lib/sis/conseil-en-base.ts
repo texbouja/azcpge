@@ -509,7 +509,9 @@ async function assemblerBulletins(
         minimale: repere ? pourAfficher(repere.min) : null,
         maximale: repere ? pourAfficher(repere.max) : null,
         appreciation: commentaires.get(`${e.personneId}\u0000${p.matiereId}`) ?? '',
-        dispense: estDispense(dispenses, e.personneId, p.matiereId)
+        // Une moyenne de colles posée à un dispensé le fait compter (29 nov.) :
+        // la dispense ne vaut que s'il n'a pas de moyenne.
+        dispense: estDispense(dispenses, e.personneId, p.matiereId) && !siennes.has(`${e.personneId}\u0000${p.matiereId}`)
       };
     });
 

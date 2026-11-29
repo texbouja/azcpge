@@ -190,7 +190,8 @@ export function lesRendus(g: Grille): Grille {
     eleves: g.eleves.map((e) => ({
       ...e,
       notes: Object.fromEntries(Object.entries(e.notes).filter(([id]) => lus.has(id))),
-      absents: e.absents?.filter((id) => lus.has(id))
+      absents: e.absents?.filter((id) => lus.has(id)),
+      dispenses: e.dispenses?.filter((id) => lus.has(id))
     }))
   };
 }

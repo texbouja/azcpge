@@ -22,7 +22,8 @@
  */
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { classes, collesCreneaux, collesLignes, colloscopes, inscriptions, matieres, personnes, trimestres } from '@/db/schema';
+import { classes, collesCreneaux, collesLignes, colloscopes, devoirs, inscriptions, matieres, notes, periodes, periodesClasses, personnes, trimestres } from '@/db/schema';
+import { lesDispenses, estDispense } from '@/lib/sis/dispenses';
 import { tientLeTemps } from '@/lib/sis/portee';
 import { porteeDesReleves } from '@/lib/sis/portee-des-releves';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -77,6 +78,33 @@ export async function relevesDeColles(base: ReturnType<typeof baseSis>, garde: G
     })).then((l) => new Map(l))
   ]);
 
+  // **La colonne « Colle » de chaque classe** (29 nov.) : la direction y pose
+  // la moyenne d'un élève qui n'en a pas — aucune colle notée, ou dispensé.
+  const lesColonnes = ids.length
+    ? await base
+        .select({ devoirId: devoirs.id, classeId: periodesClasses.classeId, matiereId: periodes.matiereId, jour: periodes.debutLe })
+        .from(devoirs)
+        .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
+        .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
+        .where(and(eq(devoirs.source, 'colles'), eq(periodes.annee, annee), inArray(periodesClasses.classeId, ids)))
+    : [];
+  const posees = lesColonnes.length
+    ? await base
+        .select({ devoirId: notes.devoirId, personneId: notes.personneId, valeur: notes.valeur })
+        .from(notes)
+        .where(and(inArray(notes.devoirId, [...new Set(lesColonnes.map((c) => c.devoirId))]), eq(notes.absent, false)))
+    : [];
+  const dispenses = await lesDispenses(base, annee, inscrits.map((i) => i.personneId));
+  const lesBornes = bornes.map((b) => ({ rang: b.rang, debut: String(b.debut).slice(0, 10), fin: String(b.fin).slice(0, 10) }));
+  const colonnesDe = (classeId: string) =>
+    lesColonnes.flatMap((c) => {
+      const jour = String(c.jour).slice(0, 10);
+      const tri = c.classeId === classeId ? lesBornes.find((t) => jour >= t.debut && jour <= t.fin) : undefined;
+      if (!tri || !c.matiereId) return [];
+      const siennes = Object.fromEntries(posees.filter((p) => p.devoirId === c.devoirId && p.valeur !== null).map((p) => [p.personneId, Number(p.valeur)]));
+      return [{ matiereId: c.matiereId, trimestre: tri.rang, devoirId: c.devoirId, posees: siennes }];
+    });
+
   // Les matières gardées en notes brutes (0.22.20) : l'encadré de l'écran les nomme.
   const brutes = configuration.collesSansAjustement.length
     ? (await base.select({ nom: matieres.nom }).from(matieres).where(inArray(matieres.id, configuration.collesSansAjustement))).map((m) => m.nom).sort((x, y) => x.localeCompare(y, 'fr'))
@@ -86,7 +114,9 @@ export async function relevesDeColles(base: ReturnType<typeof baseSis>, garde: G
     annee,
     aujourdhui,
     sansAjustement: brutes,
-    trimestres: bornes.map((b) => ({ rang: b.rang, debut: String(b.debut).slice(0, 10), fin: String(b.fin).slice(0, 10) })),
+    /** La direction pose la moyenne d'un élève qui n'en a pas (Sadik, 29 nov. 2026). */
+    peutPoser: garde.peut('notes', 'saisir') && (garde.session.roles.includes('superStaff') || garde.session.roles.includes('admin')),
+    trimestres: lesBornes,
     classes: lesClasses
       .map((c) => {
         const permises = restreintes.get(c.id);
@@ -95,7 +125,8 @@ export async function relevesDeColles(base: ReturnType<typeof baseSis>, garde: G
           .map((i) => ({
             personneId: i.personneId,
             eleve: nomAffiche(i.prenom, i.nom),
-            matieres: (colles.get(i.personneId) ?? []).filter((m) => !permises || permises.has(m.matiereId))
+            matieres: (colles.get(i.personneId) ?? []).filter((m) => !permises || permises.has(m.matiereId)),
+            dispensees: [...new Set(collees.filter((x) => x.classeId === c.id).map((x) => x.matiereId))].filter((m) => estDispense(dispenses, i.personneId, m))
           }));
         // Les matières de l'écran : celles que la classe colle, et celles
         // déjà notées (une colle hors colloscope, un rattrapage) — réduites
@@ -104,7 +135,7 @@ export async function relevesDeColles(base: ReturnType<typeof baseSis>, garde: G
         for (const x of collees) if (x.classeId === c.id && (!permises || permises.has(x.matiereId))) noms.set(x.matiereId, x.matiere);
         for (const e of eleves) for (const m of e.matieres) noms.set(m.matiereId, m.matiere);
         const lesMatieres = [...noms].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom));
-        return { ...c, matieres: lesMatieres, semaines: semaines.get(c.id) ?? [], eleves };
+        return { ...c, matieres: lesMatieres, semaines: semaines.get(c.id) ?? [], eleves, colonnes: colonnesDe(c.id) };
       })
       .filter((c) => portee.toutes || c.matieres.length > 0)
   };

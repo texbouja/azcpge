@@ -38,6 +38,12 @@ export interface EleveDeGrille {
    * dans `notes`, et geler la seconde ferait peser un devoir non saisi.
    */
   absents?: string[];
+  /**
+   * Les devoirs dont il est **dispensé** (0.04.12) : ni note ni trou. Un
+   * dispensé n'entre dans la grille que par la moyenne de colles que la
+   * direction lui a posée (Sadik, 29 nov. 2026) ; ses autres cases sont là.
+   */
+  dispenses?: string[];
 }
 
 export interface Grille {
@@ -186,7 +192,7 @@ export function trousDeLaGrille(
   for (const e of grille.eleves) {
     for (const d of retenus) {
       if (e.notes[d.id] === null || e.notes[d.id] === undefined) {
-        if (!e.absents?.includes(d.id)) {
+        if (!e.absents?.includes(d.id) && !e.dispenses?.includes(d.id)) {
           trous.push({
             personneId: e.personneId,
             eleve: e.eleve,

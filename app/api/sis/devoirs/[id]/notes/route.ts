@@ -339,6 +339,9 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
         return NextResponse.json({ error: 'note_de_colles_existe' }, { status: 409 });
       }
       if (corps.absent === true) return NextResponse.json({ error: 'absent_ou_note', champs: ['valeur'] }, { status: 400 });
+      // Une moyenne de colles est sur 20.
+      const posee = nombre(corps.valeur);
+      if (posee !== null && Number(posee) > 20) return NextResponse.json({ error: 'moyenne_sur_20', champs: ['valeur'] }, { status: 400 });
     }
 
     /**
@@ -359,7 +362,8 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       .limit(1);
 
     if (!inscrit) return NextResponse.json({ error: 'hors_epreuve' }, { status: 409 });
-    if (!(await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, [{ personneId }])).length) {
+    // Sur la colonne « Colle », la direction pose aussi la moyenne d'un dispensé (29 nov.).
+    if (epreuve.source !== 'colles' && !(await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, [{ personneId }])).length) {
       return NextResponse.json({ error: 'eleve_dispense' }, { status: 409 });
     }
 
