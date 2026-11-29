@@ -11,7 +11,7 @@
  * chaque lecture, parce qu'elle dépend des extrêmes de l'épreuve et qu'une
  * copie rouverte déplace toute la classe.
  */
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   classes,
@@ -20,6 +20,7 @@ import {
   matieres,
   notes,
   periodes,
+  periodesClasses,
   personnes,
   trimestres
 } from '@/db/schema';
@@ -30,6 +31,7 @@ import { trimestreDuJour } from '@/lib/sis/devoir';
 import { nomAffiche } from '@/lib/sis/noms';
 import type { Grille } from '@/lib/sis/moyennes';
 import { notesDuDevoirColles } from '@/lib/sis/devoir-colles';
+import { collesDesEleves } from '@/lib/sis/colles-suivi';
 import { estDispense, lesDispenses } from '@/lib/sis/dispenses';
 import { poserLesColonnesDeColles } from '@/lib/sis/colonne-des-colles';
 import { logger } from '@/lib/logger';
@@ -43,11 +45,18 @@ export async function grillesDesMoyennes(
   {
     annee,
     portee,
-    tableau
+    tableau,
+    classeIds
   }: {
     annee: string;
     portee: Portee;
     tableau: TableauDesLiens;
+    /**
+     * Les seules classes à rendre — celles d'un conseil. L'échelle d'une
+     * épreuve reste celle de toutes ses copies (règle 4) : seules les grilles
+     * des autres classes ne se calculent pas.
+     */
+    classeIds?: string[];
   }
 ): Promise<Grille[]> {
   // La colonne « Colle » de chaque matière, chaque trimestre commencé (0.04.14) : posée si elle manque.
@@ -116,7 +125,7 @@ export async function grillesDesMoyennes(
     .from(inscriptions)
     .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
     .innerJoin(classes, eq(classes.id, inscriptions.classeId))
-    .where(eq(inscriptions.annee, annee))
+    .where(classeIds ? and(eq(inscriptions.annee, annee), inArray(inscriptions.classeId, classeIds.length ? classeIds : ['—'])) : eq(inscriptions.annee, annee))
     .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom));
 
   /**
@@ -151,19 +160,41 @@ export async function grillesDesMoyennes(
    * calcul, par le même calcul que la fiche et l'écran *Colles* ; rien ne
    * s'écrit dans `notes`.
    */
-  const devoirsColles = lesDevoirs.filter((d) => d.source === 'colles');
+  // Les colles se lisent **une fois** pour toutes les colonnes : chacune les relirait,
+  // biais des colleurs compris, sur toute l'année (29 nov. : 22 colonnes, 4 s au conseil).
+  const lesClasses = new Set(eleves.map((e) => e.classeId));
+  const visees = new Map<string, string[]>();
+  const devoirsColles: typeof lesDevoirs = [];
+  const lesPeriodes = lesDevoirs.filter((d) => d.source === 'colles').map((d) => d.periodeId);
+  if (lesPeriodes.length) {
+    const cibles = await base.select({ periodeId: periodesClasses.periodeId, classeId: periodesClasses.classeId }).from(periodesClasses).where(inArray(periodesClasses.periodeId, lesPeriodes));
+    for (const c of cibles) visees.set(c.periodeId, [...(visees.get(c.periodeId) ?? []), c.classeId]);
+    for (const d of lesDevoirs) if (d.source === 'colles' && (visees.get(d.periodeId) ?? []).some((c) => lesClasses.has(c))) devoirsColles.push(d);
+  }
+  const lesColles = devoirsColles.length ? await collesDesEleves(base, { annee, eleveIds: eleves.map((e) => e.personneId) }) : new Map();
+  const posees = new Map(toutesLesNotes.filter((n) => !n.absent && n.valeur !== null).map((n) => [`${n.devoirId}\u0000${n.personneId}`, Number(n.valeur)]));
   const classesDuDevoir = new Map<string, string[]>();
   for (const d of devoirsColles) {
-    const { eleves: lesSiens, moyennes } = await notesDuDevoirColles(base, d, annee, bornes);
+    const { eleves: lesSiens, moyennes } = await notesDuDevoirColles(base, d, annee, bornes, { colles: lesColles, classeIds: (visees.get(d.periodeId) ?? []).filter((c) => lesClasses.has(c)) });
     classesDuDevoir.set(d.id, [...new Set(lesSiens.map((e) => e.classeId))]);
     const parEleve = new Map<string, number>();
     for (const [personneId, moyenne] of moyennes) {
       // La moyenne de colles fait la note ; à défaut, celle que la direction a posée.
-      const posee = toutesLesNotes.find((n) => n.devoirId === d.id && n.personneId === personneId && !n.absent && n.valeur !== null);
-      const note = moyenne ?? (posee ? Number(posee.valeur) : null);
+      const note = moyenne ?? posees.get(`${d.id}\u0000${personneId}`) ?? null;
       if (note !== null) parEleve.set(personneId, note);
     }
     sur20.set(d.id, parEleve);
+  }
+
+  /** Les classes où une épreuve a des copies : la grille d'une classe n'en montre pas d'autres. */
+  const classeDe = new Map(eleves.map((e) => [e.personneId, e.classeId]));
+  const classesNotees = new Map<string, Set<string>>();
+  for (const n of toutesLesNotes) {
+    const c = classeDe.get(n.personneId);
+    if (!c) continue;
+    const s = classesNotees.get(n.devoirId) ?? new Set<string>();
+    s.add(c);
+    classesNotees.set(n.devoirId, s);
   }
 
   /** Les copies déclarées absentes — une ligne de `notes`, et non l'absence de ligne. */
@@ -208,9 +239,7 @@ export async function grillesDesMoyennes(
       const concernes = lisibles.filter((d) =>
         d.source === 'colles'
           ? (classesDuDevoir.get(d.id) ?? []).includes(classeId)
-          : toutesLesNotes.some(
-              (n) => n.devoirId === d.id && sesEleves.some((e) => e.personneId === n.personneId)
-            )
+          : (classesNotees.get(d.id)?.has(classeId) ?? false)
       );
 
       if (concernes.length === 0) continue;

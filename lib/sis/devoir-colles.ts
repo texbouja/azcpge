@@ -3,6 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { inscriptions, periodesClasses } from '@/db/schema';
 import { collesDesEleves } from '@/lib/sis/colles-suivi';
+import type { MatiereDeColles } from '@/lib/sis/colles-moyenne';
 import { collesEntre, moyenneDeColles } from '@/lib/sis/colles-moyenne';
 import { trimestreDuJour } from '@/lib/sis/devoir';
 
@@ -26,10 +27,13 @@ export async function notesDuDevoirColles(
   base: Base,
   devoir: { periodeId: string; matiereId: string | null; jour: string },
   annee: string,
-  bornes: Array<{ debut: string; fin: string; rang: number }>
+  bornes: Array<{ debut: string; fin: string; rang: number }>,
+  /** Déjà lus par l'appelant : les colles des élèves, et les classes visées à retenir (0.13.9). */
+  lu?: { colles: Map<string, MatiereDeColles[]>; classeIds: string[] }
 ): Promise<{ eleves: Array<{ personneId: string; classeId: string; dispense: boolean }>; moyennes: Map<string, number | null> }> {
-  const cibles = await base.select({ classeId: periodesClasses.classeId }).from(periodesClasses).where(eq(periodesClasses.periodeId, devoir.periodeId));
-  const classeIds = cibles.map((c) => c.classeId);
+  const classeIds = lu
+    ? lu.classeIds
+    : (await base.select({ classeId: periodesClasses.classeId }).from(periodesClasses).where(eq(periodesClasses.periodeId, devoir.periodeId))).map((c) => c.classeId);
   const inscrits = classeIds.length
     ? await base
         .select({ personneId: inscriptions.personneId, classeId: inscriptions.classeId })
@@ -38,7 +42,7 @@ export async function notesDuDevoirColles(
     : [];
   const dispenses = await lesDispenses(base, annee, inscrits.map((e) => e.personneId));
   const eleves = inscrits.map((e) => ({ ...e, dispense: estDispense(dispenses, e.personneId, devoir.matiereId) }));
-  const colles = await collesDesEleves(base, { annee, eleveIds: eleves.map((e) => e.personneId) });
+  const colles = lu?.colles ?? (await collesDesEleves(base, { annee, eleveIds: eleves.map((e) => e.personneId) }));
   const tri = trimestreDuJour(devoir.jour, bornes as never);
   const moyennes = new Map<string, number | null>();
   for (const e of eleves) {

@@ -271,7 +271,7 @@ export async function bulletinsDuConseil(
   }
 ): Promise<Bulletin[]> {
   /** Les grilles, d'où sortent les moyennes de matière du trimestre. */
-  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau });
+  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau, classeIds });
 
   /** (personne, matière) → moyenne du trimestre. */
   const siennes = new Map<string, number>();
@@ -575,7 +575,7 @@ export async function problemesDeGel(
 ): Promise<{ trous: TrouDeConseil[]; manquantes: MatiereManquante[]; reclamations: ReclamationDeConseil[] }> {
   const portee: Portee = { personneId: null, toutes: true, enseigne: false, classes: [], liens: [] };
   const tableau = await liensDeLEcran(base, 'notes');
-  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau });
+  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau, classeIds });
 
   const retenues = grilles.filter(
     (g) => classeIds.includes(g.classeId) && enTete.some((p) => p.matiereId === g.matiereId)
@@ -655,7 +655,7 @@ export async function gelerLeConseil(
 
   const portee: Portee = { personneId: null, toutes: true, enseigne: false, classes: [], liens: [] };
   const tableau = await liensDeLEcran(base, 'notes');
-  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau });
+  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau, classeIds });
 
   const retenues = grilles.filter(
     (g) => classeIds.includes(g.classeId) && enTete.some((p) => p.matiereId === g.matiereId)
