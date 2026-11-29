@@ -9,6 +9,7 @@ import { SettingItem, SettingsSection } from '@/components/settings/settings-sec
 import { formatFileSize } from '@/lib/utils';
 import { Baremes } from '@/components/sis/baremes';
 import { GrilleColles } from '@/components/sis/grille-colles';
+import { AjustementColles } from '@/components/sis/ajustement-colles';
 
 /**
  * **Les réglages du centre — ce que le règlement décide, et que le code ne
@@ -56,6 +57,7 @@ export function SisBaremesSettings() {
     <div className="space-y-8">
       <Baremes />
       <GrilleColles />
+      <AjustementColles />
     </div>
   );
 }

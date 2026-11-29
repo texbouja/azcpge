@@ -9,6 +9,10 @@
  *
  * Rien n'est stocké : la moyenne se calcule ici, pour la fiche, l'écran
  * *Colles* et le devoir « Colles », qui doivent tous dire le même chiffre.
+ *
+ * **La note ajustée** (0.22.20) : le biais du colleur ôté
+ * (`colles-biais.ts`). La colle la porte à côté de sa note ; la moyenne la
+ * prend quand elle existe.
  */
 export interface ColleDeSuivi {
   id: string;
@@ -24,6 +28,8 @@ export interface ColleDeSuivi {
   /** La somme des rubriques ; nulle pour un absent. */
   note: number | null;
   bareme: number;
+  /** Sur 20, le biais du colleur ôté (0.22.20) ; absente, la note compte telle quelle. */
+  ajustee?: number | null;
   observations: string | null;
 }
 
@@ -38,10 +44,10 @@ export interface MatiereDeColles {
 const auCentieme = (n: number) => Math.round(n * 100) / 100;
 
 /** La moyenne sur 20 de colles notées — absents et barèmes nuls écartés. Pure. */
-export function moyenneDeColles(colles: Array<{ note: number | null; bareme: number; absent: boolean }>): number | null {
+export function moyenneDeColles(colles: Array<{ note: number | null; bareme: number; absent: boolean; ajustee?: number | null }>): number | null {
   const notees = colles.filter((c) => !c.absent && c.note !== null && c.bareme > 0);
   if (!notees.length) return null;
-  return auCentieme(notees.reduce((s, c) => s + ((c.note as number) / c.bareme) * 20, 0) / notees.length);
+  return auCentieme(notees.reduce((s, c) => s + (c.ajustee ?? ((c.note as number) / c.bareme) * 20), 0) / notees.length);
 }
 
 /** Les colles comprises entre deux jours (inclus) — un trimestre. Pure. */

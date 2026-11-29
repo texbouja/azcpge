@@ -30,6 +30,12 @@ export const CLE_SCAN_PAGES = 'scan_pages_max';
 /** Le jour du lancement officiel (0107) : rien d'antérieur ne se réclame. */
 export const CLE_MISE_EN_SERVICE = 'mise_en_service';
 export const PAGES_DE_SCAN_PAR_DEFAUT = 5;
+/**
+ * **Les matières dont les colles gardent leurs notes brutes** (0.22.20) :
+ * identifiants, séparés par des virgules. Les autres s'ajustent du biais de
+ * leurs colleurs ; vide, toutes.
+ */
+export const CLE_COLLES_SANS_AJUSTEMENT = 'colles_sans_ajustement';
 
 export class ConfigurationIncomplete extends Error {
   constructor(
@@ -52,7 +58,13 @@ export interface ConfigurationDuCentre {
    * réclame rien d'antérieur. Nul : aucune borne.
    */
   miseEnService: string | null;
+  /** Les matières dont les colles ne s'ajustent pas (0.22.20). */
+  collesSansAjustement: string[];
 }
+
+/** `chimie, anglais` → ['chimie', 'anglais']. Pur. */
+export const listeDeMatieres = (valeur: unknown): string[] =>
+  [...new Set(String(valeur ?? '').split(',').map((x) => x.trim()).filter(Boolean))].sort();
 
 /** Un nombre de pages de scan lisible : de 1 à 20, ou rien. */
 export function pagesDeScanLisibles(valeur: unknown): number | null {
@@ -124,7 +136,7 @@ export async function lireLaConfiguration(base: Pick<Base, 'select'>): Promise<C
   const lignes = await base
     .select({ cle: parametres.cle, valeur: parametres.valeur })
     .from(parametres)
-    .where(inArray(parametres.cle, [CLE_FUSEAU, CLE_DELAI, CLE_SCAN_PAGES, CLE_MISE_EN_SERVICE]));
+    .where(inArray(parametres.cle, [CLE_FUSEAU, CLE_DELAI, CLE_SCAN_PAGES, CLE_MISE_EN_SERVICE, CLE_COLLES_SANS_AJUSTEMENT]));
 
   const par = new Map(lignes.map((l) => [l.cle, l.valeur]));
 
@@ -142,5 +154,11 @@ export async function lireLaConfiguration(base: Pick<Base, 'select'>): Promise<C
   // inventée, la décision même, que la migration pose ensuite en base.
   const scanPagesMax = pagesDeScanLisibles(par.get(CLE_SCAN_PAGES)) ?? PAGES_DE_SCAN_PAR_DEFAUT;
 
-  return { fuseau, delaiJustificationHeures: delai, scanPagesMax, miseEnService: jourLisible(par.get(CLE_MISE_EN_SERVICE)) };
+  return {
+    fuseau,
+    delaiJustificationHeures: delai,
+    scanPagesMax,
+    miseEnService: jourLisible(par.get(CLE_MISE_EN_SERVICE)),
+    collesSansAjustement: listeDeMatieres(par.get(CLE_COLLES_SANS_AJUSTEMENT))
+  };
 }

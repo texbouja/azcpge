@@ -1,8 +1,10 @@
 import { and, asc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { collesEvaluations, collesEvaluationsNotes, collesGrilles, collesGrillesChoisies, grilleColles, matieres, personnes, presences, seances } from '@/db/schema';
+import { classes, collesEvaluations, collesEvaluationsNotes, collesGrilles, collesGrillesChoisies, grilleColles, inscriptions, matieres, personnes, presences, seances, trimestres } from '@/db/schema';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { biaisDesColleurs, noteAjustee, type BiaisDuColleur, type NoteObservee } from '@/lib/sis/colles-biais';
 import { nomAffiche, normaliserNom } from '@/lib/sis/noms';
-import { moyenneDeColles, type MatiereDeColles } from '@/lib/sis/colles-moyenne';
+import { moyenneDeColles, type ColleDeSuivi, type MatiereDeColles } from '@/lib/sis/colles-moyenne';
 
 export { collesEntre, moyenneDeColles, type ColleDeSuivi, type MatiereDeColles } from '@/lib/sis/colles-moyenne';
 
@@ -22,8 +24,78 @@ type Base = ReturnType<typeof baseSis>;
  * pas : hors évaluation, elle ne compte ni au relevé ni aux moyennes (0.33).
  */
 export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: string; eleveIds: string[] }): Promise<Map<string, MatiereDeColles[]>> {
+  const resultat = await lireLesColles(base, annee, eleveIds);
+  if (!resultat.size) return resultat;
+  const { groupes, cle } = await biaisDesColles(base, annee);
+  for (const [eleveId, ms] of resultat)
+    for (const m of ms) {
+      for (const c of m.colles) {
+        const n = surVingt(c);
+        if (n === null || !c.colleurId) continue;
+        const b = groupes.get(cle(m.matiereId, eleveId, c.jour))?.biais.get(c.colleurId)?.biais ?? 0;
+        if (b !== 0) c.ajustee = noteAjustee(n, b);
+      }
+      m.moyenne = moyenneDeColles(m.colles);
+    }
+  return resultat;
+}
+
+const surVingt = (c: ColleDeSuivi) => (c.absent || c.note === null || c.bareme <= 0 ? null : (c.note / c.bareme) * 20);
+
+export interface GroupeDeColleurs {
+  matiereId: string;
+  niveau: string;
+  trimestre: number;
+  /** Hors de l'ajustement par décision du centre : les biais se montrent, ne s'appliquent pas. */
+  exclue: boolean;
+  biais: Map<string, BiaisDuColleur>;
+}
+
+/**
+ * **Les biais des colleurs de l'année** (0.22.20), par matière, niveau et
+ * trimestre — sur les notes de **tous** les élèves, quels que soient ceux
+ * qu'on lit. Une matière que le centre garde brute garde ses biais à zéro,
+ * mais leur mesure se montre à la direction.
+ */
+export async function biaisDesColles(base: Base, annee: string) {
+  const [{ collesSansAjustement }, bornes, niveaux, toutes] = await Promise.all([
+    lireLaConfiguration(base),
+    base.select({ rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin }).from(trimestres).where(eq(trimestres.annee, annee)),
+    base.select({ eleveId: inscriptions.personneId, niveau: classes.niveau }).from(inscriptions).innerJoin(classes, eq(classes.id, inscriptions.classeId)).where(eq(inscriptions.annee, annee)),
+    lireLesColles(base, annee, null)
+  ]);
+  const niveauDe = new Map(niveaux.map((n) => [n.eleveId, n.niveau]));
+  const trimestreDe = (jour: string) => bornes.find((b) => jour >= String(b.debut).slice(0, 10) && jour <= String(b.fin).slice(0, 10))?.rang ?? null;
+  const cle = (matiereId: string, eleveId: string, jour: string) => `${matiereId}|${niveauDe.get(eleveId) ?? ''}|${trimestreDe(jour) ?? ''}`;
+
+  const notes = new Map<string, { matiereId: string; niveau: string; trimestre: number; obs: NoteObservee[] }>();
+  for (const [eleveId, ms] of toutes)
+    for (const m of ms)
+      for (const c of m.colles) {
+        const n = surVingt(c);
+        const t = trimestreDe(c.jour);
+        const niveau = niveauDe.get(eleveId);
+        if (n === null || !c.colleurId || t === null || !niveau) continue;
+        const k = cle(m.matiereId, eleveId, c.jour);
+        const g = notes.get(k) ?? { matiereId: m.matiereId, niveau, trimestre: t, obs: [] };
+        g.obs.push({ eleve: eleveId, colleur: c.colleurId, sur20: n });
+        notes.set(k, g);
+      }
+
+  const groupes = new Map<string, GroupeDeColleurs>();
+  for (const [k, g] of notes) {
+    const exclue = collesSansAjustement.includes(g.matiereId);
+    const mesures = biaisDesColleurs(g.obs);
+    const biais = exclue ? new Map([...mesures].map(([c, b]) => [c, { ...b, biais: 0 }])) : mesures;
+    groupes.set(k, { matiereId: g.matiereId, niveau: g.niveau, trimestre: g.trimestre, exclue, biais });
+  }
+  return { groupes, cle };
+}
+
+/** Les colles évaluées de ces élèves — de tous, avec `null`. */
+async function lireLesColles(base: Base, annee: string, eleveIds: string[] | null): Promise<Map<string, MatiereDeColles[]>> {
   const resultat = new Map<string, MatiereDeColles[]>();
-  if (!eleveIds.length) return resultat;
+  if (eleveIds && !eleveIds.length) return resultat;
 
   const lignes = await base
     .selectDistinctOn([collesEvaluations.id], {
@@ -54,7 +126,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
     .leftJoin(collesGrillesChoisies, and(eq(collesGrillesChoisies.creneauId, collesEvaluations.creneauId), eq(collesGrillesChoisies.semaine, collesEvaluations.semaine)))
     // L'absence se lit à l'appel de la séance (*Absences*), jamais à part.
     .leftJoin(presences, and(eq(presences.seanceId, seances.id), eq(presences.personneId, collesEvaluations.eleveId)))
-    .where(and(inArray(collesEvaluations.eleveId, eleveIds), eq(seances.annee, annee), eq(seances.type, 'colle')))
+    .where(and(eleveIds ? inArray(collesEvaluations.eleveId, eleveIds) : undefined, eq(seances.annee, annee), eq(seances.type, 'colle')))
     .orderBy(asc(collesEvaluations.id), asc(seances.debut));
 
   /**
@@ -77,7 +149,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
     .innerJoin(seances, eq(seances.id, presences.seanceId))
     .innerJoin(matieres, eq(matieres.id, seances.matiereId))
     .leftJoin(personnes, eq(personnes.id, seances.colleurId))
-    .where(and(inArray(presences.personneId, eleveIds), eq(presences.presence, 'absent'), eq(seances.annee, annee), isNotNull(seances.creneauColleId), eq(seances.type, 'colle')));
+    .where(and(eleveIds ? inArray(presences.personneId, eleveIds) : undefined, eq(presences.presence, 'absent'), eq(seances.annee, annee), isNotNull(seances.creneauColleId), eq(seances.type, 'colle')));
   const evaluees = new Set(lignes.map((l) => `${l.eleveId}|${l.debut}`));
   const absentsSeuls = absences
     .filter((a) => !evaluees.has(`${a.eleveId}|${a.debut}`))

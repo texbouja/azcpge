@@ -2056,7 +2056,14 @@
       "erreur_configuration_incomplete": "La configuration du centre est incomplète : une valeur manque et rien ne la remplace.",
       "erreur_rien_a_poser": "Rien n’a changé.",
       "erreur_base_injoignable": "La base SIS est injoignable.",
-      "erreur_indisponible": "L’enregistrement n’a pas pu se faire. Rien n’a été écrit."
+      "erreur_indisponible": "L’enregistrement n’a pas pu se faire. Rien n’a été écrit.",
+      "ajustement_title": "Ajustement des colles",
+      "ajustement_bruts": "Notes brutes",
+      "ajustement_bruts_aide": "Matières dont les colles ne s’ajustent pas du biais de leurs colleurs",
+      "ajustement_notes_aide": "Notes du trimestre",
+      "ajustement_biais_aide": "Biais ôté des notes pour la moyenne (mesuré : {mesure})",
+      "ajustement_non_mesurable": "Aucun élève en commun avec un collègue : pas d’ajustement",
+      "ajustement_exclue": "Mesuré, non appliqué : matière en notes brutes"
     },
     "contacts": {
       "title": "Contacts",

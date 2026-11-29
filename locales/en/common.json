@@ -2063,7 +2063,14 @@
       "erreur_configuration_incomplete": "The centre’s configuration is incomplete: a value is missing and nothing stands in for it.",
       "erreur_rien_a_poser": "Nothing changed.",
       "erreur_base_injoignable": "The SIS database is unreachable.",
-      "erreur_indisponible": "Saving failed. Nothing was written."
+      "erreur_indisponible": "Saving failed. Nothing was written.",
+      "ajustement_title": "Colle adjustment",
+      "ajustement_bruts": "Raw marks",
+      "ajustement_bruts_aide": "Subjects whose colles are not adjusted for their examiners’ bias",
+      "ajustement_notes_aide": "Marks this term",
+      "ajustement_biais_aide": "Bias removed from marks for the average (measured: {mesure})",
+      "ajustement_non_mesurable": "No student shared with a colleague: no adjustment",
+      "ajustement_exclue": "Measured, not applied: subject kept raw"
     },
     "contacts": {
       "title": "Contacts",
