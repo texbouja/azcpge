@@ -4,7 +4,7 @@ import { useSisStore } from "@/stores/sis-store";
 import { peutExporterLesNotes } from "@/lib/sis/export-des-notes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { tableauDeColles, type ClasseDeColles, type TableauDeColles } from "@/lib/sis/tableau-de-colles";
@@ -27,6 +27,8 @@ import { MenuDExport, type ObtenuDExport } from "@/components/sis/menu-d-export"
 interface Etat {
   annee: string;
   aujourdhui: string;
+  /** Les matières gardées en notes brutes (0.22.20). */
+  sansAjustement?: string[];
   trimestres: Array<{ rang: number; debut: string; fin: string }>;
   classes: ClasseDeColles[];
 }
@@ -122,6 +124,8 @@ export function Colles() {
         </div>
       </div>
 
+      <CalculDeLaMoyenne brutes={etat.sansAjustement ?? []} />
+
       {tableaux.every((x) => x.tableau.semaines.length === 0) ? (
         <p className="text-sm text-muted-foreground">{t("colles_aucune")}</p>
       ) : (
@@ -139,6 +143,31 @@ export function Colles() {
           ))
       )}
     </div>
+  );
+}
+
+/**
+ * **Le calcul de la moyenne**, en clair (Sadik, 29 nov. 2026) : une exception
+ * voulue à « l'écran ne commente pas ». L'ajustement par le biais du colleur
+ * (0.22.20) change la moyenne sans changer aucune case ; professeurs et
+ * direction doivent pouvoir le lire là où ils voient le chiffre.
+ */
+function CalculDeLaMoyenne({ brutes }: { brutes: string[] }) {
+  const t = useTranslations("sis");
+  const points = ["sur20", "biais", "reduction", "cases"] as const;
+  return (
+    <aside className="max-w-[72ch] rounded-md border border-sky-500/30 bg-sky-500/5 px-3 py-2.5 text-sm">
+      <p className="flex items-center gap-1.5 font-medium">
+        <Info className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden />
+        {t("colles_calcul_titre")}
+      </p>
+      <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted-foreground">
+        {points.map((p) => (
+          <li key={p}>{t(`colles_calcul_${p}`)}</li>
+        ))}
+        {brutes.length > 0 && <li>{t("colles_calcul_brutes", { matieres: brutes.join(", ") })}</li>}
+      </ul>
+    </aside>
   );
 }
 

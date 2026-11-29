@@ -77,9 +77,15 @@ export async function relevesDeColles(base: ReturnType<typeof baseSis>, garde: G
     })).then((l) => new Map(l))
   ]);
 
+  // Les matières gardées en notes brutes (0.22.20) : l'encadré de l'écran les nomme.
+  const brutes = configuration.collesSansAjustement.length
+    ? (await base.select({ nom: matieres.nom }).from(matieres).where(inArray(matieres.id, configuration.collesSansAjustement))).map((m) => m.nom).sort((x, y) => x.localeCompare(y, 'fr'))
+    : [];
+
   return {
     annee,
     aujourdhui,
+    sansAjustement: brutes,
     trimestres: bornes.map((b) => ({ rang: b.rang, debut: String(b.debut).slice(0, 10), fin: String(b.fin).slice(0, 10) })),
     classes: lesClasses
       .map((c) => {

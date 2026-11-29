@@ -34,3 +34,4 @@ que chaque colleur les avait données.
 | --- | --- |
 | 1 — **le biais** | le calcul, appliqué aux moyennes ; le réglage et le tableau des biais |
 | 2 — **recette** | au bureau et au téléphone : la section, une moyenne avant/après |
+| 3 — **l'encadré** | *Relevés de colles* explique le calcul de la moyenne aux professeurs et à la direction — exception voulue à « l'écran ne commente pas » (Sadik, 29 nov.) ; il nomme les matières gardées brutes |
