@@ -50,7 +50,8 @@ export function Colles() {
   // boutons, des matières à cases ; la sélection vit dans l'adresse.
   const [classesCochees, cocherClasses] = useListeDeLEcran("classes");
   const [matieresCochees, cocherMatieres] = useListeDeLEcran("matieres");
-  const [trimestre, setTrimestre] = useEtatDeLEcran("trimestre");
+  // L'écran s'ouvre sur le trimestre du jour : c'est là que la direction pose une moyenne (29 nov.).
+  const [choixDuTrimestre, setTrimestre] = useEtatDeLEcran("trimestre", "en-cours");
 
   const charger = useCallback(async () => {
     try {
@@ -77,6 +78,12 @@ export function Colles() {
     () => [...new Map(classesVues.flatMap((c) => c.matieres).map((m) => [m.id, m])).values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr")),
     [classesVues]
   );
+  const trimestre =
+    choixDuTrimestre === "annee"
+      ? ""
+      : choixDuTrimestre === "en-cours"
+        ? String(etat?.trimestres.find((x) => etat.aujourdhui >= x.debut && etat.aujourdhui <= x.fin)?.rang ?? "")
+        : choixDuTrimestre;
   const bornes = etat?.trimestres.find((x) => String(x.rang) === trimestre) ?? null;
 
   /** Un tableau par classe et par matière retenues. */
@@ -133,8 +140,8 @@ export function Colles() {
         <h2 className="hidden sm:block me-2 text-base font-semibold">{t("ecran_colles")}</h2>
         <ChoixDesClasses classes={etat.classes} cochees={classesVues.map((c) => c.id)} onCocher={cocherClasses} />
         <ChoixDesMatieres matieres={lesMatieres} cochees={matieresCochees} onCocher={cocherMatieres} />
-        <select value={trimestre} onChange={(e) => setTrimestre(e.target.value)} aria-label={t("colles_periode")} className={choix}>
-          <option value="">{t("colles_annee")}</option>
+        <select value={trimestre || "annee"} onChange={(e) => setTrimestre(e.target.value)} aria-label={t("colles_periode")} className={choix}>
+          <option value="annee">{t("colles_annee")}</option>
           {etat.trimestres.map((x) => (
             <option key={x.rang} value={String(x.rang)}>
               {t("colles_trimestre", { n: x.rang })}
