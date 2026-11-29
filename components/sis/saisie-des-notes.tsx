@@ -58,6 +58,9 @@ export function SaisieDesNotes({
   // Chaque relecture complète : la grille y reprend son ordre (0.13.5).
   const [lecture, setLecture] = useState(0);
   const [correcteurs, setCorrecteurs] = useState<string[]>([]);
+  // Les dispensés de la feuille, et si l'on décide des notes sans copie (0.13.8).
+  const [dispenses, setDispenses] = useState<string[]>([]);
+  const [decide, setDecide] = useState(false);
   const [feuilles, setFeuilles] = useState<{ fichier: File; noms: string[]; choisies: string[] } | null>(null);
   const [modifiee, setModifiee] = useState(false);
   const [enCours, setEnCours] = useState(false);
@@ -78,6 +81,8 @@ export function SaisieDesNotes({
       const c = (await r.json().catch(() => ({}))) as {
         cartes?: Carte[];
         correcteurs?: string[];
+        dispenses?: string[];
+        decide?: boolean;
         reglageErreur?: { champs: string[] } | null;
         ecrites?: number;
         error?: string;
@@ -99,6 +104,8 @@ export function SaisieDesNotes({
         setLecture((n) => n + 1);
       }
       setCorrecteurs(c.correcteurs ?? []);
+      setDispenses(c.dispenses ?? []);
+      setDecide(c.decide === true);
       setReglageFautif(c.reglageErreur?.champs ?? []);
       if (corps.enregistrer) {
         setMotif("");
@@ -291,6 +298,8 @@ export function SaisieDesNotes({
           echelle={echelle}
           cartes={cartes}
           correcteurs={correcteurs}
+          dispenses={dispenses}
+          decide={decide}
           onChange={(id, cle, valeur) => {
             setModifiee(true);
             setCartes((cs) => (cs ?? []).map((x) => (x.id === id ? { ...x, valeurs: { ...x.valeurs, [cle]: valeur } } : x)));

@@ -22,9 +22,17 @@ export interface Copie {
   /** La note brute, sur le barème du devoir. `null` quand l'élève est absent. */
   valeur: number | null;
   absent: boolean;
-  /** **La note sur 20 fixée à la main** (0.13.7) : elle vaut, et la copie sort de l'échelle des autres. */
+  /**
+   * **La note sur 20 fixée à la main** (0.13.7) : elle vaut, et la copie sort
+   * de l'échelle des autres. Sur un absent ou un dispensé, sans note brute,
+   * c'est la **note décidée** par la direction (0.13.8) : elle vaut aussi,
+   * rang compris.
+   */
   sur20Fixee?: number | null;
 }
+
+/** La copie porte-t-elle une note sur 20 fixée ou décidée ? Pur. */
+export const estFixee = (c: Copie) => c.sur20Fixee !== null && c.sur20Fixee !== undefined;
 
 /**
  * La fourchette d'arrivée de l'harmonisation, sur 20.
@@ -137,8 +145,9 @@ export type NotesSur20 =
  */
 export function notesSur20(copies: Copie[], echelle: Echelle): NotesSur20 {
   // **Les exceptions fixées à la main** (0.13.7) gardent leur note ; l'échelle se calcule sur les autres.
-  const fixees = composees(copies).filter((c) => c.sur20Fixee !== null && c.sur20Fixee !== undefined);
-  const libres = copies.filter((c) => !fixees.includes(c as (typeof fixees)[number]));
+  // Une note décidée (0.13.8) vaut de même, sur une copie absente ou sans note brute.
+  const fixees = copies.filter(estFixee);
+  const libres = copies.filter((c) => !estFixee(c));
   const avecLesFixees = (notes: Map<string, number>) => {
     for (const c of fixees) notes.set(c.personneId, c.sur20Fixee!);
     return notes;
@@ -164,8 +173,10 @@ export function notesSur20(copies: Copie[], echelle: Echelle): NotesSur20 {
  * sinon sur les notes brutes. Pur.
  */
 export function rangsDeLEpreuve(copies: Copie[], sur20: NotesSur20): Map<string, number> {
+  // Sans échelle, les notes brutes seules : une note décidée n'en a pas, elle attend.
   if (!sur20.ok) return rangs(copies);
-  return rangs(copies.map((c) => ({ ...c, valeur: sur20.notes.get(c.personneId) ?? (c.absent ? null : c.valeur) })));
+  // Une note décidée classe l'absent et le dispensé (0.13.8) : il a une note, il a un rang.
+  return rangs(copies.map((c) => (sur20.notes.has(c.personneId) ? { ...c, absent: false, valeur: sur20.notes.get(c.personneId)! } : { ...c, valeur: c.absent ? null : c.valeur })));
 }
 
 /** Un nombre lu en base ou saisi (`14,5`), ou rien. Pur. */

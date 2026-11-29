@@ -41,7 +41,8 @@ const MOTIF_MAX = 1000;
 
 const valeurDe = (e: EtatDeCopie | null) => (e === null || e.absent || e.valeur === null ? null : Number(e.valeur));
 
-const fixeeDe = (e: EtatDeCopie) => (e.absent || e.sur20Fixee === null || e.sur20Fixee === undefined ? null : Number(e.sur20Fixee));
+// Une note décidée sur un absent (0.13.8) compte comme toute note fixée.
+const fixeeDe = (e: EtatDeCopie) => (e.sur20Fixee === null || e.sur20Fixee === undefined ? null : Number(e.sur20Fixee));
 
 /** Vrai quand la copie n'a pas bougé : même absence, même valeur, même note sur 20 fixée. */
 export function memeCopie(a: EtatDeCopie | null, b: EtatDeCopie | null): boolean {

@@ -167,8 +167,9 @@ export async function grillesDesMoyennes(
   }
 
   /** Les copies déclarées absentes — une ligne de `notes`, et non l'absence de ligne. */
+  // Un absent qui a reçu une note décidée (0.13.8) a une note : il n'est plus compté absent.
   const declares = new Set(
-    toutesLesNotes.filter((n) => n.absent).map((n) => `${n.devoirId}\u0000${n.personneId}`)
+    toutesLesNotes.filter((n) => n.absent && n.sur20Fixee === null).map((n) => `${n.devoirId}\u0000${n.personneId}`)
   );
 
   // Un élève dispensé d'une matière n'est pas dans sa grille (0.04.12) : ni case, ni moyenne, ni rang.
@@ -229,14 +230,11 @@ export async function grillesDesMoyennes(
           rendu: d.source === 'colles' || d.renduLe !== null,
           source: d.source
         })),
-        // Un dispensé n'y entre que par une moyenne de colles posée (29 nov.) :
-        // elle compte, et ses autres cases sont dispensées, pas trouées.
+        // Un dispensé n'y entre que par une note décidée ou une moyenne de
+        // colles posée (0.13.8) : elle compte, et ses autres cases sont
+        // dispensées, pas trouées.
         eleves: sesEleves
-          .filter(
-            (e) =>
-              !estDispense(dispenses, e.personneId, matiereId) ||
-              concernes.some((d) => d.source === 'colles' && sur20.get(d.id)?.has(e.personneId))
-          )
+          .filter((e) => !estDispense(dispenses, e.personneId, matiereId) || concernes.some((d) => sur20.get(d.id)?.has(e.personneId)))
           .map((e) => ({
             personneId: e.personneId,
             eleve: nomAffiche(e.prenom, e.nom),

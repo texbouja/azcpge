@@ -35,10 +35,11 @@ describe('notesSur20', () => {
       { personneId: 'c', valeur: 20, absent: false },
       { personneId: 'd', valeur: null, absent: true, sur20Fixee: 12 },
     ];
+    // L'absent à la note fixée a une note décidée (0.13.8) : elle vaut aussi.
     const r = notesSur20(quatre, { bareme: 20, min: 6, max: 16 });
-    expect(r.ok && Object.fromEntries(r.notes)).toEqual({ a: 3, b: 6, c: 16 });
+    expect(r.ok && Object.fromEntries(r.notes)).toEqual({ a: 3, b: 6, c: 16, d: 12 });
     const b = notesSur20(quatre, { bareme: 40, min: null, max: null });
-    expect(b.ok && Object.fromEntries(b.notes)).toEqual({ a: 3, b: 5, c: 10 });
+    expect(b.ok && Object.fromEntries(b.notes)).toEqual({ a: 3, b: 5, c: 10, d: 12 });
     // Toutes fixées : rien à harmoniser, rien de faux.
     const seule = notesSur20([quatre[0]], { bareme: 20, min: 6, max: 16 });
     expect(seule.ok && Object.fromEntries(seule.notes)).toEqual({ a: 3 });

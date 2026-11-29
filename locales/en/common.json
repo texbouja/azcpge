@@ -4041,6 +4041,7 @@
     "motif_adresse_impossible": "Address cannot be formed",
     "motif_compte_de_service": "Service account",
     "motif_doublon_dans_le_fichier": "Duplicate in file",
+    "motif_eleve_dispense": "Exempt student: only a grade decided by the administration",
     "motif_adresse_deja_prise": "Already enrolled",
     "motif_classe_inconnue": "Unknown class",
     "motif_mail_invalide": "Invalid address",
@@ -5894,6 +5895,8 @@
     "periode_retirer_des_edt_titre": "Remove its sessions from the timetables; what they replaced comes back",
     "feuille_sur20_fixee": "Pinned",
     "feuille_sur20_fixee_aide": "Set by hand — clear to go back to the computed mark",
+    "feuille_sur20_decidee": "Grade decided by the administration",
+    "feuille_sur20_decider_aide": "Grade out of 20 decided by the administration — clear to remove",
     "feuille_sur20_fixer_aide": "Typing a mark pins it, outside the others’ scaling",
     "feuille_fixees": "{n, plural, one {# pinned} other {# pinned}}",
     "feuille_fixees_aide": "Marks out of 20 set by hand, outside the scaling"

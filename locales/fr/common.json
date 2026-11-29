@@ -4041,6 +4041,7 @@
     "motif_adresse_impossible": "Adresse impossible à former",
     "motif_compte_de_service": "Compte de service",
     "motif_doublon_dans_le_fichier": "En double dans le fichier",
+    "motif_eleve_dispense": "Élève dispensé : seule une note décidée par la direction",
     "motif_adresse_deja_prise": "Déjà inscrit",
     "motif_classe_inconnue": "Classe inconnue",
     "motif_mail_invalide": "Adresse invalide",
@@ -5894,6 +5895,8 @@
     "periode_retirer_des_edt_titre": "Retirer ses séances des emplois du temps ; ce qu’elles remplaçaient revient",
     "feuille_sur20_fixee": "Fixée",
     "feuille_sur20_fixee_aide": "Fixée à la main — vider pour revenir au calcul",
+    "feuille_sur20_decidee": "Note décidée par la direction",
+    "feuille_sur20_decider_aide": "Note sur 20 décidée par la direction — vider pour l'effacer",
     "feuille_sur20_fixer_aide": "Écrire une note la fixe, hors du calcul des autres",
     "feuille_fixees": "{n, plural, one {# fixée} other {# fixées}}",
     "feuille_fixees_aide": "Notes sur 20 fixées à la main, hors de l’harmonisation"

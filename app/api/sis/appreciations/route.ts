@@ -193,7 +193,8 @@ export async function GET(request: NextRequest) {
             eleve: nomAffiche(e.prenom, e.nom),
             classe: e.classe,
             classeId: e.classeId,
-            absent: n?.absent ?? false,
+            // Une note décidée (0.13.8) : l'absent a sa note.
+            absent: (n?.absent ?? false) && n?.sur20Fixee == null,
             valeur: n?.valeur ?? null,
             sur20:
               calcul?.ok && calcul.notes.has(e.personneId)

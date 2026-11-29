@@ -77,6 +77,8 @@ export function GrilleDesNotes({
   echelle,
   cartes,
   correcteurs,
+  dispenses = [],
+  decide = false,
   onChange,
   onColler,
   onQuitter,
@@ -87,6 +89,10 @@ export function GrilleDesNotes({
   echelle: Echelle;
   cartes: CarteDeNote[];
   correcteurs: string[];
+  /** Les dispensés de la matière : pas de note brute, seulement une note décidée (0.13.8). */
+  dispenses?: string[];
+  /** La direction décide de la note sur 20 d'un absent ou d'un dispensé (0.13.8). */
+  decide?: boolean;
   onChange: (id: string, cle: Colonne, valeur: string) => void;
   /** Plusieurs notes d'un coup, à partir d'une ligne : un collage. */
   onColler: (valeurs: Array<{ id: string; note: string }>) => void;
@@ -112,7 +118,7 @@ export function GrilleDesNotes({
   const constatee = useMemo(() => etendue(lesCopies), [lesCopies]);
   const saisies = lesCopies.filter((c) => c.valeur !== null || c.absent).length;
   const absents = lesCopies.filter((c) => c.absent).length;
-  const fixees = lesCopies.filter((c) => c.sur20Fixee !== null && c.valeur !== null && !c.absent).length;
+  const fixees = lesCopies.filter((c) => c.sur20Fixee !== null).length;
   const bornes20 = sur20.ok && sur20.notes.size ? { min: pourAfficher(Math.min(...sur20.notes.values())), max: pourAfficher(Math.max(...sur20.notes.values())) } : null;
 
   // Le tri par note suit la note sur 20 quand elle se calcule : une note fixée peut changer l'ordre.
@@ -281,7 +287,10 @@ export function GrilleDesNotes({
               const vingt = sur20.ok ? sur20.notes.get(c.id) : undefined;
               const copie = copieDe(c);
               const sansCopie = copie.absent || copie.valeur === null;
-              const fixee = !sansCopie && (c.valeurs.sur20 ?? "").trim() !== "";
+              const dispense = dispenses.includes(c.id);
+              // Sans copie, la note sur 20 est une note décidée : à la direction seule (0.13.8).
+              const fixee = (c.valeurs.sur20 ?? "").trim() !== "";
+              const decidee = sansCopie && fixee;
               return (
                 <Fragment key={c.id}>
                 {nouvelleClasse && (
@@ -309,26 +318,36 @@ export function GrilleDesNotes({
                       ref={(el) => void (el ? cellules.current.set(`${c.id}:note`, el) : cellules.current.delete(`${c.id}:note`))}
                       inputMode="decimal"
                       value={c.valeurs.note ?? ""}
-                      title={erreurs.note ? motif(erreurs.note) : undefined}
+                      placeholder={dispense ? t("conseils_dispense_court") : undefined}
+                      disabled={dispense}
+                      title={erreurs.note ? motif(erreurs.note) : dispense ? t("colles_dispense_aide") : undefined}
                       aria-label={`${t("notes_note")} — ${c.valeurs.nom} ${c.valeurs.prenom}`}
                       onChange={(e) => onChange(c.id, "note", e.target.value)}
                       onKeyDown={(e) => touche(e, i, "note")}
                       onPaste={(e) => coller(e, i)}
                       onBlur={onQuitter}
-                      className={cn(cellule(!!erreurs.note), "text-end tabular-nums")}
+                      className={cn(cellule(!!erreurs.note), "text-end tabular-nums placeholder:text-xs disabled:cursor-default")}
                     />
                   </td>
                   {/* Le calcul en clair ; une note écrite le remplace, épinglée (0.13.7). */}
                   <td className="px-1 py-0.5">
                     <div className="flex items-center gap-0.5">
-                      {fixee ? <Pin className="h-3 w-3 shrink-0 text-amber-600" aria-label={t("feuille_sur20_fixee")} /> : <span className="w-3 shrink-0" />}
+                      {fixee ? <Pin className="h-3 w-3 shrink-0 text-amber-600" aria-label={t(decidee ? "feuille_sur20_decidee" : "feuille_sur20_fixee")} /> : <span className="w-3 shrink-0" />}
                       <input
                         ref={(el) => void (el ? cellules.current.set(`${c.id}:sur20`, el) : cellules.current.delete(`${c.id}:sur20`))}
                         inputMode="decimal"
-                        value={sansCopie ? "" : c.valeurs.sur20 ?? ""}
+                        value={c.valeurs.sur20 ?? ""}
                         placeholder={vingt === undefined ? "" : String(pourAfficher(vingt))}
-                        disabled={sansCopie}
-                        title={erreurs.sur20 ? motif(erreurs.sur20) : fixee ? t("feuille_sur20_fixee_aide") : t("feuille_sur20_fixer_aide")}
+                        disabled={sansCopie && !decide}
+                        title={
+                          erreurs.sur20
+                            ? motif(erreurs.sur20)
+                            : sansCopie
+                              ? t(decide ? "feuille_sur20_decider_aide" : "feuille_sur20_decidee")
+                              : fixee
+                                ? t("feuille_sur20_fixee_aide")
+                                : t("feuille_sur20_fixer_aide")
+                        }
                         aria-label={`${t("feuille_col_sur20")} — ${c.valeurs.nom} ${c.valeurs.prenom}`}
                         onChange={(e) => onChange(c.id, "sur20", e.target.value)}
                         onKeyDown={(e) => touche(e, i, "sur20")}

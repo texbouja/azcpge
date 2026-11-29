@@ -148,7 +148,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
           )
           .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom))
       : [];
-    const eleves = await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, inscrits);
+    const suivent = new Set((await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, inscrits)).map((e) => e.personneId));
 
     const posees = new Map(
       (
@@ -165,6 +165,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
           .where(eq(notes.devoirId, id))
       ).map((n) => [n.personneId, n])
     );
+    // Un dispensé n'est sur la feuille que par sa note décidée (0.13.8).
+    const eleves = inscrits.filter((e) => suivent.has(e.personneId) || posees.get(e.personneId)?.sur20Fixee != null);
 
     /**
      * **La liste fermée des correcteurs, la même pour toutes les copies.**
@@ -208,7 +210,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         personneId: e.personneId,
         valeur: n && n.valeur !== null ? Number(n.valeur) : null,
         absent: n?.absent ?? false,
-        sur20Fixee: n && n.sur20Fixee !== null && !n.absent ? Number(n.sur20Fixee) : null
+        sur20Fixee: n && n.sur20Fixee !== null ? Number(n.sur20Fixee) : null
       };
     });
 
@@ -243,7 +245,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
             ? pourAfficher(calcul.notes.get(e.personneId)!)
             : null,
         /** Fixée à la main (0.13.7), hors du calcul des autres. */
-        fixee: note?.sur20Fixee != null && !note.absent,
+        fixee: note?.sur20Fixee != null,
         /** Un absent n'a pas de rang (règle 5). */
         rang: places.get(e.personneId) ?? null
       };
@@ -509,7 +511,8 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
 /** Le contexte d'une épreuve pour ses cartes : ses élèves, leurs notes, ses correcteurs. */
 async function contexteDesNotes(
   base: ReturnType<typeof baseSis>,
-  epreuve: NonNullable<Awaited<ReturnType<typeof lEpreuve>>>
+  epreuve: NonNullable<Awaited<ReturnType<typeof lEpreuve>>>,
+  decide: boolean
 ): Promise<ContexteNotes> {
   const [eleves, posees, possibles] = await Promise.all([
     epreuve.classeIds.length
@@ -535,11 +538,18 @@ async function contexteDesNotes(
       ? correcteursPossibles(base, { matiereId: epreuve.matiereId, annee: epreuve.annee, classeIds: epreuve.classeIds })
       : Promise.resolve([])
   ]);
+  // Un élève dispensé de la matière n'a pas de copie (0.04.12). La direction
+  // lui décide une note (0.13.8) : il est sur la feuille, marqué ; pour les
+  // autres, seulement s'il en a une.
+  const suivent = new Set((await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, eleves)).map((e) => e.personneId));
+  const decidees = new Set(posees.filter((n) => n.sur20Fixee !== null).map((n) => n.personneId));
   return {
-    // Un élève dispensé de la matière n'a pas de copie (0.04.12) : une ligne de fichier à son nom est hors épreuve.
-    eleves: (await sansLesDispenses(base, epreuve.annee, epreuve.matiereId, eleves)).map((e) => ({ ...e, code: e.code ?? '' })),
+    eleves: eleves
+      .filter((e) => suivent.has(e.personneId) || decide || decidees.has(e.personneId))
+      .map((e) => ({ ...e, code: e.code ?? '', ...(suivent.has(e.personneId) ? {} : { dispense: true }) })),
     enBase: new Map(posees.map((n) => [n.personneId, { valeur: n.valeur, absent: n.absent, correcteurId: n.correcteurId, sur20Fixee: n.sur20Fixee }])),
-    correcteurs: possibles
+    correcteurs: possibles,
+    decide
   };
 }
 
@@ -588,7 +598,9 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
     }
     if (epreuve.source === 'colles') return NextResponse.json({ error: 'notes_des_colles' }, { status: 409 });
 
-    let ctx = await contexteDesNotes(base, epreuve);
+    // La direction décide des notes des absents et des dispensés (0.13.8).
+    const decide = garde.session.roles.includes('superStaff') || garde.session.roles.includes('admin');
+    let ctx = await contexteDesNotes(base, epreuve, decide);
     const eleves = new Map(ctx.eleves.map((e) => [e.personneId, e]));
 
     // Les cartes reçues : l'identité vient de la base, jamais du navigateur.
@@ -625,6 +637,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
 
       const [scribe] = await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, garde.adresse)).limit(1);
       const aEcrire = verdicts.filter((v) => v.ecriture && Object.keys(v.erreurs).length === 0);
+      const aEffacer = verdicts.filter((v) => v.efface && Object.keys(v.erreurs).length === 0).map((v) => v.id);
 
       /**
        * **Une épreuve rendue ne change pas sans motif** (0.04.4) : ni une
@@ -633,8 +646,9 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
        */
       const changees: CopieChangee[] = epreuve.renduLe
         ? aEcrire
-            .map((v) => ({ personneId: v.id, avant: ctx.enBase.get(v.id) ?? null, apres: { valeur: v.ecriture!.valeur, absent: v.ecriture!.absent, sur20Fixee: v.ecriture!.sur20Fixee } }))
+            .map((v): CopieChangee => ({ personneId: v.id, avant: ctx.enBase.get(v.id) ?? null, apres: { valeur: v.ecriture!.valeur, absent: v.ecriture!.absent, sur20Fixee: v.ecriture!.sur20Fixee } }))
             .filter((c) => !memeCopie(c.avant, c.apres))
+            .concat(aEffacer.map((personneId) => ({ personneId, avant: ctx.enBase.get(personneId) ?? null, apres: null })))
         : [];
       const deLEpreuve = epreuve.renduLe !== null && fourchetteChangee(epreuve, face.face);
       const motif = motifLu(corps.motif);
@@ -652,8 +666,9 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
             .values({ id: crypto.randomUUID(), devoirId: id, personneId: v.id, ...e, saisiePar: scribe?.id ?? null })
             .onConflictDoUpdate({ target: [notes.devoirId, notes.personneId], set: { ...e, saisiePar: scribe?.id ?? null } });
         }
+        if (aEffacer.length) await tx.delete(notes).where(and(eq(notes.devoirId, id), inArray(notes.personneId, aEffacer)));
       });
-      ecrites = aEcrire.length;
+      ecrites = aEcrire.length + aEffacer.length;
 
       if (ecrites > 0) {
         await noter(base, {
@@ -694,7 +709,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
 
       // Ce qui est écrit se relit de la base ; ce qui est en erreur reste tel
       // que l'utilisateur l'a laissé, pour qu'il le corrige.
-      ctx = await contexteDesNotes(base, epreuve);
+      ctx = await contexteDesNotes(base, epreuve, decide);
       const fautives = new Map(verdicts.filter((v) => Object.keys(v.erreurs).length).map((v) => [v.id, true]));
       const relues = cartesDeLaBase(ctx);
       cartes = [
@@ -711,6 +726,9 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
         : { bareme: brut.bareme ?? epreuve.bareme, noteMin20: brut.noteMin20 ?? epreuve.noteMin20, noteMax20: brut.noteMax20 ?? epreuve.noteMax20 },
       reglageErreur: face.ok ? null : { erreur: face.erreur, champs: face.champs },
       correcteurs: ctx.correcteurs.map(nomDuCorrecteur),
+      /** Les dispensés de la feuille, et si l'on décide de leurs notes et de celles des absents (0.13.8). */
+      dispenses: ctx.eleves.filter((e) => e.dispense).map((e) => e.personneId),
+      decide: ctx.decide === true,
       cartes: cartes.map((c) => ({ ...c, nature: parId.get(c.id)?.nature, erreurs: parId.get(c.id)?.erreurs ?? {} })),
       ecrites
     });
