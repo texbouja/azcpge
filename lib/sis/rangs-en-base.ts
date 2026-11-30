@@ -34,18 +34,22 @@ export async function lireLesRangs(
     portee,
     tableau,
     rendusSeuls = false,
-    ponderations
+    ponderations,
+    niveau
   }: {
     annee: string;
     portee: Portee;
     tableau: TableauDesLiens;
     rendusSeuls?: boolean;
     ponderations: Array<{ id: string; coefficients: Readonly<Record<string, number>> | null }>;
+    /** Le seul niveau dont on lira les rangs : ses classes suffisent à les compter (0.13.9). */
+    niveau?: string;
   }
 ): Promise<RangsLus> {
-  const lues = await grillesDesMoyennes(base, { annee, portee: { ...portee, toutes: true }, tableau });
-  const toutes = rendusSeuls ? lues.map(lesRendus) : lues;
   const niveauDe = new Map((await base.select({ id: classes.id, niveau: classes.niveau }).from(classes).where(eq(classes.annee, annee))).map((c) => [c.id, c.niveau]));
+  const classeIds = niveau === undefined ? undefined : [...niveauDe].filter(([, n]) => n === niveau).map(([id]) => id);
+  const lues = await grillesDesMoyennes(base, { annee, portee: { ...portee, toutes: true }, tableau, classeIds });
+  const toutes = rendusSeuls ? lues.map(lesRendus) : lues;
   const parMatiere = rangsDesMoyennes(toutes, niveauDe);
   const globaux = rangsDesMoyennesGlobales(toutes, niveauDe, ponderations);
   return {

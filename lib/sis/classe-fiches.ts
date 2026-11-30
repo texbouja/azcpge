@@ -295,7 +295,7 @@ export async function chargerLesFichesDeClasse(
   }
 
   // Les rangs (16 nov. 2026) : par matière, et de la moyenne de la carte sous chaque grille offerte.
-  const rangs = await lireLesRangs(base, { annee, portee, tableau, ponderations: [{ id: '', coefficients: null }, ...grilles] });
+  const rangs = await lireLesRangs(base, { annee, portee, tableau, ponderations: [{ id: '', coefficients: null }, ...grilles], niveau: lue.niveau });
 
   const lesQuiz = await quizDesEleves(base, { annee, eleveIds: idsDesEleves, pourLEleve: false }, new Date());
 

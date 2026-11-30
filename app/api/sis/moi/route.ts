@@ -168,7 +168,8 @@ export async function GET(request: NextRequest) {
           portee,
           tableau: await liensDeLEcran(base, 'notes'),
           rendusSeuls: true,
-          ponderations: [{ id: '', coefficients: ponderation?.coefficients ?? null }]
+          ponderations: [{ id: '', coefficients: ponderation?.coefficients ?? null }],
+          niveau
         });
         const moyenne = moyenneIndicative(suivi.matieres, ponderation?.coefficients ?? null);
         suivi = {

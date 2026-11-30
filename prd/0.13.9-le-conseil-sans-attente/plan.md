@@ -35,6 +35,13 @@ rangs et le gel.
   reste au menu. La case de la moyenne posée (0.13.8) n'existe que sur
   un trimestre : l'écran s'ouvrait sur la seule vue où elle manquait.
 
+- **Le relevé de l'écrit et le bulletin** (Sadik, 30 nov. : « Relevés de
+  l'écrit souffre du même problème ») : les colles de l'année se lisent une
+  fois pour les biais et pour les élèves (`collesDesEleves`) ; la fiche
+  d'un élève ne calcule que sa classe (`suiviDesEleves`), ses rangs que son
+  niveau (`lireLesRangs(…, niveau)`) ; le relevé d'un professeur, que ses
+  classes.
+
 Écarté : garder les biais en mémoire d'une requête à l'autre (voir le
 journal).
 
@@ -44,6 +51,7 @@ journal).
 | --- | --- |
 | 1 — **le conseil sans attente** | conseil MP 4,1 s → 0,43 s, MPSI 3,6 s → 0,36 s ; grille de toutes les classes 4,1 s → 0,63 s ; résultats identiques à l'octet |
 | 2 — **le trimestre du jour** | *Relevés de colles* s'ouvre sur le trimestre en cours |
+| 3 — **le relevé de l'écrit** | *Par matière* 0,74 s → 0,49 s (professeur 1,02 → 0,56) ; *Par élève* 1,32 s → 0,87 s (professeur 1,28 → 0,75) ; résultats identiques |
 
 ## Vérification
 

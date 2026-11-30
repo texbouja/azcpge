@@ -63,7 +63,7 @@ async function lesSiennes(
     .where(and(eq(inscriptions.personneId, moi), eq(inscriptions.annee, annee)))
     .limit(1);
   if (!inscription) return [];
-  return (await grillesDesMoyennes(base, { annee, portee: { ...portee, toutes: true }, tableau }))
+  return (await grillesDesMoyennes(base, { annee, portee: { ...portee, toutes: true }, tableau, classeIds: [inscription.classeId] }))
     .filter((g) => g.classeId === inscription.classeId)
     .map(lesRendus)
     .map((g) => ({ ...g, eleves: g.eleves.filter((e) => e.personneId === moi) }))
@@ -86,7 +86,7 @@ async function grillesDuProfesseur(
   toutes: Grille[]
 ): Promise<Grille[]> {
   const releves = await porteeDesReleves(base, adresse, false, annee);
-  const siennes = (await grillesDesMoyennes(base, { annee, portee, tableau })).filter((g) => releves.classes.some((c) => c.id === g.classeId));
+  const siennes = (await grillesDesMoyennes(base, { annee, portee, tableau, classeIds: releves.classes.map((c) => c.id) })).filter((g) => releves.classes.some((c) => c.id === g.classeId));
   const tenues = new Set(siennes.map((g) => g.classeId));
   const ailleurs = toutes.filter((g) => {
     const c = releves.classes.find((x) => x.id === g.classeId);

@@ -24,9 +24,11 @@ type Base = ReturnType<typeof baseSis>;
  * pas : hors évaluation, elle ne compte ni au relevé ni aux moyennes (0.33).
  */
 export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: string; eleveIds: string[] }): Promise<Map<string, MatiereDeColles[]>> {
-  const resultat = await lireLesColles(base, annee, eleveIds);
+  // Les biais se mesurent sur toutes les colles de l'année : elles se lisent une fois, pour eux et pour ces élèves (0.13.9).
+  const toutes = await lireLesColles(base, annee, null);
+  const resultat = new Map(eleveIds.filter((id) => toutes.has(id)).map((id) => [id, toutes.get(id)!]));
   if (!resultat.size) return resultat;
-  const { groupes, cle } = await biaisDesColles(base, annee);
+  const { groupes, cle } = await biaisDesColles(base, annee, toutes);
   for (const [eleveId, ms] of resultat)
     for (const m of ms) {
       for (const c of m.colles) {
@@ -57,12 +59,12 @@ export interface GroupeDeColleurs {
  * qu'on lit. Une matière que le centre garde brute garde ses biais à zéro,
  * mais leur mesure se montre à la direction.
  */
-export async function biaisDesColles(base: Base, annee: string) {
+export async function biaisDesColles(base: Base, annee: string, dejaLues?: Map<string, MatiereDeColles[]>) {
   const [{ collesSansAjustement }, bornes, niveaux, toutes] = await Promise.all([
     lireLaConfiguration(base),
     base.select({ rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin }).from(trimestres).where(eq(trimestres.annee, annee)),
     base.select({ eleveId: inscriptions.personneId, niveau: classes.niveau }).from(inscriptions).innerJoin(classes, eq(classes.id, inscriptions.classeId)).where(eq(inscriptions.annee, annee)),
-    lireLesColles(base, annee, null)
+    dejaLues ?? lireLesColles(base, annee, null)
   ]);
   const niveauDe = new Map(niveaux.map((n) => [n.eleveId, n.niveau]));
   const trimestreDe = (jour: string) => bornes.find((b) => jour >= String(b.debut).slice(0, 10) && jour <= String(b.fin).slice(0, 10))?.rang ?? null;

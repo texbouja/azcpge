@@ -96,7 +96,7 @@ export async function suiviDesEleves(
     rendusSeuls?: boolean;
   }
 ): Promise<Map<string, Suivi>> {
-  const grilles = (await grillesDesMoyennes(base, { annee, portee, tableau }))
+  const grilles = (await grillesDesMoyennes(base, { annee, portee, tableau, classeIds: [classeId] }))
     .filter((g) => g.classeId === classeId)
     .map((g) => (rendusSeuls ? lesRendus(g) : g));
 
