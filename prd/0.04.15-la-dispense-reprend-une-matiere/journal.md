@@ -14,3 +14,10 @@ règle est commune : elle se calcule.
 **Chemin écarté — une colonne sur `matieres`.** Une migration pour une
 règle de centre : la configuration du centre en porte déjà de la même
 nature (`colles_sans_ajustement`).
+
+**Contradiction — l'en-tête du conseil MPSI du T1 n'a pas de CAT.** Relevé
+après la pose (bascule faite, clé et dispense de HANI posées) : au conseil
+MP, TRAORE Abdoulaye a en CAT sa moyenne d'anglais (3,58, coefficient 3,
+sans rang). Au conseil MPSI, la CAT n'est pas de l'en-tête : la reprise de
+HANI Ibrahim ne s'y voit pas ; elle se voit sur sa fiche (CAT = anglais =
+12,25) et compte dans sa moyenne générale indicative.
