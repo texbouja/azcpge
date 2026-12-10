@@ -71,6 +71,8 @@ export interface MatiereDeSuivi {
   moyenne: number | null;
   /** Son rang dans la classe et dans le niveau (16 nov. 2026). */
   rang?: RangsDeLEleve | null;
+  /** Dispensé : la moyenne est reprise de cette matière (0.04.15). */
+  reprise?: string;
 }
 
 /** Une colle évaluée (0.22, lot 9) : la somme des rubriques, sur le barème de la grille. */
@@ -204,8 +206,8 @@ export function NotesDuSuivi({
                   bulletin, qu'aucun conseil n'a arrêté (règles 16 et 20). */}
               {m.moyenne !== null && (
                 <span
-                  className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary"
-                  title={t("fiche_moyenne_vivante_aide")}
+                  className={cn("flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary", m.reprise && "italic")}
+                  title={m.reprise ? t("conseils_reprise", { matiere: m.reprise }) : t("fiche_moyenne_vivante_aide")}
                 >
                   {m.moyenne}
                 </span>

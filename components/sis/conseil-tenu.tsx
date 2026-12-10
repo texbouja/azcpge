@@ -51,6 +51,8 @@ interface Colonne {
   repereDeClasse: Repere | null;
   appreciation: string;
   dispense?: boolean;
+  /** La matière dont la dispense reprend la moyenne (0.04.15). */
+  reprise?: string;
 }
 
 interface Bulletin {
@@ -497,7 +499,7 @@ function Carte({
                   )}
                 </td>
                 <td className={cn(td, "text-muted-foreground")}>{m.coefficient}</td>
-                <td className={cn(td, "font-medium", m.moyenne === null && !m.dispense && "text-destructive")}>
+                <td className={cn(td, "font-medium", m.moyenne === null && !m.dispense && "text-destructive", m.reprise && "italic")} title={m.reprise ? t("conseils_reprise", { matiere: m.reprise }) : undefined}>
                   {m.dispense ? <span className="text-xs font-normal text-muted-foreground">{t("conseils_dispense")}</span> : (m.moyenne ?? "—")}
                 </td>
                 <td className={td}>{n(m.rangDeClasse)}</td>
@@ -637,6 +639,7 @@ function GrilleDuConseil({ etat, bulletins: servis, parClasse, onEleve }: { etat
                       td={td}
                       sep={sep}
                       moyenne={m?.dispense ? t("conseils_dispense_court") : n(m?.moyenne)}
+                      titre={m?.reprise ? t("conseils_reprise", { matiere: m.reprise }) : undefined}
                       rangDeClasse={m?.rangDeClasse ?? null}
                       rang={m?.rang ?? null}
                     />
@@ -675,10 +678,10 @@ function FragmentDeTetes({ th, sep, sens, onTri }: { th: string; sep: string; se
   );
 }
 
-function FragmentDeCellules({ td, sep, moyenne, rangDeClasse, rang, fort }: { td: string; sep: string; moyenne: string; rangDeClasse: number | null; rang: number | null; fort?: boolean }) {
+function FragmentDeCellules({ td, sep, moyenne, rangDeClasse, rang, fort, titre }: { td: string; sep: string; moyenne: string; rangDeClasse: number | null; rang: number | null; fort?: boolean; titre?: string }) {
   return (
     <>
-      <td className={cn(td, sep, fort ? "font-semibold text-primary" : "font-medium")}>{moyenne}</td>
+      <td className={cn(td, sep, fort ? "font-semibold text-primary" : "font-medium", titre && "italic")} title={titre}>{moyenne}</td>
       <td className={cn(td, "text-muted-foreground")}>{n(rangDeClasse)}</td>
       <td className={cn(td, "text-muted-foreground")}>{n(rang)}</td>
     </>

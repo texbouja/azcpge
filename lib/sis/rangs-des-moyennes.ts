@@ -13,6 +13,7 @@
  */
 import { rangs } from '@/lib/sis/calcul';
 import { moyenneIndicative, moyennesDeLaGrille, type Grille } from '@/lib/sis/moyennes';
+import { lesReprises, type Dispenses } from '@/lib/sis/dispenses';
 
 /** Un rang : sa place, et sur combien d'élèves classés. */
 export type Rang = [place: number, sur: number];
@@ -82,7 +83,9 @@ export { cleDeLaGrille };
 export function rangsDesMoyennesGlobales(
   toutes: Grille[],
   niveauDe: Map<string, string>,
-  ponderations: Array<{ id: string; coefficients: Readonly<Record<string, number>> | null }>
+  ponderations: Array<{ id: string; coefficients: Readonly<Record<string, number>> | null }>,
+  /** Ce que reprennent les dispenses (0.04.15) : la moyenne de la matière dispensée est celle d'une autre. */
+  reprises: { dispenses: Dispenses; reprises: Readonly<Record<string, string>> } = { dispenses: new Set(), reprises: {} }
 ): Map<string, Record<string, RangsDeLEleve>> {
   // Les moyennes de matière de l'année, par élève, et sa classe.
   const parEleve = new Map<string, { classeId: string; matieres: Array<{ matiereId: string; moyenne: number | null }> }>();
@@ -91,6 +94,14 @@ export function rangsDesMoyennesGlobales(
       const e = parEleve.get(personneId) ?? { classeId: g.classeId, matieres: [] };
       e.matieres.push({ matiereId: g.matiereId, moyenne: m?.valeur ?? null });
       parEleve.set(personneId, e);
+    }
+  }
+  for (const [personneId, e] of parEleve) {
+    const moyenneDe = (m: string) => e.matieres.find((x) => x.matiereId === m)?.moyenne;
+    for (const [dispensee, r] of lesReprises(reprises.dispenses, personneId, reprises.reprises, moyenneDe)) {
+      const m = e.matieres.find((x) => x.matiereId === dispensee);
+      if (!m) e.matieres.push({ matiereId: dispensee, moyenne: r.moyenne });
+      else if (m.moyenne === null) m.moyenne = r.moyenne;
     }
   }
 

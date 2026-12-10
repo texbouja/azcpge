@@ -74,7 +74,8 @@ function corpsDuBulletin(bulletin: Bulletin, entete: Entete): string {
       min: m.minimale,
       max: m.maximale,
       appreciation: m.appreciation,
-      dispense: m.dispense === true
+      dispense: m.dispense === true,
+      reprise: m.reprise ?? null
     }))
   });
 
@@ -133,7 +134,9 @@ function corpsDuBulletin(bulletin: Bulletin, entete: Entete): string {
     // Une matière de l'en-tête que l'élève n'a pas notée se dit sur sa ligne
     // (règle 14) : c'est là qu'on la cherche, pas dans une note de bas de page.
     // Dispensé (0.04.12) : la matière ne compte pas pour lui, ce n'est pas un manque.
-    if m.dispense { repere[Dispensé] }
+    // Reprise (0.04.15) : la moyenne est celle d'une autre matière ; la ligne dit laquelle.
+    if m.reprise != none { repere[Dispensé · #m.reprise] }
+    else if m.dispense { repere[Dispensé] }
     else if m.moyenne == none { manque[Aucune note saisie ce trimestre.] }
     else { appreciation(m.appreciation) },
   )).flatten()

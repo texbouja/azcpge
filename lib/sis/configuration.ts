@@ -36,6 +36,13 @@ export const PAGES_DE_SCAN_PAR_DEFAUT = 5;
  * leurs colleurs ; vide, toutes.
  */
 export const CLE_COLLES_SANS_AJUSTEMENT = 'colles_sans_ajustement';
+/**
+ * **Ce qu'une dispense reprend** (0.04.15) : `matière dispensée:matière
+ * reprise`, séparées par des virgules. La moyenne de la première est, pour
+ * le dispensé, celle de la seconde. Vide : la matière sort de sa moyenne
+ * générale (0.04.12).
+ */
+export const CLE_REPRISES_DE_DISPENSE = 'reprises_de_dispense';
 
 export class ConfigurationIncomplete extends Error {
   constructor(
@@ -60,11 +67,23 @@ export interface ConfigurationDuCentre {
   miseEnService: string | null;
   /** Les matières dont les colles ne s'ajustent pas (0.22.20). */
   collesSansAjustement: string[];
+  /** Matière dispensée → matière dont elle reprend la moyenne (0.04.15). */
+  reprisesDeDispense: Record<string, string>;
 }
 
 /** `chimie, anglais` → ['chimie', 'anglais']. Pur. */
 export const listeDeMatieres = (valeur: unknown): string[] =>
   [...new Set(String(valeur ?? '').split(',').map((x) => x.trim()).filter(Boolean))].sort();
+
+/** `culture_arabe_et_traduction:anglais` → { culture_arabe_et_traduction: 'anglais' }. Une paire illisible ou qui se reprend elle-même s'ignore. Pur. */
+export function reprisesLisibles(valeur: unknown): Record<string, string> {
+  const reprises: Record<string, string> = {};
+  for (const paire of String(valeur ?? '').split(',')) {
+    const [de, vers, ...reste] = paire.split(':').map((x) => x.trim());
+    if (de && vers && !reste.length && de !== vers) reprises[de] = vers;
+  }
+  return reprises;
+}
 
 /** Un nombre de pages de scan lisible : de 1 à 20, ou rien. */
 export function pagesDeScanLisibles(valeur: unknown): number | null {
@@ -136,7 +155,7 @@ export async function lireLaConfiguration(base: Pick<Base, 'select'>): Promise<C
   const lignes = await base
     .select({ cle: parametres.cle, valeur: parametres.valeur })
     .from(parametres)
-    .where(inArray(parametres.cle, [CLE_FUSEAU, CLE_DELAI, CLE_SCAN_PAGES, CLE_MISE_EN_SERVICE, CLE_COLLES_SANS_AJUSTEMENT]));
+    .where(inArray(parametres.cle, [CLE_FUSEAU, CLE_DELAI, CLE_SCAN_PAGES, CLE_MISE_EN_SERVICE, CLE_COLLES_SANS_AJUSTEMENT, CLE_REPRISES_DE_DISPENSE]));
 
   const par = new Map(lignes.map((l) => [l.cle, l.valeur]));
 
@@ -159,6 +178,7 @@ export async function lireLaConfiguration(base: Pick<Base, 'select'>): Promise<C
     delaiJustificationHeures: delai,
     scanPagesMax,
     miseEnService: jourLisible(par.get(CLE_MISE_EN_SERVICE)),
-    collesSansAjustement: listeDeMatieres(par.get(CLE_COLLES_SANS_AJUSTEMENT))
+    collesSansAjustement: listeDeMatieres(par.get(CLE_COLLES_SANS_AJUSTEMENT)),
+    reprisesDeDispense: reprisesLisibles(par.get(CLE_REPRISES_DE_DISPENSE))
   };
 }

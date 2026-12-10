@@ -26,6 +26,8 @@ import { etatDeLAbsence } from '@/lib/sis/absences';
 import { jourDuCentre } from '@/lib/sis/horloge';
 import { collesDesEleves, type MatiereDeColles } from '@/lib/sis/colles-suivi';
 import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
+import { lesDispenses, lesReprises } from '@/lib/sis/dispenses';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -50,6 +52,8 @@ export interface MatiereDeSuivi {
   moyenne: number | null;
   /** Son rang dans la classe et dans le niveau (16 nov. 2026), quand l'appelant l'a lu. */
   rang?: RangsDeLEleve | null;
+  /** Dispensé, la moyenne est reprise de cette matière — son nom (0.04.15). */
+  reprise?: string;
 }
 
 export interface Suivi {
@@ -153,11 +157,14 @@ export async function suiviDesEleves(
       })
       .filter((m) => m.colles.length > 0);
 
+  // **Ce que reprend une dispense** (0.04.15) : la moyenne d'une autre matière, sur les mêmes épreuves lues.
+  const { reprisesDeDispense } = await lireLaConfiguration(base);
+  const dispenses = Object.keys(reprisesDeDispense).length ? await lesDispenses(base, annee, [...inscrits]) : new Set<string>();
+
   for (const personneId of [...inscrits, ...comptes.keys()]) {
     if (suivis.has(personneId)) continue;
 
-    suivis.set(personneId, {
-      matieres: moyennes.map(({ grille, parEleve }) => {
+    const matieres: MatiereDeSuivi[] = moyennes.map(({ grille, parEleve }) => {
         const sienne = grille.eleves.find((x) => x.personneId === personneId);
 
         return {
@@ -172,7 +179,15 @@ export async function suiviDesEleves(
           })),
           moyenne: parEleve.get(personneId)?.valeur ?? null
         };
-      }),
+      });
+    const parId = new Map(matieres.map((m) => [m.matiereId, m]));
+    for (const [dispensee, r] of lesReprises(dispenses, personneId, reprisesDeDispense, (m) => parId.get(m)?.moyenne)) {
+      const m = parId.get(dispensee);
+      if (m && m.moyenne === null) Object.assign(m, { moyenne: r.moyenne, reprise: parId.get(r.de)?.matiere ?? r.de });
+    }
+
+    suivis.set(personneId, {
+      matieres,
       colles: collesLues(personneId),
       absences: comptes.get(personneId) ?? { justifiees: 0, nonJustifiees: 0 }
     });

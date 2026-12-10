@@ -5218,6 +5218,7 @@
     "conseils_abs_non_justifiees": "Unexcused abs.",
     "conseils_dispense": "Exempt",
     "conseils_dispense_court": "exempt",
+    "conseils_reprise": "Exempt · {matiere}",
     "conseils_rang_classe_aide": "Rank in the class",
     "conseils_rang_niveau_aide": "Rank in the level",
     "conseils_trier_alpha": "Sort alphabetically",

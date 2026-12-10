@@ -107,6 +107,8 @@ export interface MatiereDeFiche {
   moyenne: number | null;
   /** Son rang dans la classe et dans le niveau, sur l'année ; `null` sans moyenne. */
   rang?: RangsDeLEleve | null;
+  /** Dispensé : la moyenne est reprise de cette matière (0.04.15). */
+  reprise?: string;
 }
 
 export interface FicheEleve {

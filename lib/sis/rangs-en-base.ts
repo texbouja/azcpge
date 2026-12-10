@@ -14,6 +14,8 @@ import type { Portee } from '@/lib/sis/portee';
 import type { TableauDesLiens } from '@/lib/sis/liens';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
 import { lesRendus } from '@/lib/sis/suivi';
+import { lesDispenses } from '@/lib/sis/dispenses';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { cleDeLaGrille, rangsDesMoyennes, rangsDesMoyennesGlobales, type RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
 
 type Base = ReturnType<typeof baseSis>;
@@ -51,7 +53,9 @@ export async function lireLesRangs(
   const lues = await grillesDesMoyennes(base, { annee, portee: { ...portee, toutes: true }, tableau, classeIds });
   const toutes = rendusSeuls ? lues.map(lesRendus) : lues;
   const parMatiere = rangsDesMoyennes(toutes, niveauDe);
-  const globaux = rangsDesMoyennesGlobales(toutes, niveauDe, ponderations);
+  const { reprisesDeDispense } = await lireLaConfiguration(base);
+  const dispenses = Object.keys(reprisesDeDispense).length ? await lesDispenses(base, annee) : new Set<string>();
+  const globaux = rangsDesMoyennesGlobales(toutes, niveauDe, ponderations, { dispenses, reprises: reprisesDeDispense });
   return {
     niveauDe,
     dansLaMatiere: (classeId, matiereId, personneId) => parMatiere.get(cleDeLaGrille({ classeId, matiereId }))?.['']?.[personneId] ?? null,

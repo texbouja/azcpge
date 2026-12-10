@@ -13,7 +13,8 @@
  * qui lui manque et **tout charger en une fois**. Rien de ce qui se calcule ne
  * se stocke (règle 3), et c'est cela qui rend la réactivité gratuite.
  */
-import { estDispense, lesDispenses } from '@/lib/sis/dispenses';
+import { estDispense, lesDispenses, lesReprises } from '@/lib/sis/dispenses';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
@@ -65,6 +66,12 @@ export interface ColonneDeMatiere {
   appreciation: string;
   /** L'élève en est dispensé (0.04.12) : ni moyenne ni manque, et hors de sa moyenne générale. */
   dispense?: boolean;
+  /**
+   * **La matière dont sa dispense reprend la moyenne** (0.04.15) — son nom.
+   * La moyenne est alors celle-là, elle compte dans sa moyenne générale, et
+   * l'élève n'a ni rang ni place dans les repères de la matière.
+   */
+  reprise?: string;
 }
 
 export interface Bulletin {
@@ -398,6 +405,16 @@ async function assemblerBulletins(
 
   if (eleves.length === 0) return [];
   const dispenses = await lesDispenses(base, annee, eleves.map((e) => e.personneId));
+  // Les reprises (0.04.15) se lisent sur les moyennes de la matière reprise ;
+  // les repères et les rangs ci-dessous restent ceux des élèves qui ont composé.
+  const { reprisesDeDispense } = await lireLaConfiguration(base);
+  const reprisesDe = new Map(
+    eleves.map((e) => [e.personneId, lesReprises(dispenses, e.personneId, reprisesDeDispense, (m) => siennes.get(`${e.personneId}\u0000${m}`))])
+  );
+  const reprises = [...new Set(Object.values(reprisesDeDispense))];
+  const nomDe = new Map(
+    reprises.length ? (await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(inArray(matieres.id, reprises))).map((m) => [m.id, m.nom]) : []
+  );
 
   /**
    * **Le repère de chaque matière, sur les classes du conseil** — moyenne du
@@ -499,11 +516,13 @@ async function assemblerBulletins(
     const colonnes: ColonneDeMatiere[] = enTete.map((p) => {
       const repere = reperes.get(p.matiereId);
 
+      const reprise = siennes.has(`${e.personneId}\u0000${p.matiereId}`) ? undefined : reprisesDe.get(e.personneId)?.get(p.matiereId);
+
       return {
         matiereId: p.matiereId,
         matiere: p.matiere,
         coefficient: p.coefficient,
-        moyenne: siennes.get(`${e.personneId}\u0000${p.matiereId}`) ?? null,
+        moyenne: siennes.get(`${e.personneId}\u0000${p.matiereId}`) ?? reprise?.moyenne ?? null,
         rang: rangsParMatiere.get(p.matiereId)?.get(e.personneId) ?? null,
         moyenneDeClasse: repere?.moyenne ?? null,
         minimale: repere ? pourAfficher(repere.min) : null,
@@ -511,7 +530,8 @@ async function assemblerBulletins(
         appreciation: commentaires.get(`${e.personneId}\u0000${p.matiereId}`) ?? '',
         // Une moyenne de colles posée à un dispensé le fait compter (29 nov.) :
         // la dispense ne vaut que s'il n'a pas de moyenne.
-        dispense: estDispense(dispenses, e.personneId, p.matiereId) && !siennes.has(`${e.personneId}\u0000${p.matiereId}`)
+        dispense: estDispense(dispenses, e.personneId, p.matiereId) && !siennes.has(`${e.personneId}\u0000${p.matiereId}`) && !reprise,
+        ...(reprise ? { reprise: nomDe.get(reprise.de) ?? reprise.de } : {})
       };
     });
 

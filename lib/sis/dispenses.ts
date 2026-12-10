@@ -5,7 +5,9 @@
  * Ce qu'elle fait, partout où l'on compte : ses devoirs de la matière ne
  * l'attendent pas (ni copie à saisir, ni case vide au gel), la matière n'a
  * pas de moyenne pour lui, et **sa moyenne générale se calcule sans elle** —
- * Σ coef·moy / Σ coef sur les seules matières qu'il suit.
+ * Σ coef·moy / Σ coef sur les seules matières qu'il suit. **Sauf reprise**
+ * (0.04.15) : quand le centre déclare que la matière dispensée reprend une
+ * autre matière, elle a pour moyenne celle de cette autre matière.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import { dispenses } from '@/db/schema';
@@ -36,4 +38,25 @@ export async function sansLesDispenses<E extends { personneId: string }>(base: B
   if (!matiereId || !eleves.length) return eleves;
   const d = await lesDispenses(base, annee, eleves.map((e) => e.personneId));
   return eleves.filter((e) => !estDispense(d, e.personneId, matiereId));
+}
+
+/**
+ * **Ce que la dispense reprend, pour un élève** (0.04.15) : matière
+ * dispensée → la matière reprise et sa moyenne. Une reprise sans moyenne
+ * (rien de noté dans la matière reprise) ne donne rien : la matière reste
+ * sans moyenne, comme pour un autre élève. Pur.
+ */
+export function lesReprises(
+  d: Dispenses,
+  personneId: string,
+  reprises: Readonly<Record<string, string>>,
+  moyenneDe: (matiereId: string) => number | null | undefined
+): Map<string, { de: string; moyenne: number }> {
+  const siennes = new Map<string, { de: string; moyenne: number }>();
+  for (const [dispensee, de] of Object.entries(reprises)) {
+    if (!estDispense(d, personneId, dispensee)) continue;
+    const moyenne = moyenneDe(de);
+    if (moyenne !== null && moyenne !== undefined) siennes.set(dispensee, { de, moyenne });
+  }
+  return siennes;
 }

@@ -147,7 +147,8 @@ export interface Repere {
 export interface LigneDeVue {
   personneId: string;
   classeId: string;
-  matieres: Array<{ matiereId: string; moyenne: number | null }>;
+  /** `reprise` (0.04.15) : la moyenne vient d'une autre matière — elle compte pour l'élève, pas dans le rang ni les repères de celle-ci. */
+  matieres: Array<{ matiereId: string; moyenne: number | null; reprise?: string }>;
   moyenneGenerale: number | null;
 }
 
@@ -167,7 +168,10 @@ export function vueParClasse(lignes: LigneDeVue[]) {
   const parClasse = new Map<string, LigneDeVue[]>();
   for (const l of lignes) parClasse.set(l.classeId, [...(parClasse.get(l.classeId) ?? []), l]);
   const matiereIds = [...new Set(lignes.flatMap((l) => l.matieres.map((m) => m.matiereId)))];
-  const moyenneDe = (l: LigneDeVue, matiereId: string) => l.matieres.find((m) => m.matiereId === matiereId)?.moyenne ?? null;
+  const moyenneDe = (l: LigneDeVue, matiereId: string) => {
+    const m = l.matieres.find((x) => x.matiereId === matiereId);
+    return m && !m.reprise ? m.moyenne : null;
+  };
 
   /** `personne\0matière` → rang dans la classe. */
   const rangsDeClasse = new Map<string, number>();

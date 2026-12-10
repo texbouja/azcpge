@@ -5218,6 +5218,7 @@
     "conseils_abs_non_justifiees": "Abs. non justifiées",
     "conseils_dispense": "Dispensé",
     "conseils_dispense_court": "disp.",
+    "conseils_reprise": "Dispensé · {matiere}",
     "conseils_rang_classe_aide": "Rang dans la classe",
     "conseils_rang_niveau_aide": "Rang dans le niveau",
     "conseils_trier_alpha": "Trier par ordre alphabétique",
