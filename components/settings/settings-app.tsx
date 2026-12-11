@@ -22,6 +22,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Scale,
+  SlidersHorizontal,
   HardDrive,
   Info,
   Languages,
@@ -73,7 +74,7 @@ import { SecuriteDuSocle } from '@/components/identite/securite-du-socle';
 import { FilesSettingsComponent } from '@/components/settings/files-settings';
 import { DownloadsSettings } from '@/components/settings/downloads-settings';
 import { ContactsSettings } from '@/components/settings/contacts-settings';
-import { SisAbsencesSettings, SisBaremesSettings, SisCentreSettings } from '@/components/settings/sis-settings';
+import { SisAbsencesSettings, SisBaremesSettings, SisCentreSettings, SisCollesSettings } from '@/components/settings/sis-settings';
 import { PageDAccueilSettings } from '@/components/settings/page-d-accueil-settings';
 import { LmsCollesSettings } from '@/components/settings/lms-settings';
 import { EncadresSettings } from '@/components/settings/encadres-settings';
@@ -163,6 +164,7 @@ const tabIcons: Record<Tab, LucideIcon> = {
   sis_centre: Gauge,
   sis_absences: ClipboardList,
   sis_baremes: Scale,
+  sis_colles: SlidersHorizontal,
   sis_types: CalendarRange,
   sis_natures: Tags,
   lms_colles: ClipboardCheck,
@@ -603,6 +605,10 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
           ...(sisEcrans?.baremes || sisEcrans?.grille_colles
             ? [{ id: 'sis_baremes' as Tab, label: t('tabs.sis_baremes'), icon: tabIcons.sis_baremes, group: 'sis' as TabGroup }]
             : []),
+          // L'ajustement des colles (0.22.21) : la direction l'écrit, les enseignants le lisent.
+          ...(sisEcrans?.colles_ajustement
+            ? [{ id: 'sis_colles' as Tab, label: t('tabs.sis_colles'), icon: tabIcons.sis_colles, group: 'sis' as TabGroup }]
+            : []),
           // Les types de l'EDT et les natures de l'Agenda (0.03.10) : à la direction et à sisadmin@.
           ...(sisRoles?.includes('admin') || sisRoles?.includes('superStaff')
             ? [
@@ -782,6 +788,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'sis_centre' && <SisCentreSettings />}
       {effectiveActiveTab === 'sis_absences' && <SisAbsencesSettings />}
       {effectiveActiveTab === 'sis_baremes' && <SisBaremesSettings />}
+      {effectiveActiveTab === 'sis_colles' && <SisCollesSettings />}
       {effectiveActiveTab === 'sis_types' && <NaturesDuTempsSettings key="regle" plan="regle" />}
       {effectiveActiveTab === 'sis_natures' && <NaturesDuTempsSettings key="periode" plan="periode" />}
       {effectiveActiveTab === 'lms_colles' && <LmsCollesSettings />}

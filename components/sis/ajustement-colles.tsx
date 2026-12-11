@@ -9,13 +9,14 @@ import { cn } from "@/lib/utils";
 import { SettingsSection } from "@/components/settings/settings-section";
 
 /**
- * **L'ajustement des colles** (chantier 0.22.20) — une section des Réglages
- * › SIS › Barèmes, pour la direction seule.
+ * **L'ajustement des colles** (chantiers 0.22.20, 0.22.21) — l'écran
+ * Réglages › SIS › Colles : la direction l'écrit, les enseignants le lisent.
  *
- * Les matières de colle, cochées quand elles gardent leurs notes brutes ;
- * puis le biais mesuré de chaque colleur, par trimestre, niveau et matière.
- * Une matière gardée brute montre ses biais barrés ; un colleur sans élève
- * commun avec un collègue, un tiret.
+ * L'option d'abord : l'ajustement en marche ou non. En marche, les matières
+ * de colle, cochées quand elles gardent leurs notes brutes ; puis, pour la
+ * direction, le biais mesuré de chaque colleur, par trimestre, niveau et
+ * matière. Une matière gardée brute montre ses biais barrés ; un colleur sans
+ * élève commun avec un collègue, un tiret.
  */
 interface Colleur {
   colleur: string;
@@ -26,6 +27,8 @@ interface Colleur {
 }
 
 interface Etat {
+  actif: boolean;
+  peutEcrire: boolean;
   matieres: Array<{ id: string; nom: string }>;
   sansAjustement: string[];
   groupes: Array<{ matiereId: string; niveau: string; trimestre: number; exclue: boolean; colleurs: Colleur[] }>;
@@ -59,15 +62,13 @@ export function AjustementColles() {
     void charger();
   }, [charger]);
 
-  const basculer = async (matiereId: string) => {
-    if (!etat) return;
-    const sansAjustement = etat.sansAjustement.includes(matiereId) ? etat.sansAjustement.filter((m) => m !== matiereId) : [...etat.sansAjustement, matiereId];
+  const envoyer = async (corps: { actif?: boolean; sansAjustement?: string[] }) => {
     setEnCours(true);
     try {
       const r = await apiFetch("/api/sis/colles-ajustement", {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ sansAjustement }),
+        body: JSON.stringify(corps),
       });
       if (!r.ok) setErreur(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "indisponible");
       else {
@@ -79,6 +80,11 @@ export function AjustementColles() {
     } finally {
       setEnCours(false);
     }
+  };
+
+  const basculer = (matiereId: string) => {
+    if (!etat) return;
+    void envoyer({ sansAjustement: etat.sansAjustement.includes(matiereId) ? etat.sansAjustement.filter((m) => m !== matiereId) : [...etat.sansAjustement, matiereId] });
   };
 
   if (ferme) return null;
@@ -96,17 +102,25 @@ export function AjustementColles() {
   return (
     <SettingsSection title={tr("ajustement_title")}>
       <div className="space-y-4">
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium" title={tr("ajustement_bruts_aide")}>{tr("ajustement_bruts")}</p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-            {etat.matieres.map((m) => (
-              <label key={m.id} className="inline-flex items-center gap-1.5 text-sm">
-                <input type="checkbox" checked={etat.sansAjustement.includes(m.id)} disabled={enCours} onChange={() => void basculer(m.id)} className="h-4 w-4" />
-                {m.nom}
-              </label>
-            ))}
+        <label className="inline-flex items-center gap-2 text-sm font-medium" title={tr("ajustement_actif_aide")}>
+          <input type="checkbox" checked={etat.actif} disabled={!etat.peutEcrire || enCours} onChange={() => void envoyer({ actif: !etat.actif })} className="h-4 w-4" />
+          {tr("ajustement_actif")}
+          {enCours && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        </label>
+
+        {etat.actif && (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium" title={tr("ajustement_bruts_aide")}>{tr("ajustement_bruts")}</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+              {etat.matieres.map((m) => (
+                <label key={m.id} className="inline-flex items-center gap-1.5 text-sm">
+                  <input type="checkbox" checked={etat.sansAjustement.includes(m.id)} disabled={!etat.peutEcrire || enCours} onChange={() => basculer(m.id)} className="h-4 w-4" />
+                  {m.nom}
+                </label>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {trimestres.map((rang) => (
           <div key={rang} className="space-y-2">

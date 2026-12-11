@@ -57,11 +57,16 @@ export interface GroupeDeColleurs {
  * **Les biais des colleurs de l'année** (0.22.20), par matière, niveau et
  * trimestre — sur les notes de **tous** les élèves, quels que soient ceux
  * qu'on lit. Une matière que le centre garde brute garde ses biais à zéro,
- * mais leur mesure se montre à la direction.
+ * mais leur mesure se montre à la direction. L'ajustement coupé (0.22.21),
+ * rien ne se mesure : aucun groupe.
  */
 export async function biaisDesColles(base: Base, annee: string, dejaLues?: Map<string, MatiereDeColles[]>) {
-  const [{ collesSansAjustement }, bornes, niveaux, toutes] = await Promise.all([
-    lireLaConfiguration(base),
+  const configuration = await lireLaConfiguration(base);
+  const cleVide = (matiereId: string, eleveId: string, jour: string) => `${matiereId}|${eleveId}|${jour}`;
+  // **Ajustement coupé** (0.22.21) : rien ne se mesure, la moyenne est celle des notes.
+  if (!configuration.collesAjustement) return { groupes: new Map<string, GroupeDeColleurs>(), cle: cleVide };
+  const { collesSansAjustement } = configuration;
+  const [bornes, niveaux, toutes] = await Promise.all([
     base.select({ rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin }).from(trimestres).where(eq(trimestres.annee, annee)),
     base.select({ eleveId: inscriptions.personneId, niveau: classes.niveau }).from(inscriptions).innerJoin(classes, eq(classes.id, inscriptions.classeId)).where(eq(inscriptions.annee, annee)),
     dejaLues ?? lireLesColles(base, annee, null)

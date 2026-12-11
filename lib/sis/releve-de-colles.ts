@@ -106,7 +106,7 @@ export async function relevesDeColles(base: ReturnType<typeof baseSis>, garde: G
     });
 
   // Les matières gardées en notes brutes (0.22.20) : l'encadré de l'écran les nomme.
-  const brutes = configuration.collesSansAjustement.length
+  const brutes = configuration.collesAjustement && configuration.collesSansAjustement.length
     ? (await base.select({ nom: matieres.nom }).from(matieres).where(inArray(matieres.id, configuration.collesSansAjustement))).map((m) => m.nom).sort((x, y) => x.localeCompare(y, 'fr'))
     : [];
 
@@ -114,6 +114,8 @@ export async function relevesDeColles(base: ReturnType<typeof baseSis>, garde: G
     annee,
     aujourdhui,
     sansAjustement: brutes,
+    /** L'ajustement est en marche (0.22.21) : sinon, l'encadré du calcul se tait. */
+    ajustement: configuration.collesAjustement,
     /** La direction pose la moyenne d'un élève qui n'en a pas (Sadik, 29 nov. 2026). */
     peutPoser: garde.peut('notes', 'saisir') && (garde.session.roles.includes('superStaff') || garde.session.roles.includes('admin')),
     trimestres: lesBornes,

@@ -29,6 +29,8 @@ interface Etat {
   aujourdhui: string;
   /** Les matières gardées en notes brutes (0.22.20). */
   sansAjustement?: string[];
+  /** L'ajustement des colles est en marche (0.22.21). */
+  ajustement?: boolean;
   /** La direction pose la moyenne d'un élève qui n'en a pas (29 nov.). */
   peutPoser?: boolean;
   trimestres: Array<{ rang: number; debut: string; fin: string }>;
@@ -153,7 +155,7 @@ export function Colles() {
         </div>
       </div>
 
-      <CalculDeLaMoyenne brutes={etat.sansAjustement ?? []} />
+      {etat.ajustement && <CalculDeLaMoyenne brutes={etat.sansAjustement ?? []} />}
 
       {tableaux.every((x) => x.tableau.semaines.length === 0) ? (
         <p className="text-sm text-muted-foreground">{t("colles_aucune")}</p>
@@ -179,7 +181,8 @@ export function Colles() {
  * **Le calcul de la moyenne**, en clair (Sadik, 29 nov. 2026) : une exception
  * voulue à « l'écran ne commente pas ». L'ajustement par le biais du colleur
  * (0.22.20) change la moyenne sans changer aucune case ; professeurs et
- * direction doivent pouvoir le lire là où ils voient le chiffre.
+ * direction doivent pouvoir le lire là où ils voient le chiffre. L'ajustement
+ * coupé (0.22.21), la moyenne est celle des notes : l'encadré se tait.
  */
 function CalculDeLaMoyenne({ brutes }: { brutes: string[] }) {
   const t = useTranslations("sis");

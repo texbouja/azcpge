@@ -27,6 +27,7 @@ export type SettingsSearchTab =
   | 'sis_centre'
   | 'sis_absences'
   | 'sis_baremes'
+  | 'sis_colles'
   | 'sis_types'
   | 'sis_natures'
   | 'lms_colles'
@@ -147,6 +148,7 @@ export const tabSearchPaths: Record<Tab, string[]> = {
     'settings.sis.delai_aide',
   ],
   sis_baremes: ['settings.sis.baremes_title', 'settings.sis.grille_colles_title'],
+  sis_colles: ['settings.sis.ajustement_title', 'settings.sis.ajustement_actif'],
   sis_types: ['settings.natures_du_temps.types_title'],
   sis_natures: ['settings.natures_du_temps.natures_title'],
   lms_colles: ['settings.lms'],
@@ -187,6 +189,7 @@ export const tabKeywords: Record<Tab, string> = {
   sis_centre: 'school centre scolarite fuseau timezone',
   sis_absences: 'absence justification delay retard appel',
   sis_baremes: 'coefficients weighting bareme colles grille rubriques marking',
+  sis_colles: 'colles ajustement biais colleurs moyenne bias adjustment',
   sis_types: 'types seance emploi temps edt cours td tp preparation',
   sis_natures: 'natures periode agenda vacances devoir atelier concours',
   lms_colles: 'colles rapports publication enonces reports',

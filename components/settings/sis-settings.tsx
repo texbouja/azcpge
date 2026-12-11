@@ -57,9 +57,13 @@ export function SisBaremesSettings() {
     <div className="space-y-8">
       <Baremes />
       <GrilleColles />
-      <AjustementColles />
     </div>
   );
+}
+
+/** Réglages › SIS › *Colles* : l'ajustement des colles (0.22.21). */
+export function SisCollesSettings() {
+  return <AjustementColles />;
 }
 
 const taille = (octets: number | null) => (octets === null ? '—' : formatFileSize(octets));
