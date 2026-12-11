@@ -215,3 +215,89 @@ export function feuillesDeColles(tableaux: Array<{ classe: string; matiere: stri
       };
     });
 }
+
+/** Une carte de *Appréciations* : ce que l'export en reprend. */
+export interface CarteDAppreciations {
+  classe: string;
+  matiere: string;
+  devoirs: Array<{ id: string; jour: string; trimestre: number | null; source?: string | null }>;
+  eleves: Array<{
+    personneId: string;
+    eleve: string;
+    notes: Record<string, number | null>;
+    absents: string[];
+    parTrimestre: Record<string, { moyenne: number | null; rang: number | null }>;
+    textes: Record<string, string>;
+  }>;
+}
+
+const texteLong = (value: string | null | undefined): Cellule | null => (value ? { value, type: String, alignVertical: 'top' } : null);
+
+/**
+ * *Appréciations*, sur le trimestre : une feuille par carte (classe,
+ * matière) — les devoirs du trimestre, la moyenne, le rang dans la classe,
+ * l'appréciation.
+ */
+export function feuillesDAppreciations(cartes: CarteDAppreciations[], trimestre: number, identites: Identites = new Map()): Feuille[] {
+  const pris = new Set<string>();
+  return cartes.map((c) => {
+    const devoirs = c.devoirs.filter((d) => d.trimestre === trimestre).sort((a, b) => a.jour.localeCompare(b.jour));
+    const numeros = numerosDesDevoirs(c.devoirs);
+    const entete1: Array<Cellule | null> = [
+      ...enteteDIdentite(),
+      ...devoirs.map((d) => gras(numeros.get(d.id) === 'colle' ? 'Colle' : `DS ${numeros.get(d.id)}`, { align: 'center' })),
+      gras('Moyenne', { rowSpan: 2, align: 'center' }),
+      gras('Rang', { rowSpan: 2, align: 'center' }),
+      gras('Appréciation', { rowSpan: 2 })
+    ];
+    const entete2: Array<Cellule | null> = [
+      ...sousEnteteDIdentite(),
+      ...devoirs.map((d) => (numeros.get(d.id) === 'colle' ? null : { value: jjmm(d.jour), type: String, align: 'center' as const })),
+      null,
+      null,
+      null
+    ];
+    const lignes = c.eleves.map((e) => {
+      const bilan = e.parTrimestre[String(trimestre)];
+      return [
+        ...identiteDe(identites, e.personneId, e.eleve),
+        ...devoirs.map((d) => (e.absents.includes(d.id) ? { value: 'abs', type: String, align: 'center' as const } : note(e.notes[d.id]))),
+        note(bilan?.moyenne),
+        rang(bilan?.rang ?? undefined),
+        texteLong(e.textes[String(trimestre)])
+      ] as Array<Cellule | null>;
+    });
+    return {
+      sheet: nomDeFeuille(`${c.classe} ${c.matiere}`, pris),
+      data: [entete1, entete2, ...lignes],
+      columns: [...LARGEURS_D_IDENTITE, ...devoirs.map(() => ({ width: 8 })), { width: 10 }, { width: 7 }, { width: 80 }],
+      stickyRowsCount: 2,
+      stickyColumnsCount: COLONNES_D_IDENTITE
+    };
+  });
+}
+
+/** *Appréciations*, sur un devoir : une feuille — la classe, la note sur 20, le rang dans l'épreuve, l'appréciation. */
+export function feuilleDAppreciationsDuDevoir(
+  devoir: { libelle: string; matiere: string | null },
+  lignes: Array<{ personneId: string; eleve: string; classe: string | null; absent: boolean; sur20: number | null; rang: number | null; texte: string }>,
+  identites: Identites = new Map()
+): Feuille {
+  const entete: Array<Cellule | null> = [gras('ID'), gras('NOM'), gras('PRÉNOM'), gras('Classe'), gras('Note /20', { align: 'center' }), gras('Rang', { align: 'center' }), gras('Appréciation')];
+  return {
+    sheet: nomDeFeuille(devoir.libelle, new Set()),
+    data: [
+      entete,
+      ...lignes.map((l) => [
+        ...identiteDe(identites, l.personneId, l.eleve),
+        l.classe ? { value: l.classe, type: String } : null,
+        l.absent ? { value: 'abs', type: String, align: 'center' as const } : note(l.sur20),
+        rang(l.rang ?? undefined),
+        texteLong(l.texte)
+      ] as Array<Cellule | null>)
+    ],
+    columns: [...LARGEURS_D_IDENTITE, { width: 10 }, { width: 9 }, { width: 7 }, { width: 80 }],
+    stickyRowsCount: 1,
+    stickyColumnsCount: COLONNES_D_IDENTITE
+  };
+}

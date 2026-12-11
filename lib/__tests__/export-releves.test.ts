@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import writeExcelFile from 'write-excel-file/node';
 import readExcelFile from 'read-excel-file/node';
-import { feuillesDeColles, feuillesParEleve, feuillesParMatiere, nomDeFeuille } from '@/lib/sis/export-releves';
+import { type CarteDAppreciations, feuilleDAppreciationsDuDevoir, feuillesDAppreciations, feuillesDeColles, feuillesParEleve, feuillesParMatiere, nomDeFeuille } from '@/lib/sis/export-releves';
 import { tableauDeColles } from '@/lib/sis/tableau-de-colles';
 import type { GrilleRangee } from '@/lib/sis/releve-par-matiere';
 import { nomDuFichierExporte } from '@/lib/sis/nom-d-export';
@@ -124,5 +124,47 @@ describe('feuillesDeColles', () => {
     expect(relu[2][3]).toBe(14);
     expect(relu[2][4]).toBeNull();
     expect(relu[2][5]).toBe('12 / abs');
+  });
+});
+
+describe('feuillesDAppreciations', () => {
+  const carte: CarteDAppreciations = {
+    classe: 'MP*',
+    matiere: 'Physique',
+    devoirs: [
+      { id: 'd2', jour: '2026-10-10', trimestre: 1 },
+      { id: 'd1', jour: '2026-09-12', trimestre: 1 },
+      { id: 'c', jour: '2026-12-01', trimestre: 1, source: 'colles' },
+      { id: 'd3', jour: '2027-01-16', trimestre: 2 }
+    ],
+    eleves: [
+      { personneId: 'a', eleve: 'ADIB Sami', notes: { d1: 10, d2: 16, c: 12 }, absents: [], parTrimestre: { '1': { moyenne: 13, rang: 1 } }, textes: { '1': 'Bon trimestre.' } },
+      { personneId: 'b', eleve: 'ABDI Haytham', notes: { d1: 14 }, absents: ['d2'], parTrimestre: { '1': { moyenne: 14, rang: null } }, textes: {} }
+    ]
+  };
+
+  it('une feuille par carte : les devoirs du trimestre, la moyenne, le rang, l’appréciation', async () => {
+    const [f] = feuillesDAppreciations([carte], 1, identites);
+    expect(f.sheet).toBe('MPETOILE Physique');
+    const relu = (await readExcelFile(await writeExcelFile([f] as never).toBuffer()))[0].data;
+    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'DS 1', 'DS 2', 'Colle', 'Moyenne', 'Rang', 'Appréciation']);
+    expect(relu[1]).toEqual([null, null, null, '12/09', '10/10', null, null, null, null]);
+    expect(relu[2]).toEqual(['I2026-014', 'ADIB', 'Sami', 10, 16, 12, 13, 1, 'Bon trimestre.']);
+    expect(relu[3]).toEqual([null, 'ABDI Haytham', null, 14, 'abs', null, 14, null, null]);
+  });
+
+  it('sur un devoir : classe, note sur 20, rang, appréciation', async () => {
+    const f = feuilleDAppreciationsDuDevoir({ libelle: 'DS Physique 2', matiere: 'Physique' }, [
+      { personneId: 'a', eleve: 'ADIB Sami', classe: 'MP*', absent: false, sur20: 15.5, rang: 2, texte: 'Soigné.' },
+      { personneId: 'b', eleve: 'ABDI Haytham', classe: 'MP*', absent: true, sur20: null, rang: null, texte: '' }
+    ], identites);
+    const relu = (await readExcelFile(await writeExcelFile([f] as never).toBuffer()))[0].data;
+    expect(relu[0]).toEqual(['ID', 'NOM', 'PRÉNOM', 'Classe', 'Note /20', 'Rang', 'Appréciation']);
+    expect(relu[1]).toEqual(['I2026-014', 'ADIB', 'Sami', 'MP*', 15.5, 2, 'Soigné.']);
+    expect(relu[2]).toEqual([null, 'ABDI Haytham', null, 'MP*', 'abs', null, null]);
+  });
+
+  it('nomme le fichier appreciations_<classe>_<matière>_t<n>_<année>', () => {
+    expect(nomDuFichierExporte({ type: 'appreciations', classes: ['MP*'], matieres: ['Physique'], trimestres: [1], annee: '2026-2027' })).toBe('appreciations_mpetoile_physique_t1_2026.xlsx');
   });
 });

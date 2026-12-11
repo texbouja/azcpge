@@ -8,6 +8,9 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { LONGUEUR_MAXIMALE } from "@/lib/sis/appreciation";
 import { cn } from "@/lib/utils";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { useSisStore } from "@/stores/sis-store";
+import { peutExporterLesNotes } from "@/lib/sis/export-des-notes";
+import { MenuDExport, type ObtenuDExport } from "@/components/sis/menu-d-export";
 
 /**
  * **Les appréciations — la plume du professeur** (règle 24).
@@ -84,6 +87,18 @@ export function Appreciations() {
   const [devoir, setDevoir] = useEtatDeLEcran("devoir");
   /** Le catalogue des épreuves, conservé quand on bascule en grille. */
   const [catalogue, setCatalogue] = useState<Devoir[]>([]);
+  const exporte = useSisStore((s) => peutExporterLesNotes(s.session?.ecrans));
+
+  /** **Le fichier exporté** : ce que l'écran montre, filtres compris ; son nom vient de la route. */
+  const obtenir = async (): Promise<ObtenuDExport> => {
+    const q = new URLSearchParams(devoir ? { devoir } : { trimestre });
+    if (!devoir && classe) q.set("classe", classe);
+    if (!devoir && matiere) q.set("matiere", matiere);
+    const r = await apiFetch(`/api/sis/appreciations/export?${q}`, { headers: getActiveAccountSlotHeaders() });
+    if (!r.ok) return r.status === 404 ? "rien" : "echec";
+    const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "appreciations.xlsx";
+    return { blob: await r.blob(), nom };
+  };
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -214,6 +229,13 @@ export function Appreciations() {
               </option>
             ))}
           </select>
+
+          {exporte && (
+            <MenuDExport
+              obtenir={obtenir}
+              desactive={etat.forme === "devoir" ? !(etat.lignes ?? []).length : !montrees.length}
+            />
+          )}
         </div>
       </div>
 

@@ -5,7 +5,7 @@
  * l'export en couvre plusieurs (classes, matières, trimestres) ou aucune.
  * Pur : la route le calcule de ce qu'elle exporte vraiment.
  */
-export type TypeDExport = 'ecrit' | 'colles';
+export type TypeDExport = 'ecrit' | 'colles' | 'appreciations';
 
 /** Minuscules, sans accents ; « * » se dit « etoile » (MP* → mpetoile). */
 export function segment(texte: string): string {
