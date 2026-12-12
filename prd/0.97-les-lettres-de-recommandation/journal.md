@@ -41,3 +41,10 @@
   (`jetonAuNomDe`), éditées par WOPI `kind: "file"` sans rien de neuf.
   Les modèles restent au Drive du centre (`recommandations/Modèles/`),
   la racine `direction/` n'existant pas.
+- **Contradiction** : `liste.txt` écrit « M. Hmairrou » ; la base,
+  HMAIROU (Abdellatif). Retenu par le nom de la base
+  (`scripts/az/recommandations-modeles-ens.ts`).
+- **Contradiction** : le nom du centre (`nom_du_centre`) n'est connu
+  nulle part ; laissé vide à az, à saisir par la direction dans l'onglet
+  *Modèles* — d'ici là `[Nom de l’établissement]` reste visible dans les
+  lettres.
