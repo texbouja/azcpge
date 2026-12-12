@@ -16,6 +16,7 @@ import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { enseignantsDuCentre, listeDesEtablissements, listeDesModeles, listeDesOrganismes } from '@/lib/sis/recommandations-modeles';
 import { ECRAN_DES_RECOMMANDATIONS as ECRAN, refusDesRecommandations, texte } from '@/lib/sis/recommandations-reponses';
 import { tracer } from '@/lib/sis/trace';
+import { regardDuCompte } from '@/lib/sis/recommandations-lettres';
 
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, ECRAN, 'consulter');
@@ -23,6 +24,9 @@ export async function GET(request: NextRequest) {
   const { garde } = verdict;
   try {
     const base = baseSis();
+    // La bibliothèque est à la direction et à la scolarité : l'enseignant et l'élève n'y lisent rien.
+    const r = await regardDuCompte(base, garde);
+    if (r.vue !== 'direction' && r.vue !== 'scolarite') return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     const domaine = garde.adresse.split('@')[1] ?? '';
     const configuration = await lireLaConfiguration(base);
     const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));

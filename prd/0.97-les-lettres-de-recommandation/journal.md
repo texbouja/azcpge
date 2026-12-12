@@ -65,3 +65,18 @@
   (« Champs : … »), chacune avec un `title` qui dit ce qui la remplit.
 - **Question** (Sadik) : « CPE Abulcasis » dans le message ; posé
   « CPGE Abulcasis », corrigeable dans l'onglet *Établissements*.
+- **Chemin écarté** : masquer *Recommandations* aux élèves de 1ʳᵉ année
+  dans le menu. Le menu ne s'ouvre que sur le RBAC de rôle
+  (`sis-app.tsx`, `ouvert`) ; un critère par élève demanderait de porter
+  l'inscription dans la session SIS. Retenu : l'écran s'ouvre, vide, sans
+  *Demander* ; la route refuse (`pas_en_deuxieme_annee`).
+- **Contradiction** : `GET /api/sis/recommandations` (bibliothèque) ne
+  demandait que `consulter`, que 0206 ouvre aux enseignants et aux
+  élèves ; restreint à la direction et à la scolarité (`regardDuCompte`),
+  de même le téléchargement d'un modèle.
+- **Chemin écarté** : convertir la lettre en tâche de fond (comme 0.50.2).
+  La remise attend le PDF (quelques secondes, trois minutes au plus) : un
+  seul document, et l'enseignant doit savoir qu'il est parti.
+- Écueil connu : OnlyOffice enregistre la lettre à la fermeture de
+  l'éditeur (WOPI `PutFile`) ; remettre éditeur ouvert fige la version
+  d'avant. Le `title` de *Remettre* le dit.

@@ -9,11 +9,12 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { cn } from "@/lib/utils";
+import { Lettres, type EtatDesLettres } from "@/components/sis/recommandations-lettres";
 
 /**
- * **Les lettres de recommandation** (chantier 0.97) — l'écran de la
- * direction : la bibliothèque des modèles, les organismes. Les lettres des
- * enseignants et des élèves viennent aux lots suivants.
+ * **Les lettres de recommandation** (chantier 0.97). *Lettres* pour tous —
+ * chacun y voit ce qui le concerne ; la bibliothèque (modèles, organismes,
+ * établissements) à la direction, en lecture à la scolarité.
  */
 interface Modele {
   id: string;
@@ -38,26 +39,33 @@ interface Etat {
   enseignants: Array<{ id: string; nom: string }>;
 }
 
-type Onglet = "modeles" | "organismes" | "etablissements";
+type Onglet = "lettres" | "modeles" | "organismes" | "etablissements";
 
 const entetes = () => getActiveAccountSlotHeaders();
 const json = () => ({ "Content-Type": "application/json", ...entetes() });
 
 export function Recommandations() {
   const t = useTranslations("sis");
+  const [lettres, setLettres] = useState<EtatDesLettres | null>(null);
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [onglet, setOnglet] = useEtatDeLEcran("onglet", "modeles");
+  const [onglet, setOnglet] = useEtatDeLEcran("onglet", "lettres");
   const { dialogProps, confirm } = useConfirmDialog();
 
   const charger = useCallback(async () => {
     try {
-      const r = await apiFetch("/api/sis/recommandations", { headers: entetes() });
+      const r = await apiFetch("/api/sis/recommandations/lettres", { headers: entetes() });
       if (!r.ok) {
         setErreur(r.status === 404 ? "sans_acces" : "indisponible");
         return;
       }
-      setEtat((await r.json()) as Etat);
+      const l = (await r.json()) as EtatDesLettres;
+      setLettres(l);
+      // La bibliothèque : à la direction et à la scolarité seules.
+      if (l.vue === "direction" || l.vue === "scolarite") {
+        const b = await apiFetch("/api/sis/recommandations", { headers: entetes() });
+        if (b.ok) setEtat((await b.json()) as Etat);
+      }
     } catch {
       setErreur("indisponible");
     }
@@ -83,7 +91,7 @@ export function Recommandations() {
     [charger]
   );
 
-  if (!etat) {
+  if (!lettres) {
     return erreur ? (
       <p role="alert" className="mx-4 mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
         {t(`erreur_${erreur}`)}
@@ -93,15 +101,16 @@ export function Recommandations() {
     );
   }
 
-  const choisi: Onglet = onglet === "organismes" || onglet === "etablissements" ? onglet : "modeles";
+  const onglets: Onglet[] = etat ? ["lettres", "modeles", "organismes", "etablissements"] : ["lettres"];
+  const choisi: Onglet = onglets.includes(onglet as Onglet) ? (onglet as Onglet) : "lettres";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ConfirmDialog {...dialogProps} />
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 pt-3">
         <h2 className="hidden pb-2 text-base font-semibold sm:block">{t("ecran_recommandations")}</h2>
-        <div role="tablist" className="flex gap-1">
-          {(["modeles", "organismes", "etablissements"] as const).map((o) => (
+        <div role="tablist" className={cn("flex gap-1 overflow-x-auto", onglets.length === 1 && "hidden")}>
+          {onglets.map((o) => (
             <button
               key={o}
               type="button"
@@ -126,7 +135,9 @@ export function Recommandations() {
       )}
 
       <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
-        {choisi === "modeles" ? (
+        {choisi === "lettres" || !etat ? (
+          <Lettres etat={lettres} agir={agir} confirm={confirm} />
+        ) : choisi === "modeles" ? (
           <Modeles etat={etat} agir={agir} confirm={confirm} />
         ) : choisi === "organismes" ? (
           <Organismes etat={etat} agir={agir} confirm={confirm} />

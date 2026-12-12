@@ -43,8 +43,9 @@ Un domaine à lui, comme le TIPE : il prend le numéro suivant de la suite
 ## 2. Le déroulé
 
 **Seuls les élèves de deuxième année** sont concernés (Sadik, 12 déc.) :
-la direction ne demande une lettre que pour eux, et l'écran ne s'ouvre
-qu'à eux.
+la direction ne demande une lettre que pour eux, et seuls eux peuvent en
+demander. Un élève de première année voit l'écran *Recommandations*, vide
+et sans bouton.
 
 ### Deux façons de demander
 
