@@ -256,7 +256,8 @@ l'écran, sous son nom seul.
    *Remettre* en tire le PDF ; *Rouvrir* ; la liste et le téléchargement de
    l'élève.
 6. **Les avis** : les tâches de l'enseignant, les avis de l'élève, la date
-   limite dépassée.
+   limite dépassée. Une demande de la direction n'avertit l'élève qu'à la
+   remise : il n'avait rien demandé, il n'attend pas de réponse.
 7. **Le tutoriel** : « Demander une lettre de recommandation » (élève, et
    direction), « Écrire une lettre de recommandation », « Préparer un
    modèle de lettre ».

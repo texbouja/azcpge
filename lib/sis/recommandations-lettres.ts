@@ -54,6 +54,8 @@ export class LettreRefusee extends Error {
 
 export interface Regard {
   annee: string;
+  /** Le jour du centre : la date limite dépassée se lit contre lui. */
+  aujourdhui: string;
   vue: Vue | null;
   /** La fiche du compte qui regarde. */
   moi: string | null;
@@ -62,7 +64,8 @@ export interface Regard {
 /** **Qui regarde** : la direction écrit l'écran ; l'enseignant répond ; l'élève demande ; la scolarité lit. */
 export async function regardDuCompte(base: Base, garde: Garde): Promise<Regard> {
   const configuration = await lireLaConfiguration(base);
-  const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
+  const aujourdhui = jourDuCentre(new Date(), configuration.fuseau);
+  const annee = anneeScolaire(aujourdhui);
   const [p] = await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, garde.adresse)).limit(1);
   const vue: Vue | null = garde.ecrit(ECRAN)
     ? 'direction'
@@ -73,7 +76,7 @@ export async function regardDuCompte(base: Base, garde: Garde): Promise<Regard> 
         : garde.session.ecrans[ECRAN]
           ? 'scolarite'
           : null;
-  return { annee, vue, moi: p?.id ?? null };
+  return { annee, aujourdhui, vue, moi: p?.id ?? null };
 }
 
 const credsDe = async (adresse: string): Promise<StalwartCredentials> => ({
@@ -491,4 +494,36 @@ export async function modelesPourLEnseignant(base: Base, enseignantId: string) {
     .from(recoModeles)
     .orderBy(asc(recoModeles.nom))
     .then((l) => l.filter((m) => m.enseignantId === null || m.enseignantId === enseignantId));
+}
+
+// ─── les avis ────────────────────────────────────────────────────────────
+
+/** **Ce qu'un enseignant a sur le métier** : ses demandes à répondre et ses lettres à écrire. */
+export async function lettresEnCours(base: Base, enseignantId: string) {
+  return base
+    .select({
+      id: recoDemandes.id,
+      prenom: personnes.prenom,
+      nom: personnes.nom,
+      classe: classes.nom,
+      organisme: recoOrganismes.nom,
+      dateLimite: recoDemandes.dateLimite,
+      demandeeLe: recoDemandes.demandeeLe
+    })
+    .from(recoDemandes)
+    .innerJoin(personnes, eq(personnes.id, recoDemandes.eleveId))
+    .innerJoin(recoOrganismes, eq(recoOrganismes.id, recoDemandes.organismeId))
+    .leftJoin(inscriptions, and(eq(inscriptions.personneId, recoDemandes.eleveId), eq(inscriptions.annee, recoDemandes.annee)))
+    .leftJoin(classes, eq(classes.id, inscriptions.classeId))
+    .where(and(eq(recoDemandes.enseignantId, enseignantId), inArray(recoDemandes.etat, ['demandee', 'a_ecrire', 'rouverte'])))
+    .then((l) => l.map((x) => ({ ...x, eleve: nomAffiche(x.prenom, x.nom) })));
+}
+
+/** **À qui, et de quoi, avertir l'élève** d'une demande. */
+export async function deQuoiAvertir(base: Base, id: string) {
+  const d = await laDemande(base, id);
+  const [e] = await base.select({ email: personnes.email }).from(personnes).where(eq(personnes.id, d.eleveId));
+  const [ens] = await base.select({ prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(eq(personnes.id, d.enseignantId));
+  const [o] = await base.select({ nom: recoOrganismes.nom }).from(recoOrganismes).where(eq(recoOrganismes.id, d.organismeId));
+  return { origine: d.origine, etat: d.etat as Etat, eleve: e?.email ?? null, enseignant: ens ? nomAffiche(ens.prenom, ens.nom) : '', organisme: o?.nom ?? '', precision: d.precision };
 }

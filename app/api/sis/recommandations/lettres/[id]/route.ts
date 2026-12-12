@@ -6,13 +6,20 @@
  * - `reattribuer` — la direction ;
  * - `remettre`, `rouvrir` — l'enseignant (la sienne).
  * DELETE : retirer — l'élève (la sienne, sans lettre) ou la direction.
+ *
+ * La réponse à sa demande, et chaque remise, partent à l'élève par courrier
+ * (lot 6) ; l'échec de l'avis ne défait pas le geste.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
-import { porteeSur, reattribuer, regardDuCompte, remettre, repondre, retirer, rouvrir } from '@/lib/sis/recommandations-lettres';
+import { deQuoiAvertir, porteeSur, reattribuer, regardDuCompte, remettre, repondre, retirer, rouvrir } from '@/lib/sis/recommandations-lettres';
 import { ECRAN_DES_RECOMMANDATIONS as ECRAN, idOuRien, refusDesRecommandations, texte } from '@/lib/sis/recommandations-reponses';
 import { tracer } from '@/lib/sis/trace';
+import { avisDeRemise, avisDeReponse } from '@/lib/sis/recommandations-avis';
+import { expedierCourrier } from '@/lib/sis/courrier';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { logger } from '@/lib/logger';
 
 const INTROUVABLE = () => NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
@@ -38,6 +45,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     else if (action === 'rouvrir' && enseignant) await rouvrir(base, id);
     else return INTROUVABLE();
     await tracer({ sujet: garde.adresse, role: garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'recommandation', objetId: id, detail: action });
+    if (action === 'accepter' || action === 'decliner' || action === 'remettre') await avertirLEleve(request, base, id, action);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return refusDesRecommandations(error);
@@ -58,5 +66,20 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ ok: true });
   } catch (error) {
     return refusDesRecommandations(error);
+  }
+}
+
+/** L'avis à l'élève : sa demande à lui, répondue ; ou sa lettre, remise. */
+async function avertirLEleve(request: NextRequest, base: ReturnType<typeof baseSis>, id: string, action: 'accepter' | 'decliner' | 'remettre') {
+  try {
+    const a = await deQuoiAvertir(base, id);
+    // Une demande de la direction n'attend pas de réponse de l'élève : il n'apprend que la remise.
+    if (!a.eleve || (action !== 'remettre' && a.origine !== 'eleve')) return;
+    const creds = await getStalwartCredentials(request);
+    if (!creds) return;
+    const avis = action === 'remettre' ? avisDeRemise(a) : avisDeReponse({ ...a, issue: action === 'accepter' ? 'acceptee' : 'declinee' });
+    await expedierCourrier(creds, { destinataire: a.eleve, sujet: avis.sujet, corps: avis.corps, lien: '/sis/recommandations' });
+  } catch (error) {
+    logger.warn('Recommandations : l’avis à l’élève n’est pas parti', { action, error: error instanceof Error ? error.message : 'inconnu' });
   }
 }

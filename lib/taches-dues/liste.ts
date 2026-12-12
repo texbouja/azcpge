@@ -26,7 +26,7 @@ import type { CoursDuProgramme } from '@/lib/taches-dues/programme';
 import type { ProgrammeDeSimulation, SimulationDeLaPersonne } from '@/lib/taches-dues/simulations';
 import type { EpreuveDActivite } from '@/lib/taches-dues/activites';
 
-export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations' | 'reclamation' | 'sujet' | 'colle' | 'activite';
+export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations' | 'reclamation' | 'sujet' | 'colle' | 'activite' | 'recommandation';
 export type Statut = 'a_venir' | 'ouverte' | 'en_retard' | 'terminee';
 
 export interface TacheDue {
@@ -135,6 +135,29 @@ export function tachesDesSujetsProposes(
     nombre: null,
     lien: avecRetour(`/mur/sujets/${encodeURIComponent(idDeLaMatiere(p.matiere))}?propositions=1`),
     statut: 'ouverte'
+  }));
+}
+
+/**
+ * **Les lettres de recommandation, à qui les écrit** (0.97, lot 6) : une
+ * tâche par demande à laquelle répondre ou lettre à écrire, jusqu'à la
+ * remise. Elle tombe à la date limite, et passe en retard au-delà ; sans
+ * date limite, au jour de la demande. Pur.
+ */
+export function tachesDesRecommandations(
+  enCours: Array<{ id: string; eleve: string; classe: string | null; organisme: string; dateLimite: string | null; demandeeLe: Date }>,
+  { fuseau, aujourdhui }: { fuseau: string; aujourdhui: string }
+): TacheDue[] {
+  return enCours.map((d) => ({
+    genre: 'recommandation',
+    cle: `recommandation-${d.id}`,
+    jour: d.dateLimite ?? jourDuCentre(d.demandeeLe, fuseau),
+    heure: null,
+    classe: d.classe,
+    matiere: `${d.eleve} · ${d.organisme}`,
+    nombre: null,
+    lien: avecRetour('/sis/recommandations'),
+    statut: d.dateLimite && d.dateLimite < aujourdhui ? 'en_retard' : 'ouverte'
   }));
 }
 

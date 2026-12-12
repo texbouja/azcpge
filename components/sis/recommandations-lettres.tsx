@@ -42,6 +42,7 @@ interface Demande {
 
 export interface EtatDesLettres {
   annee: string;
+  aujourdhui?: string;
   vue: Vue | null;
   moi: string | null;
   demandes: Demande[];
@@ -81,6 +82,7 @@ export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: A
   const t = useTranslations("sis");
   const locale = useLocale();
   const [convertit, setConvertit] = useState<string | null>(null);
+  const depassee = (d: Demande) => !!d.dateLimite && !!etat.aujourdhui && d.dateLimite < etat.aujourdhui && (d.etat === "demandee" || d.etat === "a_ecrire" || d.etat === "rouverte");
   const client = useAuthStore((s) => s.client);
   const [classe, setClasse] = useEtatDeLEcran("classe");
   const [enseignant, setEnseignant] = useEtatDeLEcran("enseignant");
@@ -171,7 +173,10 @@ export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: A
                     <span>{d.organisme}</span>
                     {d.precision && <span>· {d.precision}</span>}
                     {d.dateLimite && (
-                      <span className="tabular-nums" title={t("recommandations_date_limite")}>
+                      <span
+                        className={cn("tabular-nums", depassee(d) && "font-medium text-destructive")}
+                        title={t(depassee(d) ? "recommandations_date_depassee" : "recommandations_date_limite")}
+                      >
                         · {jourCourt(d.dateLimite, locale)}
                       </span>
                     )}

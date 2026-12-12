@@ -24,7 +24,9 @@ import { epreuvesDActivite } from '@/lib/taches-dues/activites';
 import { rapportsDeLaSemaine } from '@/lib/taches-dues/rapports';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { programmesDesSimulations, simulationsDeLaPersonne } from '@/lib/taches-dues/simulations';
-import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDesReclamations, tachesDesSujetsProposes, tachesDues, type Vue } from '@/lib/taches-dues/liste';
+import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDesReclamations, tachesDesRecommandations, tachesDesSujetsProposes, tachesDues, type Vue } from '@/lib/taches-dues/liste';
+import { lettresEnCours } from '@/lib/sis/recommandations-lettres';
+import { ECRAN_DES_RECOMMANDATIONS } from '@/lib/sis/recommandations-ecran';
 import { lmsSujetsProposes } from '@/db/schema';
 import { dossierDuSujet } from '@/lib/lms/sujets-proposes';
 import { lesReclamations } from '@/lib/sis/reclamations';
@@ -105,6 +107,8 @@ export async function GET(request: NextRequest) {
     const taches = tachesDues({ appels, cahier, planches, rapports: rapports.flat(), programme, simulations, programmesDeSimulation, activites }, { maintenant, fuseau, reglages: REGLAGES });
     const mur = heureMuraleDuCentre(maintenant, fuseau).replace('T', ' ');
     taches.push(...tachesDesColles(colles, mur));
+    // Les lettres de recommandation à répondre et à écrire (0.97, lot 6).
+    if (verdict.garde.peut(ECRAN_DES_RECOMMANDATIONS, 'repondre')) taches.push(...tachesDesRecommandations(await lettresEnCours(base, personneId), { fuseau, aujourdhui }));
 
     return NextResponse.json({
       aujourdhui,
