@@ -30,6 +30,7 @@ import { Audimat } from "@/components/sis/audimat";
 import { TipeEncadrement } from "@/components/sis/tipe-encadrement";
 import { TipeSuivi } from "@/components/sis/tipe-suivi";
 import { MonTipe } from "@/components/sis/mon-tipe";
+import { Recommandations } from "@/components/sis/recommandations";
 import { Colles } from "@/components/sis/colles";
 import { MesColles } from "@/components/sis/mes-colles";
 import { RapportsDeColle } from "@/components/sis/rapports-de-colle";
@@ -409,6 +410,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               // La plume du professeur (règle 24) : il perd celle des notes,
               // il garde celle du commentaire.
               <Appreciations />
+            ) : actif.id === "recommandations" ? (
+              <Recommandations />
             ) : actif.id === "reclamations" ? (
               <Reclamations />
             ) : actif.id === "journal" ? (

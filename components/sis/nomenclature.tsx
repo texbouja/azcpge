@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileStack,
+  FileSignature,
   Crown,
   FileText,
   Gavel,
@@ -364,6 +365,17 @@ const AUDIMAT: EcranSis = {
 };
 
 /**
+ * **Les lettres de recommandation** (chantier 0.97) — les modèles de la
+ * direction, les lettres des enseignants, les PDF des élèves.
+ */
+const RECOMMANDATIONS: EcranSis = {
+  id: "recommandations",
+  href: "/sis/recommandations",
+  icone: FileSignature,
+  vide: "recommandations_vide",
+};
+
+/**
  * **Le TIPE** (chantier 0.90) — *Encadrement*, l'écran de la direction : une
  * carte par encadrant, ses élèves cochés par classe.
  */
@@ -459,6 +471,7 @@ export const ECRANS: EcranSis[] = [
   MES_COLLES,
   APPRECIATIONS,
   CONSEILS,
+  RECOMMANDATIONS,
   RECLAMATIONS,
   JOURNAL,
   AUDIMAT,
@@ -487,7 +500,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [ABSENCES, SAISIE, RELEVES_ECRIT, COLLES, MES_COLLES, RAPPORTS_COLLES, APPRECIATIONS, CONSEILS] },
+  { id: "scolarite", ecrans: [ABSENCES, SAISIE, RELEVES_ECRIT, COLLES, MES_COLLES, RAPPORTS_COLLES, APPRECIATIONS, CONSEILS, RECOMMANDATIONS] },
   /**
    * **La gestion de la plateforme** (0.80) : ce qu'on traite et ce qu'on
    * observe, hors de la vie des classes.

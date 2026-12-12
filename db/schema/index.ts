@@ -26,3 +26,4 @@ export * from './tipe';
 export * from './medias';
 export * from './notifications';
 export * from './formulaires';
+export * from './recommandations';

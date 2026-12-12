@@ -49,6 +49,8 @@ export const CLE_COLLES_AJUSTEMENT = 'colles_ajustement';
  * générale (0.04.12).
  */
 export const CLE_REPRISES_DE_DISPENSE = 'reprises_de_dispense';
+/** Le nom du centre, tel qu'il signe une lettre (0.97) : le champ `[Nom de l’établissement]`. */
+export const CLE_NOM_DU_CENTRE = 'nom_du_centre';
 
 export class ConfigurationIncomplete extends Error {
   constructor(
@@ -77,6 +79,8 @@ export interface ConfigurationDuCentre {
   collesAjustement: boolean;
   /** Matière dispensée → matière dont elle reprend la moyenne (0.04.15). */
   reprisesDeDispense: Record<string, string>;
+  /** Le nom du centre (0.97) ; nul : non déclaré. */
+  nomDuCentre: string | null;
 }
 
 /** `chimie, anglais` → ['chimie', 'anglais']. Pur. */
@@ -166,7 +170,7 @@ export async function lireLaConfiguration(base: Pick<Base, 'select'>): Promise<C
   const lignes = await base
     .select({ cle: parametres.cle, valeur: parametres.valeur })
     .from(parametres)
-    .where(inArray(parametres.cle, [CLE_FUSEAU, CLE_DELAI, CLE_SCAN_PAGES, CLE_MISE_EN_SERVICE, CLE_COLLES_SANS_AJUSTEMENT, CLE_COLLES_AJUSTEMENT, CLE_REPRISES_DE_DISPENSE]));
+    .where(inArray(parametres.cle, [CLE_FUSEAU, CLE_DELAI, CLE_SCAN_PAGES, CLE_MISE_EN_SERVICE, CLE_COLLES_SANS_AJUSTEMENT, CLE_COLLES_AJUSTEMENT, CLE_REPRISES_DE_DISPENSE, CLE_NOM_DU_CENTRE]));
 
   const par = new Map(lignes.map((l) => [l.cle, l.valeur]));
 
@@ -191,6 +195,7 @@ export async function lireLaConfiguration(base: Pick<Base, 'select'>): Promise<C
     miseEnService: jourLisible(par.get(CLE_MISE_EN_SERVICE)),
     collesSansAjustement: listeDeMatieres(par.get(CLE_COLLES_SANS_AJUSTEMENT)),
     collesAjustement: ajustementLisible(par.get(CLE_COLLES_AJUSTEMENT)),
-    reprisesDeDispense: reprisesLisibles(par.get(CLE_REPRISES_DE_DISPENSE))
+    reprisesDeDispense: reprisesLisibles(par.get(CLE_REPRISES_DE_DISPENSE)),
+    nomDuCentre: String(par.get(CLE_NOM_DU_CENTRE) ?? '').trim() || null
   };
 }
