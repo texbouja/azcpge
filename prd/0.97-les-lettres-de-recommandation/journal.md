@@ -101,3 +101,7 @@
   d'inscription : rapprochées par nom et prénom, 88 sur 88 trouvés) les
   ont corrigés ; les 12 élèves d'ECS2, absents des deux feuilles, restent
   à Abulcasis.
+- **Contradiction.** Pendant la recette des lots 6 et 7, de vraies
+  demandes d'élèves étaient déjà en ligne : les captures du tutoriel se
+  sont faites filtrées sur la classe *Recette*, pour qu'aucun élève réel
+  n'y paraisse.

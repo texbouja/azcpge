@@ -260,6 +260,9 @@ l'écran, sous son nom seul.
    remise : il n'avait rien demandé, il n'attend pas de réponse.
 7. **Le tutoriel** : « Demander une lettre de recommandation » (élève, et
    direction), « Écrire une lettre de recommandation », « Préparer un
-   modèle de lettre ».
+   modèle de lettre ». Un seul article, *Les lettres de recommandation*,
+   tâche par tâche (élèves, professeurs, direction et administration),
+   captures au téléphone par les comptes de recette ; posé en brouillon au
+   nom de Sadik, qui le relit et le publie.
 
 Chaque lot se vérifie sur téléphone avant d'être dit livré.
