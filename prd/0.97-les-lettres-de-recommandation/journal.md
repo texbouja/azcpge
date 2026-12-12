@@ -95,3 +95,9 @@
   désormais le modèle, et la ligne part avant le fichier.
 - **Chemin écarté.** Effacer les traces de la recette : `traces` est en
   ajout seul (déclencheur `traces_ajout_seul`). Elles restent.
+- **Contradiction.** La liste PDF d'Al Zahrawi était fausse (Sadik,
+  12 déc.) : 11 élèves de MP* avaient été posés à Abulcasis, 4 de MP1 à
+  Al Zahrawi. Les deux listes du classeur `listeeleve2a.xlsx` (sans code
+  d'inscription : rapprochées par nom et prénom, 88 sur 88 trouvés) les
+  ont corrigés ; les 12 élèves d'ECS2, absents des deux feuilles, restent
+  à Abulcasis.
