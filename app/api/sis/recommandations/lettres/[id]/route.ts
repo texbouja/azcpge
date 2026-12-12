@@ -2,7 +2,8 @@
  * **Agir sur une demande** (chantier 0.97, lots 4 et 5).
  *
  * PATCH `{ action, modeleId?, enseignantId? }` :
- * - `accepter`, `decliner` — l'enseignant (la sienne) ou la direction ;
+ * - `accepter`, `decliner` — l'enseignant seul, la sienne : la direction
+ *   réattribue, elle ne répond pas à sa place (Sadik, 12 déc.) ;
  * - `reattribuer` — la direction ;
  * - `remettre`, `rouvrir` — l'enseignant (la sienne).
  * DELETE : retirer — l'élève (la sienne, sans lettre) ou la direction.
@@ -39,7 +40,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const domaine = garde.adresse.split('@')[1] ?? '';
     const direction = r.vue === 'direction';
     const enseignant = r.vue === 'enseignant';
-    if ((action === 'accepter' || action === 'decliner') && (direction || enseignant)) await repondre(base, domaine, id, action === 'accepter', idOuRien(corps.modeleId));
+    if ((action === 'accepter' || action === 'decliner') && enseignant) await repondre(base, domaine, id, action === 'accepter', idOuRien(corps.modeleId));
     else if (action === 'reattribuer' && direction) await reattribuer(base, id, idOuRien(corps.enseignantId) ?? '');
     else if (action === 'remettre' && enseignant) await remettre(base, id);
     else if (action === 'rouvrir' && enseignant) await rouvrir(base, id);

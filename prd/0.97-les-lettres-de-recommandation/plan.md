@@ -68,8 +68,10 @@ demande à l'élève, qui peut en adresser une autre à un autre enseignant.
   professeur de MPSI.
 - **L'élève peut retirer une demande** tant que l'enseignant n'a pas
   répondu.
-- **La direction voit toutes les demandes.** Elle peut répondre à la
-  place d'un enseignant absent, ou réattribuer la demande à un autre.
+- **La direction voit toutes les demandes.** Elle ne répond pas à la
+  place de l'enseignant : l'élève lirait *acceptée* une demande que le
+  professeur n'a pas vue (Sadik, 12 déc.). Elle peut la réattribuer à un
+  autre enseignant, ou la retirer.
 
 ### La lettre, de sa naissance à sa remise
 
@@ -166,7 +168,7 @@ de son nom.
 
 | | modèles, organismes | demander | répondre | écrire, remettre, rouvrir | lire la lettre (Word) | télécharger le PDF |
 | --- | --- | --- | --- | --- | --- | --- |
-| la direction, l'administration (`staff`, Sadik, 12 déc.), `sisadmin@` | gérer | pour tout élève | à la place de l'enseignant | — | toutes | toutes |
+| la direction, l'administration (`staff`, Sadik, 12 déc.), `sisadmin@` | gérer | pour tout élève | — (réattribue) | — | toutes | toutes |
 | l'enseignant | — | — | les siennes | **les siennes** | les siennes | les siennes |
 | l'élève | — | **pour lui** | — | — | **jamais** | **les siennes, remises** |
 
@@ -250,8 +252,8 @@ l'écran, sous son nom seul.
 3. **La demande de la direction** : la lettre naît dans le dossier de
    l'enseignant ; la liste de la direction ; les droits de l'écran.
 4. **La demande de l'élève** : demander, retirer ; l'enseignant accepte
-   (et choisit au besoin un autre modèle) ou décline ; la direction répond
-   ou réattribue.
+   (et choisit au besoin un autre modèle) ou décline ; la direction
+   réattribue.
 5. **L'écriture et la remise** : *Écrire* ouvre la lettre dans l'éditeur ;
    *Remettre* en tire le PDF ; *Rouvrir* ; la liste et le téléchargement de
    l'élève.

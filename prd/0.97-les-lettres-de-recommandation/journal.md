@@ -105,3 +105,7 @@
   demandes d'élèves étaient déjà en ligne : les captures du tutoriel se
   sont faites filtrées sur la classe *Recette*, pour qu'aucun élève réel
   n'y paraisse.
+- **Chemin écarté.** La direction répondait à la place de l'enseignant
+  (*Accepter*, *Décliner*). Retiré (Sadik, 12 déc.) : l'élève lisait
+  *acceptée* une demande que le professeur n'avait pas vue. Les six
+  acceptations déjà faites l'avaient toutes été par le professeur.

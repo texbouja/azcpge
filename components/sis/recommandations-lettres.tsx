@@ -188,11 +188,11 @@ export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: A
                 </span>
                 <div className="flex flex-wrap items-center gap-1">
                   {occupe && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-                  {/* Répondre : l'enseignant, ou la direction à sa place. */}
-                  {(etat.vue === "enseignant" || etat.vue === "direction") && d.etat === "demandee" && (
+                  {/* Répondre : l'enseignant seul (Sadik, 12 déc.) ; la direction réattribue. */}
+                  {etat.vue === "enseignant" && d.etat === "demandee" && (
                     <Accepter d={d} modeles={etat.modeles} occupe={occupe} onAccepte={(modeleId) => void geste(d, { action: "accepter", modeleId })} />
                   )}
-                  {(etat.vue === "enseignant" || etat.vue === "direction") && d.etat === "demandee" && (
+                  {etat.vue === "enseignant" && d.etat === "demandee" && (
                     <button type="button" disabled={occupe} onClick={() => void decliner(d)} className={bouton}>
                       <X className="h-3.5 w-3.5" />
                       {t("recommandations_decliner")}
