@@ -106,26 +106,38 @@ proposé.
 
 ## 4. Le dérivé au nom de l'élève
 
-Réponse à la question de Sadik : **oui.** Un modèle porte des **champs**,
-écrits dans Word entre doubles accolades. La plateforme les remplace en
-copiant le modèle, et l'enseignant reçoit une lettre déjà au nom de
-l'élève :
+Réponse à la question de Sadik : **oui.** Les modèles de la direction
+(dossier du 12 déc. : huit lettres pour l'ENS Paris-Ulm, Sélection
+internationale Sciences — trois de mathématiques, trois de physique, deux
+d'informatique, une par enseignant) marquent déjà ce qui change d'une
+lettre à l'autre **entre crochets** : `[Prénom NOM élève]`, `[date]`,
+`[Nom de l’établissement]`, `[Prénom NOM professeur]`. La plateforme
+reprend cette écriture telle quelle : en copiant le modèle, elle remplace
+chaque champ qu'elle connaît, et l'enseignant reçoit une lettre déjà au
+nom de l'élève.
 
 | champ | ce qu'il devient |
 | --- | --- |
-| `{{prenom}}`, `{{nom}}`, `{{eleve}}` | le prénom, le nom, les deux |
-| `{{classe}}`, `{{niveau}}` | MP*, MP |
-| `{{annee}}` | 2026-2027 |
-| `{{organisme}}`, `{{precision}}` | l'organisme ; la précision de la demande |
-| `{{enseignant}}`, `{{matiere}}` | le nom de l'enseignant ; sa matière dans la classe de l'élève |
-| `{{date}}` | le jour de la copie, en toutes lettres (12 décembre 2026) |
+| `[Prénom NOM élève]` (ou `[Nom de l’élève]`, `[Élève]`) | Sami ADIB |
+| `[Prénom]`, `[Nom]` | le prénom ; le nom |
+| `[Classe]`, `[Niveau]`, `[Année]` | MP*, MP, 2026-2027 |
+| `[Organisme]`, `[Précision]` (ou `[Programme]`) | l'organisme ; la précision de la demande |
+| `[Prénom NOM professeur]` (ou `[Enseignant]`) | le nom de l'enseignant |
+| `[Matière]` | sa matière dans la classe de l'élève |
+| `[date]` | le jour de la copie, en toutes lettres : 12 décembre 2026 |
+| `[Nom de l’établissement]` | le nom du centre, tel que la configuration le déclare (`nom_du_centre`) |
 
-La mise en forme du champ (gras, police, taille) passe au texte qui le
-remplace. Un champ inconnu reste tel quel, visible, pour que l'enseignant
-le corrige. Un modèle sans champ est copié tel quel.
+Les libellés se lisent sans tenir compte des majuscules, des accents ni de
+l'apostrophe. La mise en forme du champ (gras, police, taille) passe au
+texte qui le remplace. **Un crochet que la plateforme ne connaît pas reste
+tel quel**, visible dans la lettre, pour que l'enseignant le corrige ; de
+même un champ connu sans valeur (le nom du centre, tant qu'il n'est pas
+déclaré). L'onglet *Modèles* montre, pour chaque modèle, les champs qu'il
+porte, et signale ceux qu'il ne connaît pas.
 
-La plateforme ne connaît pas le genre des élèves : *il/elle*,
-*M./Mme* restent à l'enseignant, ou à un modèle qui les évite.
+La plateforme ne connaît pas le genre des élèves : les modèles du centre
+l'écrivent au masculin (« cet élève », « lui permettre ») ; l'enseignant
+l'accorde.
 
 ## 5. Qui fait quoi
 
@@ -175,17 +187,16 @@ livré.
 
 ## 8. Où vivent les fichiers
 
-Dans le **Drive du centre** (0.21), comme les pièces des publications et
-du TIPE, et non dans le *Files* personnel de chacun :
+- **Les modèles** : dans le Drive du centre (0.21), un dossier
+  `recommandations/Modèles/`, que la direction modifie aussi depuis
+  *Files* ; la plateforme lit toujours la version courante.
+- **Les lettres** : dans le *Files* de l'enseignant, comme ses
+  publications depuis 0.42 (lot 10.4) — `Recommandations/<année>/`, un
+  fichier par lettre, nommé `NOM Prénom — Organisme.docx`, et son PDF à
+  côté une fois remise. Le dossier est partagé en lecture à la direction.
+  L'enseignant les retrouve dans *Files* comme dans l'écran.
 
-- les modèles : un dossier nouveau, à la direction,
-  `direction/Recommandations/Modèles/` ;
-- les lettres : le dossier de l'enseignant,
-  `professeurs/<lui>/Recommandations/<année>/`, un fichier par lettre,
-  nommé `NOM Prénom — Organisme.docx`, et son PDF à côté une fois remise.
-
-L'enseignant retrouve aussi ses lettres dans *Files*. La direction les
-lit. L'élève n'entre pas dans ces dossiers : le PDF lui est servi par
+L'élève n'entre dans aucun de ces dossiers : le PDF lui est servi par
 l'écran, sous son nom seul.
 
 ## 9. Ce qu'on ne fait pas
@@ -200,12 +211,14 @@ l'écran, sous son nom seul.
 
 ## 10. Lots
 
-1. **Organismes et modèles** : la liste des organismes ; déposer un
-   `.docx`, le nommer, viser un enseignant ou un organisme, le retirer
-   (avec confirmation). Direction seule.
-2. **Le dérivé** : la copie du modèle aux champs remplis (§ 4), éprouvée
-   sur des modèles Word réels, y compris des champs que Word coupe en
+1. **Le dérivé** : la copie du modèle aux champs remplis (§ 4), éprouvée
+   sur les huit modèles du centre, et sur des champs que Word coupe en
    morceaux en les enregistrant.
+2. **Organismes et modèles** : l'écran *Recommandations* et son onglet
+   *Modèles* ; la liste des organismes ; déposer un `.docx`, le nommer,
+   viser un enseignant ou un organisme, le retirer (avec confirmation) ;
+   ses champs ; le nom du centre en configuration. Direction seule. À az,
+   les huit modèles posés avec leurs enseignants.
 3. **La demande de la direction** : la lettre naît dans le dossier de
    l'enseignant ; la liste de la direction ; les droits de l'écran.
 4. **La demande de l'élève** : demander, retirer ; l'enseignant accepte

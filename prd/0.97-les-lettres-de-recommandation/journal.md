@@ -26,3 +26,18 @@
   remplacer. `jszip` est déjà dans les dépendances.
 - **Contradiction** : `personnes` n'a pas de genre ; pas de champ
   il/elle, M./Mme (plan § 4).
+- **Contradiction** : les modèles réels (8 `.docx`, ENS Ulm SIS) marquent
+  les champs entre crochets (`[Prénom NOM élève]`, `[date]`,
+  `[Nom de l’établissement]`, `[Prénom NOM professeur]`), non `{{…}}` ;
+  le plan § 4 prend les crochets. Ces fichiers ont chaque champ dans un
+  seul `<w:t>` (générés hors Word) : la coupe en runs est éprouvée par un
+  test synthétique.
+- **Contradiction** : aucune configuration ne porte le nom du centre ;
+  clé `nom_du_centre` ajoutée, champ laissé visible tant qu'elle manque.
+- **Chemin écarté** : lettres dans le Drive du centre
+  (`professeurs/<lui>/…`). Depuis 0.42 lot 10.4, ce qui est à
+  l'enseignant vit dans son propre compte ; les lettres y vont
+  (`Recommandations/<année>/`), écrites au nom de l'enseignant
+  (`jetonAuNomDe`), éditées par WOPI `kind: "file"` sans rien de neuf.
+  Les modèles restent au Drive du centre (`recommandations/Modèles/`),
+  la racine `direction/` n'existant pas.
