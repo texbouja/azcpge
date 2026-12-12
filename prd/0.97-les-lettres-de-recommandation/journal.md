@@ -80,3 +80,18 @@
 - Écueil connu : OnlyOffice enregistre la lettre à la fermeture de
   l'éditeur (WOPI `PutFile`) ; remettre éditeur ouvert fige la version
   d'avant. Le `title` de *Remettre* le dit.
+
+## 12 déc. 2026 — recette
+
+- **Contradiction.** Le plan tenait « rôle `tutor` = enseignant ». Le socle
+  ne lit `tutor` que d'une **affectation** de classe ou d'une cohorte animée
+  (`lib/sis/roles.ts`, `estTuteur`) ; sans elle, le compte est lu élève et
+  l'écran lui montre le formulaire de demande. Un enseignant sans
+  affectation de l'année ne peut donc pas répondre. Le professeur de
+  recette a reçu une affectation sur la classe *Recette*.
+- **Contradiction.** `reco_demandes.modele_id` pointe sur `reco_modeles` :
+  un modèle qui avait servi ne se retirait plus (503), et l'ancien ordre
+  effaçait le fichier avant d'échouer sur la ligne. Les lettres oublient
+  désormais le modèle, et la ligne part avant le fichier.
+- **Chemin écarté.** Effacer les traces de la recette : `traces` est en
+  ajout seul (déclencheur `traces_ajout_seul`). Elles restent.

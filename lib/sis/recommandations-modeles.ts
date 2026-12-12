@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { etablissements, inscriptions, lmsDossiers, personnes, recoModeles, recoOrganismes } from '@/db/schema';
+import { etablissements, inscriptions, lmsDossiers, personnes, recoDemandes, recoModeles, recoOrganismes } from '@/db/schema';
 import { droitsDesTaches, oublierLesDroits } from '@/lib/mur/droits-des-taches';
 import { compteLms, creer, ECRITURE, lireNoeuds, nomLibre, supprimer, tousLesNoeuds, TOUT, type Droits } from '@/lib/lms/fichiers';
 import { GROUPE_DIRECTION } from '@/lib/lms/groupes';
@@ -138,9 +138,15 @@ export async function modifierUnModele(base: Base, id: string, vise: { nom: stri
 export async function retirerUnModele(base: Base, domaine: string, id: string): Promise<void> {
   const [m] = await base.select({ noeud: recoModeles.noeud }).from(recoModeles).where(eq(recoModeles.id, id)).limit(1);
   if (!m) throw new ModeleRefuse('modele_inconnu');
+  // Les lettres nées du modèle gardent leur texte : elles en oublient le nom.
+  // La ligne part avant le fichier, pour qu'un échec ne laisse pas un modèle
+  // sans fichier.
+  await base.transaction(async (tx) => {
+    await tx.update(recoDemandes).set({ modeleId: null }).where(eq(recoDemandes.modeleId, id));
+    await tx.delete(recoModeles).where(eq(recoModeles.id, id));
+  });
   const ctx = await contexte(domaine);
   await supprimer(ctx.creds, ctx.lmsId, [m.noeud]);
-  await base.delete(recoModeles).where(eq(recoModeles.id, id));
 }
 
 /** **Le fichier courant d'un modèle**, lu au nom du centre. */
