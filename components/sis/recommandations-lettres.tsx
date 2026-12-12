@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Check, Download, FileText, Loader2, PenLine, Plus, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -58,6 +58,9 @@ type Confirmer = ReturnType<typeof useConfirmDialog>["confirm"];
 const entetes = () => getActiveAccountSlotHeaders();
 const json = () => ({ "Content-Type": "application/json", ...entetes() });
 const champ = "rounded-md border border-border bg-background px-2 py-1 text-sm";
+/** Un jour mural (`2027-01-15`), écrit sans fuseau emprunté. */
+const jourCourt = (j: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(Date.UTC(+j.slice(0, 4), +j.slice(5, 7) - 1, +j.slice(8, 10))));
 const bouton = "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-50";
 const ETATS: Etat[] = ["demandee", "declinee", "a_ecrire", "rouverte", "remise"];
 
@@ -76,6 +79,7 @@ async function telecharger(id: string, quoi: "pdf" | "docx", repli: string) {
 
 export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: Agir; confirm: Confirmer }) {
   const t = useTranslations("sis");
+  const locale = useLocale();
   const client = useAuthStore((s) => s.client);
   const [classe, setClasse] = useEtatDeLEcran("classe");
   const [enseignant, setEnseignant] = useEtatDeLEcran("enseignant");
@@ -167,7 +171,7 @@ export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: A
                     {d.precision && <span>· {d.precision}</span>}
                     {d.dateLimite && (
                       <span className="tabular-nums" title={t("recommandations_date_limite")}>
-                        · {d.dateLimite}
+                        · {jourCourt(d.dateLimite, locale)}
                       </span>
                     )}
                     {d.modele && <span title={t("recommandations_modele")}>· {d.modele}</span>}
@@ -311,7 +315,7 @@ function Formulaire({ etat, agir, onFerme }: { etat: EtatDesLettres; agir: Agir;
 
   return (
     <form
-      className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-2"
+      className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-md border border-border p-3 sm:grid-cols-2 [&_input]:min-w-0 [&_select]:w-full [&_select]:min-w-0"
       onSubmit={(e) => {
         e.preventDefault();
         void envoyer();
@@ -363,7 +367,7 @@ function Formulaire({ etat, agir, onFerme }: { etat: EtatDesLettres; agir: Agir;
           )
         )}
       </select>
-      <input aria-label={t("recommandations_precision")} placeholder={t("recommandations_precision")} value={precision} onChange={(e) => setPrecision(e.target.value)} className={champ} />
+      <input aria-label={t("recommandations_precision")} placeholder={t("recommandations_precision")} value={precision} onChange={(e) => setPrecision(e.target.value)} className={cn(champ, "w-full")} />
       <label className="flex items-center gap-2 text-sm">
         <span className="text-muted-foreground">{t("recommandations_date_limite")}</span>
         <input type="date" value={dateLimite} onChange={(e) => setDateLimite(e.target.value)} className={champ} />
