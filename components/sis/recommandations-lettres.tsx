@@ -38,6 +38,7 @@ interface Demande {
   modele: string | null;
   lettre: { compte: string; noeud: string; nom: string } | null;
   aPdf: boolean;
+  adresseEnseignant?: string | null;
 }
 
 export interface EtatDesLettres {
@@ -168,6 +169,11 @@ export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: A
                     {etat.vue !== "eleve" && <span className="font-medium">{d.eleve}</span>}
                     {etat.vue !== "eleve" && d.classe && <span className="text-xs text-muted-foreground">{d.classe}</span>}
                     {etat.vue !== "enseignant" && <span className={etat.vue === "eleve" ? "font-medium" : "text-sm"}>{d.enseignant}</span>}
+                    {d.adresseEnseignant && (
+                      <a href={`mailto:${d.adresseEnseignant}`} title={t("recommandations_adresse_enseignant")} className="break-all text-sm text-primary hover:underline">
+                        {d.adresseEnseignant}
+                      </a>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                     <span>{d.organisme}</span>

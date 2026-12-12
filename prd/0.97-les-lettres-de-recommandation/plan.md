@@ -191,7 +191,9 @@ qui le concerne :
   l'organisme envoie au professeur le lien où il dépose lui-même sa lettre
   (Sadik, 12 déc.) ;
 - **l'élève** : *Demander une lettre*, ses demandes et leur état, ses
-  lettres remises (*Télécharger*) ;
+  lettres remises (*Télécharger*) ; sous le nom du professeur, une fois la
+  demande acceptée, son adresse externe — celle que les plateformes des
+  organismes demandent (Sadik, 12 déc.) ;
 - **l'administration** (`staff`) : le même écran que la direction, en
   écriture (Sadik, 12 déc.).
 

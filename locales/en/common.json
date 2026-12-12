@@ -5310,6 +5310,7 @@
     "recommandations_erreur_enseignant_inconnu": "Teacher not found.",
     "recommandations_apercu_pdf_aide": "The letter as it stands, as a PDF, without handing it in",
     "recommandations_date_depassee": "Deadline passed",
+    "recommandations_adresse_enseignant": "The teacher’s address, for the organisation",
     "recommandations_onglet_modeles": "Templates",
     "recommandations_onglet_organismes": "Institutions",
     "recommandations_onglet_etablissements": "Schools",

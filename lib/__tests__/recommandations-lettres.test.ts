@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enseignantsPourLEleve, jourOuRien, nomDuFichier } from '@/lib/sis/recommandations-lettres';
+import { enseignantsPourLEleve, estAcceptee, jourOuRien, nomDuFichier } from '@/lib/sis/recommandations-lettres';
 
 describe('nomDuFichier', () => {
   it('range le nom avant le prénom, comme les listes du centre', () => {
@@ -31,5 +31,12 @@ describe('jourOuRien', () => {
     expect(jourOuRien('2027-01-15')).toBe('2027-01-15');
     expect(jourOuRien('15/01/2027')).toBeNull();
     expect(jourOuRien(null)).toBeNull();
+  });
+});
+
+describe("l'adresse de l'enseignant, pour l'élève", () => {
+  it('ne se donne qu’une fois la demande acceptée', () => {
+    expect(['demandee', 'declinee'].map(estAcceptee)).toEqual([false, false]);
+    expect(['a_ecrire', 'remise', 'rouverte'].map(estAcceptee)).toEqual([true, true, true]);
   });
 });

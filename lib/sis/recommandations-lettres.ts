@@ -111,7 +111,16 @@ export interface LigneDeDemande {
   /** Le document Word, pour l'éditeur de l'enseignant. */
   lettre: { compte: string; noeud: string; nom: string } | null;
   aPdf: boolean;
+  /**
+   * L'adresse externe de l'enseignant, pour l'élève seul et une fois sa
+   * demande acceptée : les plateformes des organismes la demandent
+   * (Sadik, 12 déc.). Un enseignant qui décline ne la donne pas.
+   */
+  adresseEnseignant: string | null;
 }
+
+/** Une demande acceptée : l'enseignant écrit, a remis, ou a rouvert. Pur. */
+export const estAcceptee = (etat: string) => etat === 'a_ecrire' || etat === 'remise' || etat === 'rouverte';
 
 /** Les demandes de l'année que ce regard voit. */
 export async function demandesDuRegard(base: Base, r: Regard): Promise<LigneDeDemande[]> {
@@ -132,7 +141,7 @@ export async function demandesDuRegard(base: Base, r: Regard): Promise<LigneDeDe
   if (!lignes.length) return [];
   const ids = [...new Set(lignes.flatMap((l) => [l.d.eleveId, l.d.enseignantId]))];
   const gens = new Map(
-    (await base.select({ id: personnes.id, prenom: personnes.prenom, nom: personnes.nom, etab: etablissements.nom }).from(personnes).leftJoin(etablissements, eq(etablissements.id, personnes.etablissementId)).where(inArray(personnes.id, ids))).map((p) => [p.id, p])
+    (await base.select({ id: personnes.id, prenom: personnes.prenom, nom: personnes.nom, externe: personnes.mailSecondaire, etab: etablissements.nom }).from(personnes).leftJoin(etablissements, eq(etablissements.id, personnes.etablissementId)).where(inArray(personnes.id, ids))).map((p) => [p.id, p])
   );
   const classesDes = new Map(
     (
@@ -167,7 +176,8 @@ export async function demandesDuRegard(base: Base, r: Regard): Promise<LigneDeDe
     remiseLe: d.remiseLe?.toISOString() ?? null,
     modele: montreLaLettre ? modele : null,
     lettre: montreLaLettre && d.lettreCompte && d.lettreNoeud ? { compte: d.lettreCompte, noeud: d.lettreNoeud, nom: nomDuFichier(nom(d.eleveId), organisme) } : null,
-    aPdf: !!d.pdfNoeud
+    aPdf: !!d.pdfNoeud,
+    adresseEnseignant: r.vue === 'eleve' && estAcceptee(d.etat) ? (gens.get(d.enseignantId)?.externe ?? null) : null
   }));
 }
 
