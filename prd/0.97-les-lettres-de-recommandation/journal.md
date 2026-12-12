@@ -116,3 +116,7 @@
   repassent à Abulcasis. Deux lettres déjà nées pour l'un d'eux portaient
   « CPGE Al Zahrawi » : le texte appartient à l'enseignant, il n'a pas été
   touché.
+- **Question.** Les deux lettres nées « CPGE Al Zahrawi » pour H. ABDI ?
+  Sadik (12 déc.) : les remplacer par des versions corrigées. Seul
+  l'en-tête a changé, dans le même document chez chaque enseignant
+  (`scripts/az/reco-abdi-etablissement.ts`) ; aucune n'était remise.
