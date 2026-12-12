@@ -250,7 +250,7 @@ function Modeles({ etat, agir, confirm }: { etat: Etat; agir: Agir; confirm: Con
                 className="w-full lg:w-72"
                 onPose={(v) => v && void viser(m, { nom: v })}
               />
-              <div className="flex flex-wrap gap-2">
+              <div className="flex min-w-0 flex-wrap gap-2 [&_select]:min-w-0 [&_select]:max-w-full">
                 <select
                   aria-label={t("recommandations_enseignant")}
                   value={m.enseignantId ?? ""}
