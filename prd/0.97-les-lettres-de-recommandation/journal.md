@@ -109,3 +109,10 @@
   (*Accepter*, *Décliner*). Retiré (Sadik, 12 déc.) : l'élève lisait
   *acceptée* une demande que le professeur n'avait pas vue. Les six
   acceptations déjà faites l'avaient toutes été par le professeur.
+- **Contradiction.** Le classeur `listeeleve2a.xlsx` donnait les classes
+  suivies, non les centres (Sadik, 12 déc.). L'affiliation vient du
+  fichier du conseil du T1 (classe d'affiliation *MP\** ou *MPSI 1*,
+  rapprochée par code d'inscription, 175 sur 175) : sept élèves de MP\*
+  repassent à Abulcasis. Deux lettres déjà nées pour l'un d'eux portaient
+  « CPGE Al Zahrawi » : le texte appartient à l'enseignant, il n'a pas été
+  touché.

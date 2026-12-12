@@ -156,11 +156,11 @@ cesser d'être d'Abulcasis. **L'établissement est donc celui de l'élève, non
 celui de sa classe** : il se pose sur l'élève, une fois, et la lettre signe
 de son nom.
 
-- Les deux listes officielles de deuxième année (`listeeleve2a.xlsx`, une
-  feuille par centre, 12 déc.) font foi : Al Zahrawi 31, toute la MP* ;
-  Abulcasis 57, les MP1 et MP2. Elles remplacent une première liste PDF,
-  fausse. **Toute la MPSI1 est d'Al Zahrawi** (Sadik) ; tout autre élève,
-  les ECS compris, est d'Abulcasis.
+- **L'affiliation fait foi, non la classe suivie** : celle du fichier du
+  conseil de classe du premier trimestre (12 déc.). Est d'Al Zahrawi
+  l'élève affilié en *MP\** ou en *MPSI 1* : 24 en MP\*, 24 en MPSI1 ;
+  sept élèves qui suivent la MP\* sont d'Abulcasis. Tout autre élève, les
+  ECS comprises, est d'Abulcasis. Le fichier ne sert qu'à cela.
 - L'onglet *Établissements* montre le nom officiel de chacun, que la
   direction corrige, et ses élèves de l'année.
 
