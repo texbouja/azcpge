@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { lmsDossiers, personnes, recoModeles, recoOrganismes } from '@/db/schema';
+import { etablissements, inscriptions, lmsDossiers, personnes, recoModeles, recoOrganismes } from '@/db/schema';
 import { droitsDesTaches, oublierLesDroits } from '@/lib/mur/droits-des-taches';
 import { compteLms, creer, ECRITURE, lireNoeuds, nomLibre, supprimer, tousLesNoeuds, TOUT, type Droits } from '@/lib/lms/fichiers';
 import { GROUPE_DIRECTION } from '@/lib/lms/groupes';
@@ -260,4 +260,22 @@ export async function enseignantsDuCentre(base: Base) {
     .where(eq(personnes.statut, 'enseignant'))
     .orderBy(asc(personnes.nom), asc(personnes.prenom));
   return p.map((x) => ({ id: x.id, nom: nomAffiche(x.prenom, x.nom) }));
+}
+
+/**
+ * **Les établissements**, et leurs élèves de l'année (0.97) : ceux de
+ * deuxième année, que les lettres concernent, et tous.
+ */
+export async function listeDesEtablissements(base: Base, annee: string) {
+  const etabs = await base.select({ id: etablissements.id, nom: etablissements.nom }).from(etablissements).orderBy(asc(etablissements.nom));
+  const inscrits = await base
+    .select({ etablissementId: personnes.etablissementId, anneeDeCycle: inscriptions.anneeDeCycle })
+    .from(inscriptions)
+    .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+    .where(eq(inscriptions.annee, annee));
+  const compte = (id: string | null, deuxieme: boolean) => inscrits.filter((i) => i.etablissementId === id && (!deuxieme || i.anneeDeCycle === 2)).length;
+  return {
+    etablissements: etabs.map((e) => ({ ...e, eleves: compte(e.id, false), deuxiemeAnnee: compte(e.id, true) })),
+    sansEtablissement: { eleves: compte(null, false), deuxiemeAnnee: compte(null, true) }
+  };
 }

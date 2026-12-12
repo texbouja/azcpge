@@ -48,3 +48,20 @@
   nulle part ; laissé vide à az, à saisir par la direction dans l'onglet
   *Modèles* — d'ici là `[Nom de l’établissement]` reste visible dans les
   lettres.
+- **Chemin écarté** : un nom de centre unique (`nom_du_centre`, lot 2).
+  Deux institutions (Al Zahrawi, Abulcasis) ; l'établissement suit
+  l'élève, non la classe (Sadik). Remplacé par `etablissements` et
+  `personnes.etablissement_id` (migration 0204) ; la clé n'avait jamais
+  été posée.
+- **Contradiction** : la liste officielle d'Al Zahrawi
+  (`LISTE_ELEVES_AL_ZAHRAWI.pdf`, 24 codes, tous trouvés) couvre 20 MP*
+  et 4 MP1, aucun MPSI1 ; 11 élèves de MP* n'y sont pas. Sadik : toute la
+  MPSI1 est d'Al Zahrawi ; seuls les 2ᵉ années sont concernés par les
+  lettres.
+- **Contradiction** : « je n'ai pas pu modifier l'établissement dans la
+  dernière colonne » — aucune écriture n'a atteint le serveur (nginx : des
+  GET seulement). La colonne montrait les champs détectés du modèle comme
+  des étiquettes encadrées, lues comme des réglages. Rendues en données
+  (« Champs : … »), chacune avec un `title` qui dit ce qui la remplit.
+- **Question** (Sadik) : « CPE Abulcasis » dans le message ; posé
+  « CPGE Abulcasis », corrigeable dans l'onglet *Établissements*.

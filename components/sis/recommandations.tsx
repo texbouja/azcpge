@@ -30,13 +30,15 @@ interface Modele {
 
 interface Etat {
   peutEcrire: boolean;
-  nomDuCentre: string | null;
+  annee: string;
+  etablissements: Array<{ id: string; nom: string; eleves: number; deuxiemeAnnee: number }>;
+  sansEtablissement: { eleves: number; deuxiemeAnnee: number };
   modeles: Modele[];
   organismes: Array<{ id: string; nom: string; modeles: number }>;
   enseignants: Array<{ id: string; nom: string }>;
 }
 
-type Onglet = "modeles" | "organismes";
+type Onglet = "modeles" | "organismes" | "etablissements";
 
 const entetes = () => getActiveAccountSlotHeaders();
 const json = () => ({ "Content-Type": "application/json", ...entetes() });
@@ -91,7 +93,7 @@ export function Recommandations() {
     );
   }
 
-  const choisi: Onglet = onglet === "organismes" ? "organismes" : "modeles";
+  const choisi: Onglet = onglet === "organismes" || onglet === "etablissements" ? onglet : "modeles";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -99,7 +101,7 @@ export function Recommandations() {
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 pt-3">
         <h2 className="hidden pb-2 text-base font-semibold sm:block">{t("ecran_recommandations")}</h2>
         <div role="tablist" className="flex gap-1">
-          {(["modeles", "organismes"] as const).map((o) => (
+          {(["modeles", "organismes", "etablissements"] as const).map((o) => (
             <button
               key={o}
               type="button"
@@ -126,8 +128,10 @@ export function Recommandations() {
       <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
         {choisi === "modeles" ? (
           <Modeles etat={etat} agir={agir} confirm={confirm} />
-        ) : (
+        ) : choisi === "organismes" ? (
           <Organismes etat={etat} agir={agir} confirm={confirm} />
+        ) : (
+          <Etablissements etat={etat} agir={agir} />
         )}
       </div>
     </div>
@@ -199,25 +203,13 @@ function Modeles({ etat, agir, confirm }: { etat: Etat; agir: Agir; confirm: Con
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground" title={t("recommandations_nom_du_centre_aide")}>
-            {t("recommandations_nom_du_centre")}
-          </span>
-          <TexteAPoser
-            label={t("recommandations_nom_du_centre")}
-            valeur={etat.nomDuCentre ?? ""}
-            desactive={!etat.peutEcrire}
-            className="w-64 max-w-full"
-            onPose={(v) => void agir("/api/sis/recommandations", { method: "PUT", headers: json(), body: JSON.stringify({ nomDuCentre: v }) })}
-          />
-        </label>
         {etat.peutEcrire && (
           <>
             <button
               type="button"
               onClick={() => fichier.current?.click()}
               disabled={envoi}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:ms-auto"
+              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50 ms-auto"
             >
               {envoi ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               {t("recommandations_deposer")}
@@ -282,13 +274,14 @@ function Modeles({ etat, agir, confirm }: { etat: Etat; agir: Agir; confirm: Con
                   <span className="text-destructive">{t("recommandations_fichier_perdu")}</span>
                 ) : (
                   <>
+                    <span className="text-muted-foreground">{t("recommandations_champs")}</span>
                     {(m.champs?.connus ?? []).map((c) => (
-                      <span key={c} className="rounded border border-border px-1.5 py-0.5 text-muted-foreground">
+                      <span key={c} title={t(`recommandations_champ_${c}_aide`)} className="cursor-default text-muted-foreground">
                         {t(`recommandations_champ_${c}`)}
                       </span>
                     ))}
                     {(m.champs?.inconnus ?? []).map((c) => (
-                      <span key={c} title={t("recommandations_champ_inconnu")} className="rounded border border-destructive/50 px-1.5 py-0.5 text-destructive">
+                      <span key={c} title={t("recommandations_champ_inconnu")} className="cursor-default text-destructive">
                         [{c}]
                       </span>
                     ))}
@@ -375,6 +368,36 @@ function Organismes({ etat, agir, confirm }: { etat: Etat; agir: Agir; confirm: 
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+/** **Les établissements** : le nom officiel que prend `[Nom de l’établissement]`, et leurs élèves de l'année. */
+function Etablissements({ etat, agir }: { etat: Etat; agir: Agir }) {
+  const t = useTranslations("sis");
+  return (
+    <div className="max-w-2xl space-y-3">
+      <ul className="divide-y divide-border rounded-md border border-border">
+        {etat.etablissements.map((e) => (
+          <li key={e.id} className="flex flex-wrap items-center gap-2 p-2">
+            <TexteAPoser
+              label={t("recommandations_etablissement")}
+              valeur={e.nom}
+              desactive={!etat.peutEcrire}
+              className="min-w-0 flex-1"
+              onPose={(v) => v && void agir("/api/sis/recommandations", { method: "PUT", headers: json(), body: JSON.stringify({ etablissementId: e.id, nom: v }) })}
+            />
+            <span className="text-xs tabular-nums text-muted-foreground" title={t("recommandations_eleves_aide", { annee: etat.annee })}>
+              {t("recommandations_n_eleves", { n: e.eleves, deux: e.deuxiemeAnnee })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {etat.sansEtablissement.eleves > 0 && (
+        <p className="text-xs tabular-nums text-destructive">
+          {t("recommandations_sans_etablissement", { n: etat.sansEtablissement.eleves })}
+        </p>
       )}
     </div>
   );

@@ -55,13 +55,26 @@ export const personnes = pgTable(
     entreeLe: instant('entree_le'),
     creeLe: instant('cree_le')
       .notNull()
-      .default(sql`now()`)
+      .default(sql`now()`),
+    /**
+     * **L'établissement d'inscription** (0.97) — Al Zahrawi ou Abulcasis,
+     * deux institutions dans les mêmes locaux. Il ne suit pas la classe : un
+     * élève inscrit à Abulcasis peut suivre la MP* sans cesser d'en être.
+     * Nul : non déclaré.
+     */
+    etablissementId: text('etablissement_id').references(() => etablissements.id)
   },
   (table) => [
     uniqueIndex('personnes_email').on(table.email),
     index('personnes_statut').on(table.statut)
   ]
 );
+
+/** **Les établissements** du centre (0.97) : le nom officiel, tel qu'une lettre le signe. */
+export const etablissements = pgTable('etablissements', {
+  id: text('id').primaryKey(),
+  nom: text('nom').notNull()
+});
 
 export const classes = pgTable(
   'classes',

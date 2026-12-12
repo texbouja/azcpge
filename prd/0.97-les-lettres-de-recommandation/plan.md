@@ -42,6 +42,10 @@ Un domaine à lui, comme le TIPE : il prend le numéro suivant de la suite
 
 ## 2. Le déroulé
 
+**Seuls les élèves de deuxième année** sont concernés (Sadik, 12 déc.) :
+la direction ne demande une lettre que pour eux, et l'écran ne s'ouvre
+qu'à eux.
+
 ### Deux façons de demander
 
 **La direction demande.** Elle choisit l'élève, l'enseignant, l'organisme
@@ -125,19 +129,35 @@ nom de l'élève.
 | `[Prénom NOM professeur]` (ou `[Enseignant]`) | le nom de l'enseignant |
 | `[Matière]` | sa matière dans la classe de l'élève |
 | `[date]` | le jour de la copie, en toutes lettres : 12 décembre 2026 |
-| `[Nom de l’établissement]` | le nom du centre, tel que la configuration le déclare (`nom_du_centre`) |
+| `[Nom de l’établissement]` | l'établissement de l'élève : CPGE Al Zahrawi ou CPGE Abulcasis (§ 4 bis) |
 
 Les libellés se lisent sans tenir compte des majuscules, des accents ni de
 l'apostrophe. La mise en forme du champ (gras, police, taille) passe au
 texte qui le remplace. **Un crochet que la plateforme ne connaît pas reste
 tel quel**, visible dans la lettre, pour que l'enseignant le corrige ; de
-même un champ connu sans valeur (le nom du centre, tant qu'il n'est pas
-déclaré). L'onglet *Modèles* montre, pour chaque modèle, les champs qu'il
+même un champ connu sans valeur (l'établissement d'un élève qui n'en a
+pas). L'onglet *Modèles* montre, pour chaque modèle, les champs qu'il
 porte, et signale ceux qu'il ne connaît pas.
 
 La plateforme ne connaît pas le genre des élèves : les modèles du centre
 l'écrivent au masculin (« cet élève », « lui permettre ») ; l'enseignant
 l'accorde.
+
+## 4 bis. Les deux établissements
+
+Sadik, 12 déc. : le centre réunit deux institutions dans les mêmes locaux,
+**CPGE Al Zahrawi** et **CPGE Abulcasis**, sans séparation pédagogique. En
+principe Al Zahrawi tient la MP* et la MPSI1, Abulcasis les autres classes ;
+mais un élève inscrit à Abulcasis peut suivre la MP* en deuxième année sans
+cesser d'être d'Abulcasis. **L'établissement est donc celui de l'élève, non
+celui de sa classe** : il se pose sur l'élève, une fois, et la lettre signe
+de son nom.
+
+- La liste officielle d'Al Zahrawi (12 déc., 24 élèves de deuxième
+  année : 20 de MP*, 4 de MP1) fait foi pour la deuxième année ; **toute la
+  MPSI1 est d'Al Zahrawi** (Sadik) ; tout autre élève est d'Abulcasis.
+- L'onglet *Établissements* montre le nom officiel de chacun, que la
+  direction corrige, et ses élèves de l'année.
 
 ## 5. Qui fait quoi
 
@@ -217,8 +237,9 @@ l'écran, sous son nom seul.
 2. **Organismes et modèles** : l'écran *Recommandations* et son onglet
    *Modèles* ; la liste des organismes ; déposer un `.docx`, le nommer,
    viser un enseignant ou un organisme, le retirer (avec confirmation) ;
-   ses champs ; le nom du centre en configuration. Direction seule. À az,
-   les huit modèles posés avec leurs enseignants.
+   ses champs ; les établissements (§ 4 bis). Direction seule. À az, les
+   huit modèles posés avec leurs enseignants, les élèves rattachés à leur
+   établissement.
 3. **La demande de la direction** : la lettre naît dans le dossier de
    l'enseignant ; la liste de la direction ; les droits de l'écran.
 4. **La demande de l'élève** : demander, retirer ; l'enseignant accepte
