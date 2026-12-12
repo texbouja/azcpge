@@ -166,8 +166,7 @@ de son nom.
 
 | | modèles, organismes | demander | répondre | écrire, remettre, rouvrir | lire la lettre (Word) | télécharger le PDF |
 | --- | --- | --- | --- | --- | --- | --- |
-| la direction, `sisadmin@` | gérer | pour tout élève | à la place de l'enseignant | — | toutes | toutes |
-| la scolarité | — | — | — | — | — | — (voit la liste et les états) |
+| la direction, l'administration (`staff`, Sadik, 12 déc.), `sisadmin@` | gérer | pour tout élève | à la place de l'enseignant | — | toutes | toutes |
 | l'enseignant | — | — | les siennes | **les siennes** | les siennes | les siennes |
 | l'élève | — | **pour lui** | — | — | **jamais** | **les siennes, remises** |
 
@@ -191,7 +190,8 @@ qui le concerne :
   (Sadik, 12 déc.) ;
 - **l'élève** : *Demander une lettre*, ses demandes et leur état, ses
   lettres remises (*Télécharger*) ;
-- **la scolarité** : la liste, en lecture.
+- **l'administration** (`staff`) : le même écran que la direction, en
+  écriture (Sadik, 12 déc.).
 
 Les états : *demandée*, *déclinée*, *à écrire*, *remise*, *rouverte*.
 
@@ -205,7 +205,7 @@ livré.
 | --- | --- | --- |
 | reprendre une lettre remise | l'enseignant la rouvre et la remet ; le nouveau PDF remplace l'ancien ; l'élève est averti | une faute de frappe découverte tard ne doit pas passer par la direction |
 | champs à la copie | oui (§ 4) | c'est la question de Sadik |
-| la scolarité | voit la liste et les états, sans lire les lettres | elle suit les candidatures ; le contenu reste entre l'enseignant, la direction et l'élève |
+| l'administration | gère comme la direction, lettres comprises | Sadik, 12 déc. : « le même écran que la direction, y compris en édition » ; elle lisait d'abord la liste seule |
 | qui l'élève peut demander | tout enseignant du centre, les siens d'abord | une lettre se demande souvent au professeur de l'an passé |
 | plusieurs demandes | sans limite, y compris au même enseignant pour le même organisme | Sadik : « autant de demandes que nécessaire » |
 | les avis | l'enseignant reçoit une tâche dans *Mes tâches* (répondre, puis écrire ; échéance : la date limite) ; l'élève est averti quand on répond à sa demande et à chaque remise, sur la cloche et par courrier | la remise est le seul moment où l'élève a quelque chose à faire |
