@@ -13,114 +13,211 @@ Sadik, 12 déc. 2026 :
 > l'association enseignant/élève et y déposer le modèle .docx, le processus
 > se poursuit ensuite comme décrit ci-dessus. »
 
+Puis, le même jour :
+
+> « Laisser à l'élève la possibilité de choisir lui-même l'enseignant qu'il
+> veut, à l'image de l'encadrement TIPE. Pour un même organisme auquel sont
+> destinées les candidatures, un élève peut avoir besoin de plusieurs
+> lettres de recommandation. Il faut donc leur laisser la possibilité de
+> faire autant de demandes que nécessaire. »
+
+> « Dans la mesure où les modèles seront presque communs pour un prof donné
+> (que la direction fournira), y a-t-il moyen de générer dans la plateforme
+> un dérivé qui contienne le nom de l'élève ayant fait la demande ? »
+
 Un domaine à lui, comme le TIPE : il prend le numéro suivant de la suite
-`0.9x`.
+`0.9x`. Sadik a laissé à l'agent les arbitrages restants (§ 7).
 
-## 1. Le déroulé
+## 1. Les mots
 
-1. **La direction dépose les modèles.** Un modèle est un fichier Word
-   (`.docx`) : la lettre type d'un établissement destinataire (une école,
-   un programme), avec son nom et son adresse. Les modèles forment une
-   **bibliothèque** : un modèle déposé une fois sert à toutes les lettres
-   adressées au même établissement.
-2. **La direction demande une lettre.** Elle choisit **un élève, un
-   enseignant, un modèle**, et, si elle le veut, une **date limite**. La
-   plateforme copie le modèle : c'est désormais **la lettre**, à l'enseignant.
-3. **L'enseignant écrit la lettre.** Il la retrouve dans
-   *Recommandations*, l'ouvre dans l'éditeur de documents (OnlyOffice, déjà
-   en place) et la rédige comme dans Word. Il peut y revenir autant qu'il
-   veut.
-4. **L'enseignant remet la lettre.** Un bouton *Remettre* fige la lettre :
-   la plateforme en fait un **PDF**, avec le moteur de l'éditeur, pour que
-   le PDF reproduise fidèlement le document.
-5. **L'élève télécharge le PDF.** Dans *Recommandations*, il voit ses
-   lettres remises (l'établissement, l'enseignant, la date) et télécharge
-   chacune en PDF. Le reste, le dossier de candidature, se fait hors de la
-   plateforme.
+- **L'organisme** : à qui la lettre est adressée — une école, une
+  université, un programme. La direction en tient la liste.
+- **Le modèle** : un fichier Word (`.docx`) que la direction dépose. Il
+  peut viser un organisme, un enseignant, les deux, ou aucun.
+- **La demande** : un élève, un enseignant, un organisme. Elle naît de la
+  direction ou de l'élève.
+- **La lettre** : ce que la demande devient une fois acceptée — un
+  document Word, à l'enseignant, tiré du modèle et déjà rempli au nom de
+  l'élève.
 
-Un élève peut avoir plusieurs lettres : plusieurs établissements, plusieurs
-enseignants.
+## 2. Le déroulé
 
-## 2. Qui fait quoi
+### Deux façons de demander
 
-| | modèles | demander une lettre | écrire, remettre | lire la lettre (Word) | télécharger le PDF |
-| --- | --- | --- | --- | --- | --- |
-| la direction (et `sisadmin@`) | déposer, retirer | oui | — | toutes | toutes |
-| l'enseignant | — | — | **les siennes** | les siennes | les siennes |
-| l'élève | — | — | — | **jamais** | **les siennes, une fois remises** |
+**La direction demande.** Elle choisit l'élève, l'enseignant, l'organisme
+et, si elle le veut, une date limite. La lettre naît aussitôt : la
+direction n'a pas à attendre l'accord de l'enseignant.
 
-L'élève ne voit jamais la lettre en cours d'écriture ni le fichier Word :
-seulement le PDF remis. Un autre enseignant ne voit rien des lettres de ses
-collègues.
+**L'élève demande**, comme pour l'encadrement TIPE (0.90.2). Il choisit
+l'organisme, puis l'enseignant, et peut ajouter une précision (le
+programme, la formation visée) et une date limite. **L'enseignant
+accepte ou décline.** Accepter fait naître la lettre ; décliner rend la
+demande à l'élève, qui peut en adresser une autre à un autre enseignant.
 
-## 3. Les écrans
+- **Autant de demandes qu'il faut.** Un élève peut demander plusieurs
+  lettres pour le même organisme, à des enseignants différents ou au même
+  enseignant pour des programmes différents. Rien ne les limite.
+- **Tout enseignant du centre** peut être demandé. Ses enseignants de
+  l'année paraissent d'abord ; ceux des années précédentes, puis tous les
+  autres, ensuite. Un élève de MP peut ainsi demander une lettre à son
+  professeur de MPSI.
+- **L'élève peut retirer une demande** tant que l'enseignant n'a pas
+  répondu.
+- **La direction voit toutes les demandes.** Elle peut répondre à la
+  place d'un enseignant absent, ou réattribuer la demande à un autre.
+
+### La lettre, de sa naissance à sa remise
+
+1. **La lettre naît déjà remplie.** La plateforme prend le modèle qui
+   convient (§ 3) et le copie en remplaçant ses champs par le nom de
+   l'élève, sa classe, l'organisme, etc. (§ 4). Elle la range dans le
+   dossier de l'enseignant.
+2. **L'enseignant écrit la lettre.** Dans *Recommandations*, *Écrire*
+   l'ouvre dans l'éditeur de documents (OnlyOffice, déjà en place). Il la
+   modifie à son gré, tout compris : les champs remplis ne sont plus que
+   du texte. Il y revient autant qu'il veut.
+3. **L'enseignant remet la lettre.** *Remettre* fige la lettre : la
+   plateforme en fait un **PDF**, avec le moteur de l'éditeur, pour un
+   rendu fidèle au document.
+4. **L'élève télécharge le PDF.** Il voit ses lettres remises (organisme,
+   enseignant, date) et télécharge chacune en PDF. Le dossier de
+   candidature se fait ensuite hors de la plateforme.
+5. **Une lettre remise peut être reprise.** L'enseignant la *rouvre*, la
+   corrige et la remet de nouveau. Le nouveau PDF remplace l'ancien, et
+   l'élève est averti. Tant qu'elle est rouverte, l'élève garde le PDF
+   précédent.
+
+## 3. Les modèles
+
+La direction les dépose dans un onglet *Modèles*. Un modèle porte un nom
+et peut viser :
+
+- **un enseignant** : sa lettre type, celle qu'il emploie pour tous ;
+- **un organisme** : l'en-tête, l'adresse, la formule qu'il attend ;
+- **les deux**, ou **aucun** : le modèle général du centre.
+
+**La demande prend le modèle le plus précis** : celui de cet enseignant
+pour cet organisme, sinon celui de l'enseignant, sinon celui de
+l'organisme, sinon le modèle général. Sans aucun modèle, la demande ne
+peut pas naître : l'écran le signale à la direction.
+
+À l'acceptation, l'enseignant peut choisir **un autre modèle** que celui
+proposé.
+
+## 4. Le dérivé au nom de l'élève
+
+Réponse à la question de Sadik : **oui.** Un modèle porte des **champs**,
+écrits dans Word entre doubles accolades. La plateforme les remplace en
+copiant le modèle, et l'enseignant reçoit une lettre déjà au nom de
+l'élève :
+
+| champ | ce qu'il devient |
+| --- | --- |
+| `{{prenom}}`, `{{nom}}`, `{{eleve}}` | le prénom, le nom, les deux |
+| `{{classe}}`, `{{niveau}}` | MP*, MP |
+| `{{annee}}` | 2026-2027 |
+| `{{organisme}}`, `{{precision}}` | l'organisme ; la précision de la demande |
+| `{{enseignant}}`, `{{matiere}}` | le nom de l'enseignant ; sa matière dans la classe de l'élève |
+| `{{date}}` | le jour de la copie, en toutes lettres (12 décembre 2026) |
+
+La mise en forme du champ (gras, police, taille) passe au texte qui le
+remplace. Un champ inconnu reste tel quel, visible, pour que l'enseignant
+le corrige. Un modèle sans champ est copié tel quel.
+
+La plateforme ne connaît pas le genre des élèves : *il/elle*,
+*M./Mme* restent à l'enseignant, ou à un modèle qui les évite.
+
+## 5. Qui fait quoi
+
+| | modèles, organismes | demander | répondre | écrire, remettre, rouvrir | lire la lettre (Word) | télécharger le PDF |
+| --- | --- | --- | --- | --- | --- | --- |
+| la direction, `sisadmin@` | gérer | pour tout élève | à la place de l'enseignant | — | toutes | toutes |
+| la scolarité | — | — | — | — | — | — (voit la liste et les états) |
+| l'enseignant | — | — | les siennes | **les siennes** | les siennes | les siennes |
+| l'élève | — | **pour lui** | — | — | **jamais** | **les siennes, remises** |
+
+L'élève ne voit jamais la lettre en cours d'écriture, ni le fichier Word.
+Un enseignant ne voit rien des lettres de ses collègues.
+
+## 6. Les écrans
 
 *SIS › Scolarité › Recommandations*, un seul écran, qui montre à chacun ce
 qui le concerne :
 
-- **la direction** : la liste des lettres (élève, classe, enseignant,
-  établissement, date limite, état : *à écrire*, *remise*), filtrable par
-  classe, enseignant et état ; *Demander une lettre* ; un onglet *Modèles*
-  pour la bibliothèque ;
-- **l'enseignant** : ses lettres, *Écrire* (ouvre l'éditeur) et *Remettre* ;
-- **l'élève** : ses lettres remises, *Télécharger (PDF)*.
+- **la direction** : la liste des demandes et des lettres (élève, classe,
+  enseignant, organisme, date limite, état), filtrable par classe,
+  enseignant, organisme et état ; *Demander une lettre* ; les onglets
+  *Modèles* et *Organismes* ;
+- **l'enseignant** : les demandes qui l'attendent (*Accepter*,
+  *Décliner*), puis ses lettres (*Écrire*, *Remettre*, *Rouvrir*) ;
+- **l'élève** : *Demander une lettre*, ses demandes et leur état, ses
+  lettres remises (*Télécharger*) ;
+- **la scolarité** : la liste, en lecture.
 
-## 4. Où vivent les fichiers
+Les états : *demandée*, *déclinée*, *à écrire*, *remise*, *rouverte*.
+
+L'écran suit la règle de la maison : des intitulés et des boutons, sans
+phrase qui explique. Il se vérifie sur un téléphone avant d'être dit
+livré.
+
+## 7. Les arbitrages (tranchés par l'agent, 12 déc.)
+
+| question | choix | pourquoi |
+| --- | --- | --- |
+| reprendre une lettre remise | l'enseignant la rouvre et la remet ; le nouveau PDF remplace l'ancien ; l'élève est averti | une faute de frappe découverte tard ne doit pas passer par la direction |
+| champs à la copie | oui (§ 4) | c'est la question de Sadik |
+| la scolarité | voit la liste et les états, sans lire les lettres | elle suit les candidatures ; le contenu reste entre l'enseignant, la direction et l'élève |
+| qui l'élève peut demander | tout enseignant du centre, les siens d'abord | une lettre se demande souvent au professeur de l'an passé |
+| plusieurs demandes | sans limite, y compris au même enseignant pour le même organisme | Sadik : « autant de demandes que nécessaire » |
+| les avis | l'enseignant reçoit une tâche dans *Mes tâches* (répondre, puis écrire ; échéance : la date limite) ; l'élève est averti quand on répond à sa demande et à chaque remise, sur la cloche et par courrier | la remise est le seul moment où l'élève a quelque chose à faire |
+| les modèles | la direction seule les dépose | Sadik : « que la direction fournira » |
+| la date limite | facultative ; dépassée, la lettre se signale à l'enseignant et à la direction, sans rien bloquer | une candidature tardive reste possible |
+
+## 8. Où vivent les fichiers
 
 Dans le **Drive du centre** (0.21), comme les pièces des publications et
 du TIPE, et non dans le *Files* personnel de chacun :
 
-- les modèles : un dossier nouveau, à la direction, `direction/Recommandations/Modèles/` ;
+- les modèles : un dossier nouveau, à la direction,
+  `direction/Recommandations/Modèles/` ;
 - les lettres : le dossier de l'enseignant,
   `professeurs/<lui>/Recommandations/<année>/`, un fichier par lettre,
-  nommé `NOM Prénom — Établissement.docx`, et son PDF à côté une fois remise.
+  nommé `NOM Prénom — Organisme.docx`, et son PDF à côté une fois remise.
 
-L'enseignant retrouve donc aussi ses lettres dans *Files*. La direction les
+L'enseignant retrouve aussi ses lettres dans *Files*. La direction les
 lit. L'élève n'entre pas dans ces dossiers : le PDF lui est servi par
 l'écran, sous son nom seul.
 
-## 5. Ce qu'on ne fait pas
+## 9. Ce qu'on ne fait pas
 
-- **L'élève ne demande pas de lettre** sur la plateforme : la direction
-  crée la demande.
-- **Pas d'envoi à l'établissement** : l'élève joint le PDF à son dossier,
-  hors de la plateforme.
+- **Pas d'envoi à l'organisme** : l'élève joint le PDF à son dossier, hors
+  de la plateforme.
 - **Pas de signature électronique** : la lettre porte ce que l'enseignant
-  y met (une signature scannée qu'il colle dans le document, par exemple).
-- **Pas d'éditeur de modèles** sur la plateforme : un modèle se prépare
-  dans Word et se dépose.
+  y met (une signature scannée collée dans le document, par exemple).
+- **Pas d'éditeur de modèles** : un modèle se prépare dans Word et se
+  dépose.
+- **Pas de plafond** de demandes, par élève ou par enseignant.
 
-## 6. À trancher
+## 10. Lots
 
-1. **Une lettre remise peut-elle être reprise ?** Proposition : oui,
-   l'enseignant la *rouvre*, la corrige et la remet de nouveau ; le nouveau
-   PDF remplace l'ancien, et l'élève est averti. Sinon, une lettre remise
-   reste figée, et seule la direction peut la rouvrir.
-2. **Remplir le modèle à l'avance ?** Proposition : le modèle peut porter
-   des champs, `{{eleve}}`, `{{classe}}`, `{{enseignant}}`,
-   `{{matiere}}`, `{{date}}`, que la plateforme remplit en copiant le
-   modèle ; l'enseignant n'a plus qu'à écrire le corps. Sans champs, le
-   modèle est copié tel quel.
-3. **La scolarité** (rôle distinct de la direction) : lit-elle les lettres,
-   en demande-t-elle ? Proposition : comme la direction, si elle aide aux
-   candidatures, sinon rien.
-4. **Les avis** : proposition, l'enseignant reçoit une tâche dans *Mes
-   tâches* à la demande (échéance : la date limite), et l'élève est averti
-   à la remise, sur la cloche et par courrier.
-
-## 7. Lots
-
-1. **La bibliothèque des modèles** : déposer un `.docx`, le nommer
-   (l'établissement), le retirer, avec confirmation. Direction seule.
-2. **La demande** : choisir l'élève, l'enseignant, le modèle, la date
-   limite ; la copie dans le dossier de l'enseignant ; la liste de la
-   direction. Les droits de l'écran.
-3. **L'écriture** : la liste de l'enseignant, *Écrire* ouvre la lettre dans
-   l'éditeur.
-4. **La remise** : *Remettre*, le PDF figé par OnlyOffice ; la liste de
-   l'élève et son téléchargement.
-5. **Les avis** (selon § 6.4) et la reprise d'une lettre (selon § 6.1).
-6. **Le tutoriel** : « Demander une lettre de recommandation », « Écrire
-   une lettre de recommandation », « Télécharger ses lettres ».
+1. **Organismes et modèles** : la liste des organismes ; déposer un
+   `.docx`, le nommer, viser un enseignant ou un organisme, le retirer
+   (avec confirmation). Direction seule.
+2. **Le dérivé** : la copie du modèle aux champs remplis (§ 4), éprouvée
+   sur des modèles Word réels, y compris des champs que Word coupe en
+   morceaux en les enregistrant.
+3. **La demande de la direction** : la lettre naît dans le dossier de
+   l'enseignant ; la liste de la direction ; les droits de l'écran.
+4. **La demande de l'élève** : demander, retirer ; l'enseignant accepte
+   (et choisit au besoin un autre modèle) ou décline ; la direction répond
+   ou réattribue.
+5. **L'écriture et la remise** : *Écrire* ouvre la lettre dans l'éditeur ;
+   *Remettre* en tire le PDF ; *Rouvrir* ; la liste et le téléchargement de
+   l'élève.
+6. **Les avis** : les tâches de l'enseignant, les avis de l'élève, la date
+   limite dépassée.
+7. **Le tutoriel** : « Demander une lettre de recommandation » (élève, et
+   direction), « Écrire une lettre de recommandation », « Préparer un
+   modèle de lettre ».
 
 Chaque lot se vérifie sur téléphone avant d'être dit livré.
