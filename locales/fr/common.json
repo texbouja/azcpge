@@ -5308,6 +5308,7 @@
     "recommandations_erreur_demande_inconnue": "Demande introuvable.",
     "recommandations_erreur_organisme_inconnu": "Organisme introuvable.",
     "recommandations_erreur_enseignant_inconnu": "Enseignant introuvable.",
+    "recommandations_apercu_pdf_aide": "La lettre telle qu’elle est, en PDF, sans la remettre",
     "recommandations_onglet_modeles": "Modèles",
     "recommandations_onglet_organismes": "Organismes",
     "recommandations_onglet_etablissements": "Établissements",

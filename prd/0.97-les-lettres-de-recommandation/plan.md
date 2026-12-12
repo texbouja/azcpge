@@ -182,7 +182,11 @@ qui le concerne :
   enseignant, organisme et état ; *Demander une lettre* ; les onglets
   *Modèles* et *Organismes* ;
 - **l'enseignant** : les demandes qui l'attendent (*Accepter*,
-  *Décliner*), puis ses lettres (*Écrire*, *Remettre*, *Rouvrir*) ;
+  *Décliner*), puis ses lettres (*Écrire*, *Remettre*, *Rouvrir*, *Word*,
+  *PDF*). Le PDF est la lettre courante, convertie sans être remise : à
+  l'ENS, l'élève donne l'adresse de ses encadrants et la plateforme de
+  l'organisme envoie au professeur le lien où il dépose lui-même sa lettre
+  (Sadik, 12 déc.) ;
 - **l'élève** : *Demander une lettre*, ses demandes et leur état, ses
   lettres remises (*Télécharger*) ;
 - **la scolarité** : la liste, en lecture.

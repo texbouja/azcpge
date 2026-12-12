@@ -64,7 +64,7 @@ const jourCourt = (j: string, locale: string) =>
 const bouton = "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-50";
 const ETATS: Etat[] = ["demandee", "declinee", "a_ecrire", "rouverte", "remise"];
 
-async function telecharger(id: string, quoi: "pdf" | "docx", repli: string) {
+async function telecharger(id: string, quoi: "pdf" | "docx" | "apercu", repli: string) {
   const r = await apiFetch(`/api/sis/recommandations/lettres/${encodeURIComponent(id)}/fichier?quoi=${quoi}`, { headers: entetes() }).catch(() => null);
   if (!r?.ok) return false;
   const nom = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get("Content-Disposition") ?? "")?.[1];
@@ -80,6 +80,7 @@ async function telecharger(id: string, quoi: "pdf" | "docx", repli: string) {
 export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: Agir; confirm: Confirmer }) {
   const t = useTranslations("sis");
   const locale = useLocale();
+  const [convertit, setConvertit] = useState<string | null>(null);
   const client = useAuthStore((s) => s.client);
   const [classe, setClasse] = useEtatDeLEcran("classe");
   const [enseignant, setEnseignant] = useEtatDeLEcran("enseignant");
@@ -235,7 +236,22 @@ export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: A
                       Word
                     </button>
                   )}
-                  {d.aPdf && etat.vue !== "scolarite" && (
+                  {etat.vue === "enseignant" && d.lettre && (
+                    <button
+                      type="button"
+                      disabled={convertit === d.id}
+                      onClick={() => {
+                        setConvertit(d.id);
+                        void telecharger(d.id, "apercu", "lettre.pdf").finally(() => setConvertit(null));
+                      }}
+                      title={t("recommandations_apercu_pdf_aide")}
+                      className={bouton}
+                    >
+                      {convertit === d.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                      PDF
+                    </button>
+                  )}
+                  {d.aPdf && etat.vue !== "scolarite" && etat.vue !== "enseignant" && (
                     <button type="button" onClick={() => void telecharger(d.id, "pdf", "lettre.pdf")} className={cn(bouton, etat.vue === "eleve" && "border-primary text-primary")}>
                       <Download className="h-3.5 w-3.5" />
                       PDF

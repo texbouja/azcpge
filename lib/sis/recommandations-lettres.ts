@@ -418,6 +418,32 @@ export async function lireUnFichier(base: Base, id: string, quoi: 'docx' | 'pdf'
   return { nom: n.name, type, octets: new Uint8Array(await r.arrayBuffer()) };
 }
 
+/** La lettre telle qu'elle est à cet instant, figée en PDF par OnlyOffice. */
+async function convertirLaLettre(base: Base, d: typeof recoDemandes.$inferSelect) {
+  if (!d.lettreCompte || !d.lettreNoeud) throw new LettreRefusee('lettre_perdue');
+  const adresse = await adresseDe(base, d.enseignantId);
+  const creds = await credsDe(adresse);
+  const [doc] = await lireNoeuds(creds, d.lettreCompte, [d.lettreNoeud]);
+  if (!doc?.blobId) throw new LettreRefusee('lettre_perdue');
+  const url = `${urlDuSocle()}/api/lms/conversion/source/${signerLaSource({ compte: d.lettreCompte, au: adresse, blob: doc.blobId, nom: doc.name, type: TYPE_DOCX })}`;
+  const cle = createHash('sha256').update(`reco:${d.id}:${doc.blobId}`).digest('hex').slice(0, 64);
+  try {
+    return { pdf: await convertirEnPdf(url, doc.name, cle), doc, creds };
+  } catch {
+    throw new LettreRefusee('conversion');
+  }
+}
+
+/**
+ * **L'aperçu PDF** : la lettre courante, convertie sans être remise — pour
+ * l'enseignant qui la dépose lui-même sur la plateforme d'un organisme.
+ */
+export async function apercuEnPdf(base: Base, id: string): Promise<{ nom: string; type: string; octets: Uint8Array }> {
+  const d = await laDemande(base, id);
+  const { pdf, doc } = await convertirLaLettre(base, d);
+  return { nom: doc.name.replace(/\.docx$/i, '.pdf'), type: PDF, octets: new Uint8Array(pdf) };
+}
+
 /**
  * **Remettre** : la lettre figée en PDF par OnlyOffice — le moteur de
  * l'éditeur, donc fidèle au document —, déposée à côté du document. Une
@@ -426,19 +452,8 @@ export async function lireUnFichier(base: Base, id: string, quoi: 'docx' | 'pdf'
 export async function remettre(base: Base, id: string): Promise<void> {
   const d = await laDemande(base, id);
   if (d.etat !== 'a_ecrire' && d.etat !== 'rouverte') throw new LettreRefusee('etat');
-  if (!d.lettreCompte || !d.lettreNoeud) throw new LettreRefusee('lettre_perdue');
-  const adresse = await adresseDe(base, d.enseignantId);
-  const creds = await credsDe(adresse);
-  const [doc] = await lireNoeuds(creds, d.lettreCompte, [d.lettreNoeud]);
-  if (!doc?.blobId) throw new LettreRefusee('lettre_perdue');
-  const url = `${urlDuSocle()}/api/lms/conversion/source/${signerLaSource({ compte: d.lettreCompte, au: adresse, blob: doc.blobId, nom: doc.name, type: TYPE_DOCX })}`;
-  const cle = createHash('sha256').update(`reco:${id}:${doc.blobId}`).digest('hex').slice(0, 64);
-  let pdf: Buffer;
-  try {
-    pdf = await convertirEnPdf(url, doc.name, cle);
-  } catch {
-    throw new LettreRefusee('conversion');
-  }
+  const { pdf, doc, creds } = await convertirLaLettre(base, d);
+  if (!d.lettreCompte) throw new LettreRefusee('lettre_perdue');
   const corps = pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.byteLength) as ArrayBuffer;
   const blob = await uploadFileBlob(jmap(creds), d.lettreCompte, corps, PDF);
   let pdfNoeud = d.pdfNoeud;

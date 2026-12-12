@@ -5308,6 +5308,7 @@
     "recommandations_erreur_demande_inconnue": "Request not found.",
     "recommandations_erreur_organisme_inconnu": "Institution not found.",
     "recommandations_erreur_enseignant_inconnu": "Teacher not found.",
+    "recommandations_apercu_pdf_aide": "The letter as it stands, as a PDF, without handing it in",
     "recommandations_onglet_modeles": "Templates",
     "recommandations_onglet_organismes": "Institutions",
     "recommandations_onglet_etablissements": "Schools",
