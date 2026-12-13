@@ -23,3 +23,10 @@
   passe à `ubuntu`.
 - **Chemin écarté.** Le livret de `raw/` d'un sixième enseignant
   (« réserve ») : le livret n'en porte rien ; il n'est pas publié.
+- **Question.** Le cinquième enseignant : le livret l'appelle « M. Essalhi »,
+  ses deux sujets « K. Essalhioui », son dossier dans `raw/`
+  `essalhiouikaram`. La publication suit le livret en attendant Sadik.
+- **Chemin écarté.** Colorer les blocs de code par deux `HighlightStyle`
+  (clair, sombre) : le second ne vaut que sous `EditorView.darkTheme`, qu'il
+  faudrait suivre à chaque bascule. `classHighlighter` pose des classes, que
+  la feuille colore sous `.dark`.

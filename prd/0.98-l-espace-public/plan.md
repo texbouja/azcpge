@@ -54,8 +54,9 @@ les centres de prépa publics, pas à ceux du centre.
   connaît pas `.mjs`.
 - **La liseuse publique est une liseuse à elle**, sans React, sur le
   modèle de `livre/lire.js` : `PDFViewer`, recherche, liens, sommaire
-  (`sommaireDuPdf` du socle), zoom, plein écran. Ses marque-pages vivent
-  dans le navigateur : il n'y a personne à qui les rattacher.
+  (`sommaireDuPdf` du socle), zoom, plein écran. Elle garde, dans le
+  navigateur, la page où l'on s'est arrêté : il n'y a personne à qui
+  rattacher des marque-pages.
 - **Trois formats, un document.** `nom_phone.pdf`, `nom_tablet.pdf`,
   `nom_print.pdf` sont un document. La liseuse ouvre le format de l'écran
   (téléphone en dessous de 48 rem, tablette sinon) ; les trois se
