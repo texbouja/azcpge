@@ -5312,6 +5312,7 @@
     "recommandations_date_depassee": "Deadline passed",
     "recommandations_adresse_enseignant": "The teacher’s address, for the organisation",
     "recommandations_erreur_en_edition": "The letter is still open in the editor: close it, then try again.",
+    "recommandations_messages": "Comments",
     "recommandations_onglet_modeles": "Templates",
     "recommandations_onglet_organismes": "Institutions",
     "recommandations_onglet_etablissements": "Schools",

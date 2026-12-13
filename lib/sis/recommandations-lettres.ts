@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { affectations, classes, etablissements, inscriptions, lmsDossiers, matieres, personnes, recoDemandes, recoModeles, recoOrganismes } from '@/db/schema';
+import { affectations, classes, etablissements, fils, filsMessages, inscriptions, lmsDossiers, matieres, personnes, recoDemandes, recoModeles, recoOrganismes } from '@/db/schema';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
 import { creer, LECTURE, lireNoeuds, nomLibre, tousLesNoeuds, type Droits } from '@/lib/lms/fichiers';
@@ -119,6 +119,8 @@ export interface LigneDeDemande {
    * (Sadik, 12 déc.). Un enseignant qui décline ne la donne pas.
    */
   adresseEnseignant: string | null;
+  /** Les messages du fil de la demande, pour l'élève et l'enseignant seuls ; sinon nul. */
+  messages: number | null;
 }
 
 /** Une demande acceptée : l'enseignant écrit, a remis, ou a rouvert. Pur. */
@@ -158,6 +160,20 @@ export async function demandesDuRegard(base: Base, r: Regard): Promise<LigneDeDe
     const p = gens.get(id);
     return p ? nomAffiche(p.prenom, p.nom) : '—';
   };
+  // Le fil de chaque demande se tient entre l'élève et l'enseignant.
+  const aDeux = r.vue === 'eleve' || r.vue === 'enseignant';
+  const nombres = new Map(
+    aDeux
+      ? (
+          await base
+            .select({ objetId: fils.objetId, n: sql<number>`count(${filsMessages.id})::int` })
+            .from(fils)
+            .innerJoin(filsMessages, and(eq(filsMessages.filId, fils.id), isNull(filsMessages.masqueLe)))
+            .where(and(eq(fils.nature, 'recommandation'), inArray(fils.objetId, lignes.map((l) => l.d.id))))
+            .groupBy(fils.objetId)
+        ).map((x) => [x.objetId, x.n])
+      : []
+  );
   // L'élève et la scolarité ne voient pas le document Word.
   const montreLaLettre = r.vue === 'direction' || r.vue === 'enseignant';
   return lignes.map(({ d, organisme, modele }) => ({
@@ -179,7 +195,8 @@ export async function demandesDuRegard(base: Base, r: Regard): Promise<LigneDeDe
     modele: montreLaLettre ? modele : null,
     lettre: montreLaLettre && d.lettreCompte && d.lettreNoeud ? { compte: d.lettreCompte, noeud: d.lettreNoeud, nom: nomDuFichier(nom(d.eleveId), organisme) } : null,
     aPdf: !!d.pdfNoeud,
-    adresseEnseignant: r.vue === 'eleve' && estAcceptee(d.etat) ? (gens.get(d.enseignantId)?.externe ?? null) : null
+    adresseEnseignant: r.vue === 'eleve' && estAcceptee(d.etat) ? (gens.get(d.enseignantId)?.externe ?? null) : null,
+    messages: aDeux ? (nombres.get(d.id) ?? 0) : null
   }));
 }
 

@@ -196,6 +196,11 @@ qui le concerne :
   organismes demandent (Sadik, 12 déc.) ;
 - **l'administration** (`staff`) : le même écran que la direction, en
   écriture (Sadik, 12 déc.).
+- **sous chaque demande, des *Commentaires*** (Sadik, 13 déc.) : un fil
+  entre l'élève et l'enseignant de la demande, et eux seuls — la direction
+  n'y entre pas, comme au TIPE. Chaque message avise l'autre par
+  courrier ; l'enseignant modère. Une demande réattribuée passe, fil
+  compris, au nouvel enseignant.
 
 Les états : *demandée*, *déclinée*, *à écrire*, *remise*, *rouverte*.
 

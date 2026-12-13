@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Download, FileText, Loader2, PenLine, Plus, RotateCcw, Send, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Download, FileText, Loader2, MessageSquare, PenLine, Plus, RotateCcw, Send, Trash2, X } from "lucide-react";
+import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -39,6 +40,8 @@ interface Demande {
   lettre: { compte: string; noeud: string; nom: string } | null;
   aPdf: boolean;
   adresseEnseignant?: string | null;
+  /** Le fil de la demande, entre l'élève et l'enseignant ; nul pour les autres. */
+  messages: number | null;
 }
 
 export interface EtatDesLettres {
@@ -164,7 +167,7 @@ export function Lettres({ etat, agir, confirm, signaler }: { etat: EtatDesLettre
           {montrees.map((d) => {
             const occupe = enCours === d.id;
             return (
-              <li key={d.id} className="flex flex-col gap-2 p-3 md:flex-row md:items-center">
+              <li key={d.id} className="flex flex-col gap-2 p-3 md:flex-row md:flex-wrap md:items-center">
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     {etat.vue !== "eleve" && <span className="font-medium">{d.eleve}</span>}
@@ -275,6 +278,7 @@ export function Lettres({ etat, agir, confirm, signaler }: { etat: EtatDesLettre
                     </button>
                   )}
                 </div>
+                {d.messages !== null && <FilDeLaDemande id={d.id} nombre={d.messages} />}
               </li>
             );
           })}
@@ -410,5 +414,27 @@ function Formulaire({ etat, agir, onFerme }: { etat: EtatDesLettres; agir: Agir;
         </button>
       </div>
     </form>
+  );
+}
+
+/** **Le fil d'une demande** — replié sous elle ; déplié, ses messages et de quoi écrire à l'autre. */
+function FilDeLaDemande({ id, nombre }: { id: string; nombre: number }) {
+  const t = useTranslations("sis");
+  const [ouvert, setOuvert] = useState(false);
+  const [n, setN] = useState(nombre);
+  return (
+    <div className="md:basis-full">
+      <button type="button" onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+        <MessageSquare className="h-3.5 w-3.5" />
+        {t("recommandations_messages")}
+        {n ? <span className="tabular-nums">({n})</span> : null}
+        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !ouvert && "-rotate-90")} />
+      </button>
+      {ouvert && (
+        <div className="mt-2 max-w-[72ch]">
+          <Fil adresse={`/api/sis/recommandations/lettres/${encodeURIComponent(id)}/fil`} onChange={(e: EtatDuFil) => setN(e.messages.length)} />
+        </div>
+      )}
+    </div>
   );
 }
