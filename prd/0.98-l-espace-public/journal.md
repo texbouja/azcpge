@@ -50,3 +50,11 @@
   lien vers la page du programme.
 - **Chemin écarté.** La présentation comme document *Sur site* de la page
   du programme : Sadik la veut hors de cette page.
+- **Chemin écarté.** Importer un dossier dans l'Overleaf de Sadik (le
+  projet `condec`, à sa demande) par `docker exec overleaf node …` seul :
+  l'historique refuse les fichiers (401, « jwt missing »), l'environnement
+  du service web n'étant pas celui d'un `exec`. Ce qui marche : le zip
+  dans le conteneur, puis `ProjectUploadManager.createProjectFromZipArchiveWithName`
+  lancé comme le service — `source /etc/container_environment.sh; source
+  /etc/overleaf/env.sh; /sbin/setuser www-data node …`. Les deux essais
+  échoués ont laissé deux projets, effacés par `ProjectDeleter`.
