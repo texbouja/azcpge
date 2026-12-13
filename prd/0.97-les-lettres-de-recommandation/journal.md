@@ -130,3 +130,7 @@
   17:51:53) : le PDF montrait la version d'avant, et Sadik devait le
   retélécharger. La conversion attend désormais la levée du verrou WOPI
   qu'OnlyOffice tient jusqu'à l'enregistrement (20 s au plus, puis refus).
+- **Chemin écarté.** L'objet de l'avis d'un commentaire nommait l'élève
+  de la demande, des deux côtés : l'élève y lisait son propre nom, et le
+  premier jet ne le portait pas du tout pour l'enseignant. L'avis va à
+  l'autre : il nomme qui écrit (recette du 13 déc.).
