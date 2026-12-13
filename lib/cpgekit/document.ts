@@ -675,6 +675,10 @@ const ignorer = (n = 0, opt = false): Geste =>
     if (opt) f.optionnel();
     for (let k = 0; k < n; k++) f.argument();
   };
+/** Une commande de mise en page à arguments optionnels seulement, `[…]` et `(…)` en nombre quelconque : `\cpgesetfoot[…][…][…](…)(…)(…)`. */
+const ignorerLesOptions: Geste = function (f) {
+  while (f.optionnel() !== null || f.optionnel('(', ')') !== null);
+};
 const ecrire = (t: string): Geste =>
   function () {
     this.sortie.ecrire(t);
@@ -900,6 +904,8 @@ const TEXTE: Record<string, Geste> = {
   cpgesetenum: ignorer(2),
   // La mise en page de `cpgecon` : la décoration d'une étiquette, un ressort.
   cpgesetdeco: ignorer(2),
+  cpgesetfoot: ignorerLesOptions,
+  cpgesethead: ignorerLesOptions,
   bigcenterskip: function (f) {
     if (f.accepterCh('=')) f.prendre();
   },
