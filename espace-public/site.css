@@ -97,6 +97,9 @@ a { color: var(--color-primary); }
 
 /* Le texte rendu : la mesure de lecture du socle (72 caractères) est dans `.md-rendu`. */
 .contenu > .md-rendu { margin: 0 auto; }
+/* Une description s'aligne sur son titre ; le rendu du socle la centre. */
+.contenu .description.md-rendu { margin-inline: 0; }
+.carte .description.md-rendu > p { margin: 0; }
 .md-rendu .katex-display { overflow-x: auto; overflow-y: hidden; }
 
 /* Les blocs de code, colorés par classes (`classHighlighter`). */

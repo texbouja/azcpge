@@ -40,3 +40,6 @@
 - **Question** (réponse). Sadik : les noms se prennent dans les documents
   originaux (`raw/`). Les cinq enseignants s'y nomment en entier ; le
   cinquième est Karam Essalhioui, que le livret compilé écrit « Essalhi ».
+- **Contradiction.** Le plan voulait la racine de `mpstar.ma` à `ubuntu` :
+  elle était à `www-data`. Sadik l'a rendue (`chown -R`) ; le site s'y
+  construit depuis, `livre/` intact (sommes de contrôle avant et après).
