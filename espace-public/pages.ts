@@ -1,4 +1,5 @@
 import { FORMATS, type Document, type Format, type Publication, type Site } from './contenu';
+import { DESSIN_DU_PDF } from '@/components/icons/icone-pdf';
 
 /**
  * **Les pages de l'espace public** (chantier 0.98) — du HTML écrit à la
@@ -22,13 +23,14 @@ export const THEME_AVANT_RENDU =
 const ICONES = {
   retour: '<path d="m12 19-7-7 7-7M19 12H5"/>',
   site: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>',
-  oeil: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
   lune: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   telecharger: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
   suite: '<path d="M5 12h14M12 5l7 7-7 7"/>'
 } as const;
 export const icone = (nom: keyof typeof ICONES) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[nom]}</svg>`;
+/** L'icône d'un PDF, celle du socle (`IconePdf`) : un dessin plein. */
+const ICONE_PDF = `<svg class="pdf" viewBox="0 0 20 20" aria-hidden="true">${DESSIN_DU_PDF.map((d) => `<path d="${d}"/>`).join('')}</svg>`;
 
 /** La bascule du thème : la lune en clair, le soleil en sombre. */
 export const BASCULE_DU_THEME = `<button type="button" class="icone bascule-du-theme" data-bascule-du-theme title="Thème sombre" aria-label="Thème sombre">${icone('lune')}${icone('soleil')}</button>`;
@@ -124,7 +126,7 @@ function ligneDuDocument(p: Publication, d: Document): string {
   // Comme au LMS : le texte d'un document se lit Sur site, ses PDF à côté, dans la liseuse.
   const surSite = d.texte ? `<a class="puce" href="${echapper(adresseDuTexte(p, d))}">${icone('site')}<span>Sur site</span></a>` : '';
   const formats = d.formats
-    .map((f) => `<a class="puce" href="${echapper(adresseDeLaLecture(p, d, f.format))}">${icone('oeil')}<span>${echapper(libelleDuFormat(f.format))}</span></a>`)
+    .map((f) => `<a class="puce" href="${echapper(adresseDeLaLecture(p, d, f.format))}">${ICONE_PDF}<span>${echapper(libelleDuFormat(f.format))}</span></a>`)
     .join('');
   return ligne(d, surSite + formats);
 }

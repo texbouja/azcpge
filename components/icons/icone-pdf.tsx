@@ -32,5 +32,8 @@ function icone(nom: string, dessin: string[]): LucideIcon {
   return Icone as unknown as LucideIcon;
 }
 
-export const IconePdf = icone('IconePdf', [...TRAITS, CONTOUR]);
+/** Le dessin du contour (cadre 20 × 20, plein), pour qui rend sans React : l'espace public (0.98). */
+export const DESSIN_DU_PDF = [...TRAITS, CONTOUR];
+
+export const IconePdf = icone('IconePdf', DESSIN_DU_PDF);
 export const IconePdfPleine = icone('IconePdfPleine', [...TRAITS, ...PLEIN]);
