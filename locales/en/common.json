@@ -5549,6 +5549,7 @@
     "colloscope_a_def": "tbd",
     "colloscope_semaine": "W{n}",
     "colloscope_semaine_aide": "Week of the cycle; dates come from the Agenda",
+    "colloscope_export_aide": "This week’s colles for every class",
     "colloscope_creneaux": "Slots",
     "colloscope_compte_aide": "Rows · slots",
     "colloscope_colleurs": "Examiners",

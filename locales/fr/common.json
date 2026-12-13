@@ -5549,6 +5549,7 @@
     "colloscope_a_def": "à déf.",
     "colloscope_semaine": "S{n}",
     "colloscope_semaine_aide": "Semaine du cycle ; les dates viennent de l’Agenda",
+    "colloscope_export_aide": "Les colles de toutes les classes, cette semaine",
     "colloscope_creneaux": "Créneaux",
     "colloscope_compte_aide": "Lignes · créneaux",
     "colloscope_colleurs": "Colleurs",

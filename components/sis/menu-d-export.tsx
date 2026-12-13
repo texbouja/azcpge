@@ -28,7 +28,7 @@ export type ObtenuDExport = { blob: Blob; nom: string } | "rien" | "echec";
 type Etat = { phase: "repos" } | { phase: "en_cours" } | { phase: "rien" | "echec" | "enregistre"; nom?: string };
 type Destination = { pour: "fichiers" | "ouvrir"; blob: Blob; nom: string };
 
-export function MenuDExport({ obtenir, desactive = false }: { obtenir: () => Promise<ObtenuDExport>; desactive?: boolean }) {
+export function MenuDExport({ obtenir, desactive = false, aide }: { obtenir: () => Promise<ObtenuDExport>; desactive?: boolean; aide?: string }) {
   const t = useTranslations("sis");
   const filesEnabled = usePolicyStore((s) => s.isFeatureEnabled("filesEnabled"));
   const wopi = useWopiStatus(filesEnabled);
@@ -90,7 +90,7 @@ export function MenuDExport({ obtenir, desactive = false }: { obtenir: () => Pro
         disabled={desactive || etat.phase === "en_cours"}
         aria-haspopup="menu"
         aria-expanded={ouvert}
-        title={t("releves_exporter_aide")}
+        title={aide ?? t("releves_exporter_aide")}
         className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50"
       >
         {etat.phase === "en_cours" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}

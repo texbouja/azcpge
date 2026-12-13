@@ -19,6 +19,7 @@ import { lignesFiltrees, repond, SANS_COLLEUR, type Filtre } from "@/lib/sis/col
 import { ModaleColle, ModaleLigneColle, type ChoixDeLaLigne, type LigneEditee } from "@/components/sis/modale-ligne-colle";
 import { ModaleImport } from "@/components/sis/modale-import";
 import { ModaleReprogrammation } from "@/components/sis/modale-reprogrammation";
+import { MenuDExport, type ObtenuDExport } from "@/components/sis/menu-d-export";
 
 /**
  * **Le colloscope** (chantier 0.22, lot 3) — une table sans dates par classe.
@@ -575,6 +576,13 @@ function SemaineDeLaClasse({
   if (lu.sansPeriode) return <p className="text-sm text-muted-foreground">{t("erreur_fenetre_absente")}</p>;
 
   const semaine = lu.semaine.filter((c) => repond(c, filtre));
+  /** **Le planning de la semaine** (0.22.22) : toutes les classes, au modèle de la direction. */
+  const obtenir = async (): Promise<ObtenuDExport> => {
+    const r = await apiFetch(`/api/sis/colloscope/export?du=${lu.lundi}`, { headers: getActiveAccountSlotHeaders() });
+    if (!r.ok) return r.status === 404 ? "rien" : "echec";
+    const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "planning.xlsx";
+    return { blob: await r.blob(), nom };
+  };
   const aRattraper = lu.aRattraper.filter((c) => repond(c, filtre));
   const jours = [...new Set(semaine.map((c) => c.jour))];
   // Une colle à venir se reprogramme ; le serveur refuse ce qui est passé ou a servi.
@@ -632,6 +640,11 @@ function SemaineDeLaClasse({
           <span role="status" className="ms-auto text-xs text-muted-foreground">
             {dit}
           </span>
+        )}
+        {nature === "colle" && (
+          <div className={cn("flex items-center gap-2", !dit && "ms-auto")}>
+            <MenuDExport obtenir={obtenir} aide={t("colloscope_export_aide")} />
+          </div>
         )}
       </div>
 
