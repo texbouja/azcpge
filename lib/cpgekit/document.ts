@@ -675,6 +675,44 @@ const ignorer = (n = 0, opt = false): Geste =>
     if (opt) f.optionnel();
     for (let k = 0; k < n; k++) f.argument();
   };
+const UNITES = ['fil', 'pt', 'em', 'ex', 'cm', 'mm', 'in', 'bp', 'sp', 'pc', 'dd', 'cc', 'mu'];
+const estLettre = (j: Jeton | undefined, c: string) => j?.k === 'ch' && j.v === c;
+/** Les caractères qui suivent forment-ils ce mot ? */
+const motSuivant = (f: Flux, mot: string) => [...mot].every((c, k) => estLettre(f.voir(k), c));
+/**
+ * Une affectation de longueur, `\parindent0pt`, `\parskip=1.5ex plus 1pt`, `\bigcenterskip=\medskipamount` :
+ * le `=`, puis la valeur — un registre, ou un nombre et son unité, avec `plus`/`minus` —, tout se tait.
+ */
+const affecterUneLongueur: Geste = function (f) {
+  f.accepterCh('=');
+  const nombre = () => {
+    f.sauterBlancs();
+    let vu = false;
+    for (let j = f.voir(); j?.k === 'ch' && /[-+0-9.,]/.test(j.v); j = f.voir()) {
+      f.prendre();
+      vu = true;
+    }
+    if (!vu) {
+      if (f.voir()?.k === 'cs') f.prendre();
+      return;
+    }
+    f.sauterBlancs();
+    const j = f.voir();
+    if (j?.k === 'cs') return void f.prendre();
+    const unite = UNITES.find((u) => motSuivant(f, u));
+    if (!unite) return;
+    for (let k = 0; k < unite.length; k++) f.prendre();
+    if (unite === 'fil') while (estLettre(f.voir(), 'l')) f.prendre();
+  };
+  nombre();
+  for (const mot of ['plus', 'minus']) {
+    f.sauterBlancs();
+    if (motSuivant(f, mot)) {
+      for (let k = 0; k < mot.length; k++) f.prendre();
+      nombre();
+    }
+  }
+};
 /** Une commande de mise en page à arguments optionnels seulement, `[…]` et `(…)` en nombre quelconque : `\cpgesetfoot[…][…][…](…)(…)(…)`. */
 const ignorerLesOptions: Geste = function (f) {
   while (f.optionnel() !== null || f.optionnel('(', ')') !== null);
@@ -906,9 +944,9 @@ const TEXTE: Record<string, Geste> = {
   cpgesetdeco: ignorer(2),
   cpgesetfoot: ignorerLesOptions,
   cpgesethead: ignorerLesOptions,
-  bigcenterskip: function (f) {
-    if (f.accepterCh('=')) f.prendre();
-  },
+  bigcenterskip: affecterUneLongueur,
+  parindent: affecterUneLongueur,
+  parskip: affecterUneLongueur,
   everymath: ignorer(1),
   cpgesetupmath: ignorer(1, true),
   cpgesetuplists: ignorer(1),
@@ -918,7 +956,7 @@ const TEXTE: Record<string, Geste> = {
   hspace: ignorer(1),
   phantom: ignorer(1),
   ...Object.fromEntries(
-    ['begingroup', 'endgroup', 'par', 'noindent', 'indent', 'smallskip', 'medskip', 'bigskip', 'clearpage', 'newpage', 'cleardoublepage', 'hfill', 'vfill', 'parskip', 'parindent', 'medskipamount', 'bigskipamount', 'smallskipamount', 'centering', 'newline', 'itshape', 'bfseries', 'upshape', 'normalfont', 'small', 'large', 'Large', 'footnotesize', 'relax', 'titre', 'linebreak', 'pagebreak', 'nopagebreak', 'allowbreak', 'compactbreak', 'xbreak', 'displaystyle', 'textstyle', 'ds', 'ts', 'unskip'].map((n) => [n, ignorer()])
+    ['begingroup', 'endgroup', 'par', 'noindent', 'indent', 'smallskip', 'medskip', 'bigskip', 'clearpage', 'newpage', 'cleardoublepage', 'hfill', 'vfill', 'medskipamount', 'bigskipamount', 'smallskipamount', 'centering', 'newline', 'itshape', 'bfseries', 'upshape', 'normalfont', 'small', 'large', 'Large', 'footnotesize', 'relax', 'titre', 'linebreak', 'pagebreak', 'nopagebreak', 'allowbreak', 'compactbreak', 'xbreak', 'displaystyle', 'textstyle', 'ds', 'ts', 'unskip'].map((n) => [n, ignorer()])
   ),
 };
 

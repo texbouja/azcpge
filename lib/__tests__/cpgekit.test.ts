@@ -211,6 +211,8 @@ describe('les sujets de cpgecon', () => {
     '\\begin{document}',
     '\\cpgesetfoot[|classe|][][|pages|](|pages|)()(|classe|)',
     '\\cpgesethead[|problem|][][]()()(|document| -- |periode|)',
+    '\\parindent0pt',
+    '\\parskip=1.5ex plus 1pt',
     '\\begin{sujet}{kar1}\\op{auteur={M. K}}(suites)',
     '\\cpgesetdeco{enumii}{\\bfseries#1}',
     '\\bigcenterskip=\\medskipamount',
@@ -227,7 +229,7 @@ describe('les sujets de cpgecon', () => {
     expect(c.inconnues.size).toBe(0);
     expect(c.markdown).toContain('Un texte.');
     expect(c.markdown).toContain('> [!lemma] de Fekete');
-    expect(c.markdown).not.toMatch(/=|kar1|suites|\|/);
+    expect(c.markdown).not.toMatch(/=|kar1|suites|\||\d(pt|ex)|plus/);
   });
 
   it('une figure TikZ : son image à sa place, sa source à part', () => {
