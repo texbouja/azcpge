@@ -154,7 +154,7 @@ export function pageDesDocuments(site: Site, p: Publication, description: string
       site,
       titre: `${p.pageDesDocuments} — ${p.titre}`,
       description: p.description,
-      retour: { href: adresseDeLaPublication(p), libelle: p.titre },
+      retour: { href: adresseDeLaPublication(p), libelle: 'Présentation', nomme: true },
       katex: true,
       corps: `${surtitre(p.titre)}\n<h1>${echapper(p.pageDesDocuments)}</h1>\n${sections}`
     });
