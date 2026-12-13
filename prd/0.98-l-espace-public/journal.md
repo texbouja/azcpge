@@ -43,3 +43,10 @@
 - **Contradiction.** Le plan voulait la racine de `mpstar.ma` à `ubuntu` :
   elle était à `www-data`. Sadik l'a rendue (`chown -R`) ; le site s'y
   construit depuis, `livre/` intact (sommes de contrôle avant et après).
+- **Question** (réponse). *Sur site*, encore : Sadik, 13 déc. — c'est le
+  libellé du lien vers le rendu Markdown d'un document ; **chaque sujet**
+  doit avoir le sien. La présentation du stage va sur une page d'accueil
+  de la publication, avec le livret à télécharger (sans la liseuse) et un
+  lien vers la page du programme.
+- **Chemin écarté.** La présentation comme document *Sur site* de la page
+  du programme : Sadik la veut hors de cette page.

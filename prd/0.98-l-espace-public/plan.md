@@ -116,6 +116,22 @@ commun/                            script, feuilles, KaTeX, pdf.js
 5. **La mise en ligne** : la pose système par Sadik, la construction dans
    la racine, la vérification au téléphone et au bureau.
 
+6. **L'accueil d'une publication** (Sadik, 13 déc.) : une publication peut
+   avoir sa page d'accueil — un texte (`accueil: presentation.md`), des
+   documents à télécharger seulement, sans la liseuse (`telechargements`),
+   et un lien vers la page de ses documents (`page_des_documents`), à
+   `/publications/<id>/documents`. Sans accueil, la publication est la
+   page de ses documents, comme avant.
+7. **Les sujets Sur site** (Sadik, 13 déc.) : chaque sujet a son texte
+   Markdown, tiré de sa source LaTeX par le convertisseur du socle
+   (`scripts/cpgekit-vers-markdown.ts`, 0.64). Ce que la classe `cpgecon`
+   ajoute à `cpgedev` s'y apprend : l'environnement `sujet`, le lemme
+   (`xlemm`, un encadré `lemma` intégré, *Lemme*), `\cpgesetdeco` et
+   `\bigcenterskip` (de la mise en page), les figures TikZ. Une figure
+   devient un SVG du dossier (`![[<sujet>-figure-<n>.svg]]`) : le
+   convertisseur écrit sa source autonome, la TeX Live d'Overleaf la
+   compile (`scripts/az/`, l'image est celle d'az).
+
 ## 5. Ce qu'on ne fait pas
 
 - Pas d'édition en ligne : le contenu s'écrit dans son dépôt.
