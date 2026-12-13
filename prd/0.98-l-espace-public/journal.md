@@ -37,3 +37,6 @@
   c'était un texte par publication, là où le LMS en a un par document. La
   fiche n'a plus de corps ; un texte est un document `.md` de la
   publication.
+- **Question** (réponse). Sadik : les noms se prennent dans les documents
+  originaux (`raw/`). Les cinq enseignants s'y nomment en entier ; le
+  cinquième est Karam Essalhioui, que le livret compilé écrit « Essalhi ».
