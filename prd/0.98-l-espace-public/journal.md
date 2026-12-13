@@ -58,3 +58,8 @@
   lancé comme le service — `source /etc/container_environment.sh; source
   /etc/overleaf/env.sh; /sbin/setuser www-data node …`. Les deux essais
   échoués ont laissé deux projets, effacés par `ProjectDeleter`.
+- **Chemin écarté** (13 déc.). Les lignes qui sortent de la page au
+  téléphone (38, dans les sujets du stage) par `\emergencystretch=3em`
+  dans le préambule du livret : 9 → 7 sur les quatre sujets les plus
+  touchés. Ce sont des formules sans point de coupure ; elles se
+  reprennent une à une dans le texte.
