@@ -25,7 +25,7 @@ import { JSDOM } from 'jsdom';
 import { parse as lireYaml } from 'yaml';
 import { build } from 'esbuild';
 import { ErreurDeContenu, FORMATS, lireLaPublication, lireLeSite, rangerLesPublications, type Publication } from './contenu';
-import { adresseDeLaPublication, BASCULE_DU_THEME, cleDuDocument, pageDeLaPublication, pageDesPublications, pageDuTexte, THEME_AVANT_RENDU } from './pages';
+import { adresseDesDocuments, adresseDuFichier, BASCULE_DU_THEME, cleDuDocument, pageDAccueil, pageDesDocuments, pageDesPublications, pageDuTexte, THEME_AVANT_RENDU } from './pages';
 import { pageDeLaLiseuse } from './liseuse';
 
 const ICI = path.dirname(new URL(import.meta.url).pathname);
@@ -120,11 +120,17 @@ async function principal() {
       const joints = fichiers.filter((f) => !/\.md$/i.test(f));
       for (const rel of joints) await recopier(path.join(dossier, rel), `publications/${id}/${rel}`);
       // `![](figure.png)` et `[le PDF](sujet.pdf)` : un fichier du dossier, par son nom.
-      const images = new Map(joints.map((rel) => [rel, `${adresseDeLaPublication(p)}/${rel.split('/').map(encodeURIComponent).join('/')}`]));
+      // Par son chemin, et par son nom seul (`![[figure.svg]]` dans un texte d'un sous-dossier), comme au LMS.
+      const images = new Map<string, string>();
+      for (const rel of joints) images.set(rel, adresseDuFichier(p, rel));
+      for (const rel of joints) if (!images.has(path.posix.basename(rel))) images.set(path.posix.basename(rel), adresseDuFichier(p, rel));
 
       const description = p.description ? rendre(p.description) : null;
       if (description) descriptions.set(id, description);
-      await poser(`publications/${id}.html`, pageDeLaPublication(site, p, description));
+      if (p.accueil) {
+        await poser(`publications/${id}.html`, pageDAccueil(site, p, rendre(await fs.readFile(path.join(dossier, p.accueil), 'utf8'), images)));
+        await poser(`publications/${id}/documents.html`, pageDesDocuments(site, p, description));
+      } else await poser(`publications/${id}.html`, pageDesDocuments(site, p, description));
       for (const s of p.sections)
         for (const d of s.documents) {
           if (d.texte) {
@@ -134,11 +140,11 @@ async function principal() {
           if (!d.formats.length) continue;
           documents[cleDuDocument(p, d)] = {
             titre: d.titre,
-            publication: { titre: p.titre, adresse: adresseDeLaPublication(p) },
+            publication: { titre: p.accueil ? p.pageDesDocuments : p.titre, adresse: adresseDesDocuments(p) },
             formats: d.formats.map((f) => ({
               format: f.format,
               libelle: FORMATS.find((x) => x.id === f.format)?.libelle ?? null,
-              adresse: `${adresseDeLaPublication(p)}/${f.chemin.split('/').map(encodeURIComponent).join('/')}`
+              adresse: adresseDuFichier(p, f.chemin)
             }))
           };
         }

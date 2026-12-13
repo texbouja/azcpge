@@ -13,6 +13,12 @@ import { separerEntete } from '@/lib/lms/entete';
  *   `suites_phone.pdf`, `suites_tablet.pdf`, `suites_print.pdf`, ou un
  *   seul, `suites.pdf`.
  *
+ * Une publication peut avoir sa **page d'accueil** : un texte
+ * (`accueil: presentation.md`), des PDF à télécharger seulement
+ * (`telechargements`, rangés comme les documents), et un lien vers la page
+ * de ses documents, qui prend le titre `page_des_documents`. Sans accueil,
+ * la publication est la page de ses documents.
+ *
  * Pur : ni disque, ni DOM.
  */
 
@@ -47,6 +53,12 @@ export interface Publication {
   surtitre: string | null;
   description: string | null;
   rang: number;
+  /** Le texte de la page d'accueil (le chemin du `.md`), s'il y en a une. */
+  accueil: string | null;
+  /** Les PDF qui se téléchargent depuis l'accueil, sans la liseuse. */
+  telechargements: Document[];
+  /** Le titre de la page des documents, quand la publication a un accueil. */
+  pageDesDocuments: string;
   /** Les documents hors section d'abord (une section sans titre), puis les sections. */
   sections: Section[];
 }
@@ -128,6 +140,12 @@ export function lireLaPublication(id: string, source: string, fichiers: Readonly
   }
   if (libres.length) sections.unshift({ titre: '', description: null, documents: libres });
 
+  const accueil = chaine(d.accueil);
+  if (accueil && (!/\.md$/i.test(accueil) || !fichiers.has(accueil))) throw new ErreurDeContenu(`${ou} : l'accueil \`${accueil}\` n'est pas un .md du dossier`);
+  const telechargements = (Array.isArray(d.telechargements) ? d.telechargements : []).map((x) => lireLeDocument(x, fichiers, ou));
+  if (telechargements.some((t) => !t.formats.length)) throw new ErreurDeContenu(`${ou} : un téléchargement est un PDF`);
+  if (!accueil && telechargements.length) throw new ErreurDeContenu(`${ou} : des téléchargements veulent un accueil`);
+
   const rang = Number(d.rang);
   return {
     id,
@@ -135,6 +153,9 @@ export function lireLaPublication(id: string, source: string, fichiers: Readonly
     surtitre: chaine(d.surtitre),
     description: chaine(d.description),
     rang: Number.isFinite(rang) ? rang : 0,
+    accueil,
+    telechargements,
+    pageDesDocuments: chaine(d.page_des_documents) ?? 'Documents',
     sections
   };
 }

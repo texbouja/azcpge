@@ -52,6 +52,19 @@ describe('une publication', () => {
     expect(p.sections[0].documents[0]).toMatchObject({ fichier: 'cours', texte: 'cours.md', formats: [{ format: 'print', chemin: 'cours_print.pdf' }] });
   });
 
+  it('un accueil : son texte, ses téléchargements, le titre de la page des documents', () => {
+    const p = lireLaPublication('stage', '---\ntitre: T\naccueil: presentation.md\npage_des_documents: Le programme\ntelechargements:\n  - titre: Le livret\n    fichier: livret\n---\n', PDF);
+    expect(p).toMatchObject({ accueil: 'presentation.md', pageDesDocuments: 'Le programme', telechargements: [{ titre: 'Le livret', fichier: 'livret' }] });
+    expect(p.telechargements[0].formats).toHaveLength(3);
+    expect(lireLaPublication('stage', '---\ntitre: T\n---\n', PDF)).toMatchObject({ accueil: null, telechargements: [], pageDesDocuments: 'Documents' });
+  });
+
+  it('refuse un accueil absent, un téléchargement sans PDF, des téléchargements sans accueil', () => {
+    expect(() => lireLaPublication('stage', '---\ntitre: T\naccueil: absent.md\n---\n', PDF)).toThrow(/accueil/);
+    expect(() => lireLaPublication('stage', '---\ntitre: T\naccueil: presentation.md\ntelechargements:\n  - titre: X\n    fichier: presentation.md\n---\n', PDF)).toThrow(/PDF/);
+    expect(() => lireLaPublication('stage', '---\ntitre: T\ntelechargements:\n  - titre: X\n    fichier: livret\n---\n', PDF)).toThrow(/accueil/);
+  });
+
   it('la fiche n’a pas de corps : le texte va dans un document', () => {
     expect(() => lireLaPublication('stage', '---\ntitre: T\n---\n\nUn texte.\n', PDF)).toThrow(/document/);
   });
@@ -66,7 +79,7 @@ describe('une publication', () => {
 });
 
 it('les publications, par rang puis par titre', () => {
-  const p = (id: string, titre: string, rang: number) => ({ id, titre, rang, surtitre: null, description: null, sections: [] });
+  const p = (id: string, titre: string, rang: number) => ({ id, titre, rang, surtitre: null, description: null, accueil: null, telechargements: [], pageDesDocuments: 'Documents', sections: [] });
   expect(rangerLesPublications([p('b', 'B', 1), p('c', 'A', 1), p('a', 'Z', 0)]).map((x) => x.id)).toEqual(['a', 'c', 'b']);
 });
 
