@@ -544,6 +544,12 @@ const COMMANDES: Record<string, Commande> = {
     f.optionnel();
     return `\\begin{gathered}${tr(f.argument(), ctx)}\\end{gathered}`;
   },
+  /** `\ifbool{compact}{…}{…}` : la branche « faux » — le site n'est pas un format compact. */
+  ifbool: (f, ctx) => {
+    f.argument();
+    f.argument();
+    return tr(f.argument(), ctx);
+  },
   compactbreak: (f, ctx) => {
     f.optionnel();
     return `\\begin{gathered}${tr(f.argument(), ctx)}\\end{gathered}`;

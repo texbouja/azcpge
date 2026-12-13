@@ -232,6 +232,13 @@ describe('les sujets de cpgecon', () => {
     expect(c.markdown).not.toMatch(/=|kar1|suites|\||\d(pt|ex)|plus/);
   });
 
+  it('les formats compacts : le site prend la forme large', () => {
+    const c = convertir(['\\begin{document}', 'On pose \\telmath{g=f+1.} Puis', '\\<\\al{} a&=b\\ifbool{compact}{\\\\&\\qquad}{}+c\\>', '\\end{document}'].join('\n'));
+    expect(c.inconnues.size).toBe(0);
+    expect(c.markdown).toContain('On pose $g=f+1.$ Puis');
+    expect(c.markdown).toMatch(/a&=b\s*\+c/);
+  });
+
   it('une figure TikZ : son image à sa place, sa source à part', () => {
     const c = convertir(source, { nomDeFigure: (n) => `s-figure-${n}.svg` });
     expect(c.markdown).toMatch(/\n\n!\[\[s-figure-1\.svg\]\]\n\nLa suite\./);

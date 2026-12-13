@@ -752,6 +752,10 @@ const TEXTE: Record<string, Geste> = {
   '[': function (f) {
     this.sortie.maths(traduireMaths(f.jusquA((x) => estCs(x, ']')), { etat: this.etat, display: true, taille: 0 }).trim());
   },
+  /** `\telmath{…}` : centrée aux formats compacts, en ligne ailleurs — et sur le site, qui n'est pas un format compact. */
+  telmath: function (f) {
+    this.sortie.ecrire(`$${traduireMaths(f.argument(), { etat: this.etat, display: false, taille: 0 }).trim()}$`);
+  },
   '<': function (f) {
     this.formuleCentree(f);
   },
