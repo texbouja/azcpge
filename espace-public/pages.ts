@@ -39,8 +39,8 @@ interface Gabarit {
   site: Site;
   titre: string;
   description?: string | null;
-  /** La flèche de la barre : où elle mène, et ce qu'elle dit ; `nomme`, le dit aussi à l'écran. */
-  retour: { href: string; libelle: string; nomme?: boolean };
+  /** La flèche de la barre : où elle mène, et le nom de cette page, qu'elle dit à l'écran. */
+  retour: { href: string; libelle: string };
   corps: string;
   katex?: boolean;
 }
@@ -66,11 +66,7 @@ ${tete.join('\n')}
 </head>
 <body>
 <header class="barre">
-  ${
-    retour.nomme
-      ? `<a class="icone nomme" href="${echapper(retour.href)}">${icone('retour')}<span>${echapper(retour.libelle)}</span></a>`
-      : `<a class="icone" href="${echapper(retour.href)}" title="${echapper(retour.libelle)}" aria-label="${echapper(retour.libelle)}">${icone('retour')}</a>`
-  }
+  <a class="icone nomme" href="${echapper(retour.href)}" title="${echapper(retour.libelle)}">${icone('retour')}<span>${echapper(retour.libelle)}</span></a>
   <a class="nom-du-site" href="${echapper(site.accueil)}">${echapper(site.nom)}</a>
   ${BASCULE_DU_THEME}
 </header>
@@ -111,7 +107,7 @@ export function pageDesPublications(site: Site, publications: readonly Publicati
   return page({
     site,
     titre: 'Publications',
-    retour: { href: site.accueil, libelle: 'Accueil', nomme: true },
+    retour: { href: site.accueil, libelle: 'Accueil' },
     katex: true,
     corps: `<h1>Publications</h1>\n<ul class="cartes">\n${cartes.join('\n')}\n</ul>`
   });
@@ -156,7 +152,7 @@ export function pageDesDocuments(site: Site, p: Publication, description: string
       site,
       titre: `${p.pageDesDocuments} — ${p.titre}`,
       description: p.description,
-      retour: { href: adresseDeLaPublication(p), libelle: 'Présentation', nomme: true },
+      retour: { href: adresseDeLaPublication(p), libelle: 'Présentation' },
       katex: true,
       corps: `${surtitre(p.titre)}\n<h1>${echapper(p.pageDesDocuments)}</h1>\n${sections}`
     });

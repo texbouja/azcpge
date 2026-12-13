@@ -31,7 +31,7 @@ ${THEME_AVANT_RENDU}
 </head>
 <body class="liseuse">
 <header class="barre">
-  <a class="icone" id="retour" href="/publications" title="Publications" aria-label="Publications">${svg('<path d="m12 19-7-7 7-7M19 12H5"/>')}</a>
+  <a class="icone nomme" id="retour" href="/publications" title="Publications" aria-label="Publications">${svg('<path d="m12 19-7-7 7-7M19 12H5"/>')}<span id="retour-libelle">Publications</span></a>
   ${bouton('sommaire-bouton', 'Sommaire', '<path d="M21 12h-8M21 6H8M21 18h-8M3 6v4c0 1.1.9 2 2 2h3M3 10v6c0 1.1.9 2 2 2h3"/>', ' aria-expanded="false" hidden')}
   <span class="titre" id="titre"></span>
   <select id="format" aria-label="Format" title="Format" hidden></select>

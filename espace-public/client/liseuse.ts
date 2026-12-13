@@ -49,6 +49,7 @@ async function principal() {
   retour.href = lu.publication.adresse;
   retour.title = lu.publication.titre;
   retour.setAttribute('aria-label', lu.publication.titre);
+  $('retour-libelle').textContent = lu.publication.titre;
   const telecharger = $<HTMLAnchorElement>('telecharger');
   telecharger.href = format.adresse;
 
