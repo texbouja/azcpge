@@ -34,6 +34,11 @@ export interface Conversion {
   inconnues: Map<string, number>;
   /** Les solutions d'un corrigé à part : posées, et restées sans question. */
   solutions: { posees: number; restantes: number };
+  /**
+   * Les figures TikZ (`{tikzpicture}`), dans l'ordre : le nom que le texte
+   * inclut (`![[nom]]`) et leur source, à compiler à part.
+   */
+  figures: { nom: string; source: string }[];
 }
 
 // ------------------------------------------------------------------ sortie
@@ -172,6 +177,8 @@ export interface Options {
   reglages?: Partial<Reglages>;
   /** Le corrigé, s'il est à part (`\begin{corrige}`, des `\xsol`) : ses solutions vont sous les questions. */
   corrige?: string;
+  /** Le nom de la n-ième figure (à partir de 1) ; à défaut, `figure-<n>.svg`. */
+  nomDeFigure?: (n: number) => string;
 }
 
 class Convertisseur {
@@ -192,9 +199,13 @@ class Convertisseur {
   private enAttente: string | null = null;
   /** Les blocs de code, sortis du texte avant les jetons. */
   codes: string[] = [];
+  /** Les figures TikZ, sorties du texte avant les jetons. */
+  figures: string[] = [];
+  readonly nomDeFigure: (n: number) => string;
 
   constructor(options: Options) {
     this.etat = nouvelEtat(options.reglages);
+    this.nomDeFigure = options.nomDeFigure ?? ((n) => `figure-${n}.svg`);
   }
 
   private inconnue(nom: string) {
@@ -504,7 +515,9 @@ class Convertisseur {
     const cf = new Flux(corps);
     const s = this.sortie;
     switch (nom) {
+      // Le sujet de la classe `cpgecon` : `\begin{sujet}{id}\op{…}(titre)`.
       case 'epreuve':
+      case 'sujet':
       case 'probleme':
       case 'exercice':
       case 'enonce':
@@ -529,6 +542,12 @@ class Convertisseur {
       case 'theo': {
         const t = cf.optionnel('(', ')');
         return this.encadre('theorem', false, t ? this.enLigne(t) : '', cf.js.slice(cf.i));
+      }
+      // Le lemme de `cpgecon` : `\begin{xlemm}(de Fekete) …`.
+      case 'xlemm':
+      case 'xlemm*': {
+        const t = cf.optionnel('(', ')');
+        return this.encadre('lemma', false, t ? this.enLigne(t) : '', cf.js.slice(cf.i));
       }
       case 'mini': {
         cf.optionnel();
@@ -744,6 +763,13 @@ const TEXTE: Record<string, Geste> = {
   mini: function (f) {
     this.miniAncien(f);
   },
+  /** Une figure TikZ : l'image que la compilation à part en fera, seule sur sa ligne. */
+  cpgefigure: function (f) {
+    const n = Number(enTexte(f.argument()));
+    this.sortie.finir();
+    this.sortie.ecrire(`![[${this.nomDeFigure(n + 1)}]]`);
+    this.sortie.finir();
+  },
   cpgecode: function (f) {
     const n = Number(enTexte(f.argument()));
     const langage = enTexte(f.argument()).trim();
@@ -872,6 +898,11 @@ const TEXTE: Record<string, Geste> = {
   setlength: ignorer(2),
   nom: envelopper(''),
   cpgesetenum: ignorer(2),
+  // La mise en page de `cpgecon` : la décoration d'une étiquette, un ressort.
+  cpgesetdeco: ignorer(2),
+  bigcenterskip: function (f) {
+    if (f.accepterCh('=')) f.prendre();
+  },
   everymath: ignorer(1),
   cpgesetupmath: ignorer(1, true),
   cpgesetuplists: ignorer(1),
@@ -1020,8 +1051,13 @@ export function corpsDuDocument(source: string): string {
  * `{lstlisting}` mis à part avant (le code garde ses blancs), et remplacés
  * par `\cpgecode{n}{langage}`. Pur.
  */
-function jetonsDe(source: string, codes: string[]): Jeton[] {
-  const texte = corpsDuDocument(source).replace(/\\begin\{lstlisting\}(?:\[([^\]]*)\])?[^\n]*\n([\s\S]*?)\\end\{lstlisting\}/g, (_, opts: string | undefined, code: string) => {
+function jetonsDe(source: string, codes: string[], figures: string[] = []): Jeton[] {
+  const texte = corpsDuDocument(source)
+    .replace(/\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g, (tikz: string) => {
+      figures.push(tikz);
+      return `\\cpgefigure{${figures.length - 1}}`;
+    })
+    .replace(/\\begin\{lstlisting\}(?:\[([^\]]*)\])?[^\n]*\n([\s\S]*?)\\end\{lstlisting\}/g, (_, opts: string | undefined, code: string) => {
     const langage = /language\s*=\s*\{?([A-Za-z]+)/.exec(opts ?? '')?.[1].toLowerCase() ?? '';
     codes.push(code.replace(/\t/g, '    ').replace(/\s+$/, ''));
     return `\\cpgecode{${codes.length - 1}}{${langage}}`;
@@ -1070,12 +1106,18 @@ function solutionsDuCorrige(js: readonly Jeton[]): Jeton[][] {
 /** **Convertir un sujet** : sa source cpgekit (fichier esclave), et son corrigé s'il est à part, en Markdown. Pur. */
 export function convertir(source: string, options: Options = {}): Conversion {
   const c = new Convertisseur(options);
-  const js = jetonsDe(source, c.codes);
+  const js = jetonsDe(source, c.codes, c.figures);
   if (options.corrige) c.solutions = solutionsDuCorrige(jetonsDe(options.corrige, c.codes));
   numeroterLesEquations(js, c.etat);
   c.passage(js);
   c.fermerTout();
-  return { markdown: c.sortie.texte(), titre: c.titre, inconnues: c.inconnues, solutions: { posees: c.posees, restantes: c.solutions.length } };
+  return {
+    markdown: c.sortie.texte(),
+    titre: c.titre,
+    inconnues: c.inconnues,
+    solutions: { posees: c.posees, restantes: c.solutions.length },
+    figures: c.figures.map((source, i) => ({ nom: c.nomDeFigure(i + 1), source }))
+  };
 }
 
 void estBlanc;

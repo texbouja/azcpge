@@ -49,6 +49,8 @@ export interface TypeDEncadre {
 export const ENCADRES_INTEGRES: readonly TypeDEncadre[] = [
   { nom: 'theorem', libelle: 'Théorème', numerotation: 'theoremes', couleur: 'warning', plie: false, integre: true },
   { nom: 'proposition', libelle: 'Proposition', numerotation: 'theoremes', couleur: 'warning', plie: false, integre: true },
+  // Le lemme (0.98) : ce que `\begin{xlemm}` de cpgecon devient.
+  { nom: 'lemma', libelle: 'Lemme', numerotation: 'theoremes', couleur: 'warning', plie: false, integre: true },
   { nom: 'definition', libelle: 'Définition', numerotation: 'theoremes', couleur: 'info', plie: false, integre: true },
   { nom: 'remark', libelle: 'Remarque', numerotation: 'theoremes', couleur: 'tip', plie: false, integre: true },
   { nom: 'example', libelle: 'Exemple', numerotation: 'theoremes', couleur: 'example', plie: false, integre: true },

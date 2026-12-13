@@ -204,3 +204,33 @@ describe('les outils', () => {
     expect(enTexte(sansConditions(jetons('\\ifcompact A\\else B\\fi C')))).toBe('BC');
   });
 });
+
+/** **La classe `cpgecon`** (0.98) : ce qu'elle ajoute à cpgedev. */
+describe('les sujets de cpgecon', () => {
+  const source = [
+    '\\begin{document}',
+    '\\begin{sujet}{kar1}\\op{auteur={M. K}}(suites)',
+    '\\cpgesetdeco{enumii}{\\bfseries#1}',
+    '\\bigcenterskip=\\medskipamount',
+    'Un texte.',
+    '\\begin{xlemm}(de Fekete) La limite existe.\\end{xlemm}',
+    '\\begin{center}\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}\\end{center}',
+    'La suite.',
+    '\\end{sujet}',
+    '\\end{document}'
+  ].join('\n');
+
+  it('le sujet, le lemme, la mise en page tue', () => {
+    const c = convertir(source);
+    expect(c.inconnues.size).toBe(0);
+    expect(c.markdown).toContain('Un texte.');
+    expect(c.markdown).toContain('> [!lemma] de Fekete');
+    expect(c.markdown).not.toMatch(/=|kar1|suites/);
+  });
+
+  it('une figure TikZ : son image à sa place, sa source à part', () => {
+    const c = convertir(source, { nomDeFigure: (n) => `s-figure-${n}.svg` });
+    expect(c.markdown).toMatch(/\n\n!\[\[s-figure-1\.svg\]\]\n\nLa suite\./);
+    expect(c.figures).toEqual([{ nom: 's-figure-1.svg', source: '\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}' }]);
+  });
+});
