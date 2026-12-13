@@ -9,7 +9,7 @@
  *     site.yaml                 nom, accueil, langue, couleur, icone, preambule
  *     theme.css                 les couleurs et les polices du site (facultatif)
  *     accueil/                  recopié tel quel à la racine
- *     publications/<id>/        publication.md, ses PDF, ses images
+ *     publications/<id>/        publication.md (la fiche), ses textes .md, ses PDF, ses images
  *
  * La sortie ne reçoit que ce que la construction écrit. Ce qu'elle a écrit
  * la fois d'avant et n'écrit plus s'efface (`.espace-public.json`) ; le
@@ -114,8 +114,7 @@ async function principal() {
       const fiche = await fs.readFile(path.join(dossier, 'publication.md'), 'utf8').catch(() => null);
       if (fiche === null) continue;
       const fichiers = await fichiersDe(dossier);
-      const pdf = new Set(fichiers.filter((f) => /\.pdf$/i.test(f)));
-      const p = lireLaPublication(id, fiche, pdf);
+      const p = lireLaPublication(id, fiche, new Set(fichiers));
       publications.push(p);
 
       const joints = fichiers.filter((f) => !/\.md$/i.test(f));
@@ -126,10 +125,13 @@ async function principal() {
       const description = p.description ? rendre(p.description) : null;
       if (description) descriptions.set(id, description);
       await poser(`publications/${id}.html`, pageDeLaPublication(site, p, description));
-      if (p.texte) await poser(`publications/${id}/sur-site.html`, pageDuTexte(site, p, rendre(p.texte, images)));
-
       for (const s of p.sections)
-        for (const d of s.documents)
+        for (const d of s.documents) {
+          if (d.texte) {
+            const source = await fs.readFile(path.join(dossier, d.texte), 'utf8');
+            await poser(`publications/${id}/${d.fichier}.html`, pageDuTexte(site, p, d, rendre(source, images)));
+          }
+          if (!d.formats.length) continue;
           documents[cleDuDocument(p, d)] = {
             titre: d.titre,
             publication: { titre: p.titre, adresse: adresseDeLaPublication(p) },
@@ -139,6 +141,7 @@ async function principal() {
               adresse: `${adresseDeLaPublication(p)}/${f.chemin.split('/').map(encodeURIComponent).join('/')}`
             }))
           };
+        }
     }
     const rangees = rangerLesPublications(publications);
     await poser('publications.html', pageDesPublications(site, rangees, descriptions));

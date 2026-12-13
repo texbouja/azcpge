@@ -75,7 +75,9 @@ ${corps}
 }
 
 export const adresseDeLaPublication = (p: Pick<Publication, 'id'>) => `/publications/${p.id}`;
-export const adresseDuTexte = (p: Pick<Publication, 'id'>) => `/publications/${p.id}/sur-site`;
+/** *Sur site* : le texte d'un document, à l'adresse de son fichier sans `.md`. */
+export const adresseDuTexte = (p: Pick<Publication, 'id'>, d: Pick<Document, 'fichier'>) =>
+  `/publications/${p.id}/${d.fichier.split('/').map(encodeURIComponent).join('/')}`;
 /** La clé d'un document dans `documents.json` : ce que la liseuse reçoit. */
 export const cleDuDocument = (p: Pick<Publication, 'id'>, d: Pick<Document, 'fichier'>) => `${p.id}/${d.fichier}`;
 export const adresseDeLaLecture = (p: Pick<Publication, 'id'>, d: Pick<Document, 'fichier'>, f: Format) =>
@@ -103,7 +105,9 @@ export function pageDesPublications(site: Site, publications: readonly Publicati
 }
 
 function ligneDuDocument(p: Publication, d: Document): string {
-  const formats = d.formats
+  // Comme au LMS : le texte d'un document se lit Sur site, ses PDF à côté.
+  const surSite = d.texte ? `<a class="puce" href="${echapper(adresseDuTexte(p, d))}">${icone('site')}<span>Sur site</span></a>` : '';
+  const formats = surSite + d.formats
     .map((f) => `<a class="puce" href="${echapper(adresseDeLaLecture(p, d, f.format))}">${icone('oeil')}<span>${echapper(libelleDuFormat(f.format))}</span></a>`)
     .join('');
   return `<li class="document">
@@ -114,13 +118,9 @@ function ligneDuDocument(p: Publication, d: Document): string {
 
 /**
  * **Une publication**, rangée comme au LMS : le titre, la description,
- * *Sur site* quand il y a un texte, puis les documents — les sections
- * dans l'ordre de la fiche.
+ * puis les documents — les sections dans l'ordre de la fiche.
  */
 export function pageDeLaPublication(site: Site, p: Publication, description: string | null): string {
-  const surSite = p.texte
-    ? `<ul class="liste"><li class="document"><a class="puce" href="${adresseDuTexte(p)}">${icone('site')}<span>Sur site</span></a></li></ul>`
-    : '';
   const sections = p.sections
     .map((s) => {
       const tete = s.titre ? `<h2>${echapper(s.titre)}</h2>${s.description ? `<p class="section-description">${echapper(s.description)}</p>` : ''}` : '';
@@ -136,17 +136,16 @@ export function pageDeLaPublication(site: Site, p: Publication, description: str
     corps: `${p.surtitre ? `<p class="surtitre">${echapper(p.surtitre)}</p>` : ''}
 <h1>${echapper(p.titre)}</h1>
 ${description ? `<div class="md-rendu md-texte description">${description}</div>` : ''}
-${surSite}
 ${sections}`
   });
 }
 
-/** **Sur site** : le texte de la publication, rendu. */
-export function pageDuTexte(site: Site, p: Publication, html: string): string {
+/** **Sur site** : le texte d'un document, rendu. */
+export function pageDuTexte(site: Site, p: Publication, d: Document, html: string): string {
   return page({
     site,
-    titre: p.titre,
-    description: p.description,
+    titre: `${d.titre} — ${p.titre}`,
+    description: d.description ?? p.description,
     retour: { href: adresseDeLaPublication(p), libelle: p.titre },
     katex: true,
     corps: `<article class="md-rendu">\n${html}\n</article>`

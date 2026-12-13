@@ -32,9 +32,10 @@ les centres de prépa publics, pas à ceux du centre.
   - `components/lms/liseuse-pdf.tsx` : la liseuse, en React, liée au socle
     (marque-pages en base, next-intl, `apiFetch`) ;
   - `pdfjs-dist`, `codemirror`, `esbuild`, `jsdom` : déjà au `package.json`.
-- Une publication du LMS : un titre, une description, un texte *Sur site*,
-  des PDF ; les publications de Sadik joignent chaque document en trois
-  formats (téléphone, tablette, impression).
+- Une publication du LMS : un titre, une description, des documents. Un
+  document Markdown s'ouvre par son bouton *Sur site*, qui le rend ; un
+  PDF, par la liseuse. Les publications de Sadik joignent chaque PDF en
+  trois formats (téléphone, tablette, impression).
 
 ## 2. Arbitrages
 
@@ -62,9 +63,10 @@ les centres de prépa publics, pas à ceux du centre.
   (téléphone en dessous de 48 rem, tablette sinon) ; les trois se
   téléchargent.
 - **L'organisation se déclare.** Une publication est un dossier qui porte
-  un `publication.md`, comme un sujet porte son `Sujet.md` (0.64). Son
-  en-tête YAML est la fiche (titre, surtitre, description, rang, documents
-  rangés par sections) ; son corps, le texte *Sur site*.
+  un `publication.md` : son en-tête YAML est la fiche (titre, surtitre,
+  description, rang, documents rangés par sections), sans corps. Un
+  document est un `.md`, qui se lit *Sur site* (et ses PDF du même nom
+  s'il en a), ou des PDF seuls.
 - **Le thème** : clair, sombre, ou celui du système, retenu dans le
   navigateur (`localStorage`), posé avant le premier rendu pour ne pas
   clignoter. Les PDF restent clairs.
@@ -81,8 +83,9 @@ les centres de prépa publics, pas à ceux du centre.
     index.html  site.css  conditions.html  confidentialite.html
   publications/
     <publication>/
-      publication.md               fiche (YAML) + texte Sur site
-      *.pdf                        les documents, trois formats chacun
+      publication.md               la fiche (YAML)
+      *.md                         les textes, qui se lisent Sur site
+      *.pdf                        les PDF, trois formats chacun
 ```
 
 Construit dans `/var/www/attente` :
@@ -91,6 +94,7 @@ Construit dans `/var/www/attente` :
 index.html …                       l'accueil, la bascule du thème en plus
 publications.html                  la liste des publications
 publications/<publication>.html    une publication
+publications/<publication>/<texte>.html   un texte, Sur site
 publications/<publication>/*.pdf
 publications/lire.html             la liseuse (?d=<document>)
 commun/                            script, feuilles, KaTeX, pdf.js
@@ -105,8 +109,9 @@ commun/                            script, feuilles, KaTeX, pdf.js
    de code, la liseuse.
 3. **L'accueil** : recopié de `/var/www/attente` dans le contenu, il
    prend la bascule du thème, et un lien vers les publications.
-4. **Le stage intensif de décembre 2026** : la fiche ; le texte *Sur site*
-   (brouillon, relu par Sadik avant la mise en ligne) ; le livret et les
+4. **Le stage intensif de décembre 2026** : la fiche ; une présentation,
+   qui se lit *Sur site* (brouillon, relu par Sadik avant la mise en
+   ligne) ; le livret et les
    treize sujets des cinq groupes de la période 1, en trois formats.
 5. **La mise en ligne** : la pose système par Sadik, la construction dans
    la racine, la vérification au téléphone et au bureau.

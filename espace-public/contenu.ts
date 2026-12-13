@@ -2,15 +2,16 @@ import { separerEntete } from '@/lib/lms/entete';
 
 /**
  * **Le contenu de l'espace public** (chantier 0.98) — un dossier hors du
- * dépôt. Une publication est un dossier qui porte un `publication.md`,
- * comme un sujet porte son `Sujet.md` (0.64) : son en-tête est la fiche,
- * son corps le texte *Sur site* ; ses PDF sont les documents que la fiche
- * range.
+ * dépôt. Une publication est un dossier qui porte un `publication.md` :
+ * son en-tête est la fiche, qui range les documents du dossier.
  *
- * Un document se déclare par le nom de son fichier sans extension
- * (`sujets/suites`) ; il a un format par fichier trouvé —
- * `suites_phone.pdf`, `suites_tablet.pdf`, `suites_print.pdf` —, ou un
- * seul, `suites.pdf`.
+ * Un document, comme au LMS, est un texte Markdown qui se lit *Sur site*,
+ * des PDF, ou les deux. Il se déclare par son fichier :
+ *
+ * - `presentation.md` : le texte, et les PDF du même nom s'il y en a ;
+ * - `sujets/suites` : les PDF seuls — un format par fichier trouvé,
+ *   `suites_phone.pdf`, `suites_tablet.pdf`, `suites_print.pdf`, ou un
+ *   seul, `suites.pdf`.
  *
  * Pur : ni disque, ni DOM.
  */
@@ -27,6 +28,8 @@ export interface Document {
   description: string | null;
   /** Le chemin du fichier, sans format ni extension, depuis le dossier de la publication. */
   fichier: string;
+  /** Le texte qui se lit *Sur site* : le chemin du `.md`, s'il y en a un. */
+  texte: string | null;
   /** Par format, le chemin du PDF depuis le dossier de la publication, dans l'ordre de `FORMATS`. */
   formats: { format: Format; chemin: string }[];
 }
@@ -44,8 +47,6 @@ export interface Publication {
   surtitre: string | null;
   description: string | null;
   rang: number;
-  /** Le texte *Sur site*, s'il y en a un. */
-  texte: string | null;
   /** Les documents hors section d'abord (une section sans titre), puis les sections. */
   sections: Section[];
 }
@@ -75,34 +76,39 @@ export function lireLeSite(donnees: unknown): Site {
   return { nom, accueil: chaine(d.accueil) ?? '/', langue: chaine(d.langue) ?? 'fr', couleur: chaine(d.couleur), icone: chaine(d.icone) };
 }
 
-/** Les formats d'un document parmi les PDF du dossier (chemins relatifs, `/`). */
+/** Les formats d'un document parmi les fichiers du dossier (chemins relatifs, `/`). */
 export function formatsDe(fichier: string, pdf: ReadonlySet<string>): Document['formats'] {
   const trouves = FORMATS.filter((f) => pdf.has(`${fichier}_${f.id}.pdf`)).map((f) => ({ format: f.id as Format, chemin: `${fichier}_${f.id}.pdf` }));
   if (trouves.length) return trouves;
   return pdf.has(`${fichier}.pdf`) ? [{ format: 'unique', chemin: `${fichier}.pdf` }] : [];
 }
 
-function lireLeDocument(v: unknown, pdf: ReadonlySet<string>, ou: string): Document {
+function lireLeDocument(v: unknown, fichiers: ReadonlySet<string>, ou: string): Document {
   const d = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
   const titre = chaine(d.titre);
-  const fichier = chaine(d.fichier);
-  if (!titre || !fichier) throw new ErreurDeContenu(`${ou} : un document veut \`titre\` et \`fichier\``);
-  if (fichier.includes('..') || fichier.startsWith('/')) throw new ErreurDeContenu(`${ou} : \`${fichier}\` sort du dossier`);
-  const formats = formatsDe(fichier, pdf);
-  if (!formats.length) throw new ErreurDeContenu(`${ou} : aucun PDF pour \`${fichier}\``);
-  return { titre, description: chaine(d.description), fichier, formats };
+  const declare = chaine(d.fichier);
+  if (!titre || !declare) throw new ErreurDeContenu(`${ou} : un document veut \`titre\` et \`fichier\``);
+  if (declare.includes('..') || declare.startsWith('/')) throw new ErreurDeContenu(`${ou} : \`${declare}\` sort du dossier`);
+  const md = /\.md$/i.test(declare);
+  if (md && !fichiers.has(declare)) throw new ErreurDeContenu(`${ou} : \`${declare}\` n'existe pas`);
+  const fichier = md ? declare.replace(/\.md$/i, '') : declare;
+  const formats = formatsDe(fichier, fichiers);
+  if (!md && !formats.length) throw new ErreurDeContenu(`${ou} : aucun PDF pour \`${fichier}\``);
+  return { titre, description: chaine(d.description), fichier, texte: md ? declare : null, formats };
 }
 
 /**
- * **Une publication**, depuis son `publication.md` et la liste des PDF de
- * son dossier. Une erreur nomme la publication : le site ne se construit
- * pas à moitié.
+ * **Une publication**, depuis son `publication.md` et la liste des fichiers
+ * de son dossier. Une erreur nomme la publication : le site ne se
+ * construit pas à moitié.
  */
-export function lireLaPublication(id: string, source: string, pdf: ReadonlySet<string>): Publication {
+export function lireLaPublication(id: string, source: string, fichiers: ReadonlySet<string>): Publication {
   const ou = `${id}/publication.md`;
   if (!ID.test(id)) throw new ErreurDeContenu(`${id} : un nom de dossier en minuscules, chiffres et tirets`);
   const { entete, corps } = separerEntete(source);
   if (!entete?.donnees) throw new ErreurDeContenu(`${ou} : ${entete?.erreur?.message ?? 'pas d’en-tête'}`);
+  // Un texte se lit Sur site comme document de la publication : la fiche n'en porte pas.
+  if (corps.trim()) throw new ErreurDeContenu(`${ou} : la fiche n'a pas de corps ; le texte va dans un document \`.md\``);
   const d = entete.donnees;
   const titre = chaine(d.titre);
   if (!titre) throw new ErreurDeContenu(`${ou} : \`titre\` manque`);
@@ -114,10 +120,10 @@ export function lireLaPublication(id: string, source: string, pdf: ReadonlySet<s
     if ('section' in x) {
       const t = chaine(x.section);
       if (!t) throw new ErreurDeContenu(`${ou} : une section sans titre`);
-      const docs = (Array.isArray(x.documents) ? x.documents : []).map((y) => lireLeDocument(y, pdf, ou));
+      const docs = (Array.isArray(x.documents) ? x.documents : []).map((y) => lireLeDocument(y, fichiers, ou));
       sections.push({ titre: t, description: chaine(x.description), documents: docs });
     } else {
-      libres.push(lireLeDocument(x, pdf, ou));
+      libres.push(lireLeDocument(x, fichiers, ou));
     }
   }
   if (libres.length) sections.unshift({ titre: '', description: null, documents: libres });
@@ -129,7 +135,6 @@ export function lireLaPublication(id: string, source: string, pdf: ReadonlySet<s
     surtitre: chaine(d.surtitre),
     description: chaine(d.description),
     rang: Number.isFinite(rang) ? rang : 0,
-    texte: corps.trim() ? corps : null,
     sections
   };
 }

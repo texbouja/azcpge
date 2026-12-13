@@ -30,3 +30,10 @@
   (clair, sombre) : le second ne vaut que sous `EditorView.darkTheme`, qu'il
   faudrait suivre à chaque bascule. `classHighlighter` pose des classes, que
   la feuille colore sous `.dark`.
+- **Question.** *Sur site* : le texte de la publication ? Sadik : le
+  libellé qu'une publication place sur un document Markdown pour en
+  ouvrir le rendu.
+- **Chemin écarté.** Le texte *Sur site* au corps de `publication.md` :
+  c'était un texte par publication, là où le LMS en a un par document. La
+  fiche n'a plus de corps ; un texte est un document `.md` de la
+  publication.
