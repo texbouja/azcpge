@@ -63,3 +63,13 @@
   dans le préambule du livret : 9 → 7 sur les quatre sujets les plus
   touchés. Ce sont des formules sans point de coupure ; elles se
   reprennent une à une dans le texte.
+- **Chemin écarté** (13 déc.). Reprendre ces formules en recopiant la
+  mise en page des anciens PDF : des `\qquad` posés à la main au point de
+  coupure, et une macro `\telmath` qui centrait au téléphone une formule
+  en ligne. Refusé par Sadik : les anciens PDF ne sont pas un étalon, et
+  la classe a ses outils. Reprises par le sens : une chaîne de relations
+  en `\<\al{} … &= … \\ &= … \>`, une longue somme en `\compactbreak`
+  (dont le `\\` mange l'espace qui le précède en format large : le
+  séparateur se garde par `\qquad{}\\`), une formule en ligne reformulée
+  ou posée en formule centrée. `\compactsplit` ne s'emploie pas dans
+  `\< \>` (« split won't work here » au téléphone, `&` mal placé ailleurs).
