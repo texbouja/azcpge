@@ -66,9 +66,10 @@ const jourCourt = (j: string, locale: string) =>
 const bouton = "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-50";
 const ETATS: Etat[] = ["demandee", "declinee", "a_ecrire", "rouverte", "remise"];
 
-async function telecharger(id: string, quoi: "pdf" | "docx" | "apercu", repli: string) {
+/** Télécharge un fichier de la lettre ; rend le code de refus, ou rien. */
+async function telecharger(id: string, quoi: "pdf" | "docx" | "apercu", repli: string): Promise<string | null> {
   const r = await apiFetch(`/api/sis/recommandations/lettres/${encodeURIComponent(id)}/fichier?quoi=${quoi}`, { headers: entetes() }).catch(() => null);
-  if (!r?.ok) return false;
+  if (!r?.ok) return r ? (((await r.json().catch(() => ({}))) as { error?: string }).error ?? "indisponible") : "indisponible";
   const nom = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get("Content-Disposition") ?? "")?.[1];
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement("a");
@@ -76,10 +77,10 @@ async function telecharger(id: string, quoi: "pdf" | "docx" | "apercu", repli: s
   a.download = nom ? decodeURIComponent(nom) : repli;
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return true;
+  return null;
 }
 
-export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: Agir; confirm: Confirmer }) {
+export function Lettres({ etat, agir, confirm, signaler }: { etat: EtatDesLettres; agir: Agir; confirm: Confirmer; signaler: (code: string | null) => void }) {
   const t = useTranslations("sis");
   const locale = useLocale();
   const [convertit, setConvertit] = useState<string | null>(null);
@@ -242,7 +243,7 @@ export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: A
                     </button>
                   )}
                   {(etat.vue === "enseignant" || etat.vue === "direction") && d.lettre && (
-                    <button type="button" onClick={() => void telecharger(d.id, "docx", d.lettre!.nom)} title={d.lettre.nom} className={bouton}>
+                    <button type="button" onClick={() => void telecharger(d.id, "docx", d.lettre!.nom).then(signaler)} title={d.lettre.nom} className={bouton}>
                       <FileText className="h-3.5 w-3.5" />
                       Word
                     </button>
@@ -253,7 +254,7 @@ export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: A
                       disabled={convertit === d.id}
                       onClick={() => {
                         setConvertit(d.id);
-                        void telecharger(d.id, "apercu", "lettre.pdf").finally(() => setConvertit(null));
+                        void telecharger(d.id, "apercu", "lettre.pdf").then(signaler).finally(() => setConvertit(null));
                       }}
                       title={t("recommandations_apercu_pdf_aide")}
                       className={bouton}
@@ -263,7 +264,7 @@ export function Lettres({ etat, agir, confirm }: { etat: EtatDesLettres; agir: A
                     </button>
                   )}
                   {d.aPdf && etat.vue !== "scolarite" && etat.vue !== "enseignant" && (
-                    <button type="button" onClick={() => void telecharger(d.id, "pdf", "lettre.pdf")} className={cn(bouton, etat.vue === "eleve" && "border-primary text-primary")}>
+                    <button type="button" onClick={() => void telecharger(d.id, "pdf", "lettre.pdf").then(signaler)} className={cn(bouton, etat.vue === "eleve" && "border-primary text-primary")}>
                       <Download className="h-3.5 w-3.5" />
                       PDF
                     </button>

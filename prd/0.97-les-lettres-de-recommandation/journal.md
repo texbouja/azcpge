@@ -120,3 +120,13 @@
   Sadik (12 déc.) : les remplacer par des versions corrigées. Seul
   l'en-tête a changé, dans le même document chez chaque enseignant
   (`scripts/az/reco-abdi-etablissement.ts`) ; aucune n'était remise.
+
+## 13 déc. 2026
+
+- **Contradiction.** Le plan supposait la lettre enregistrée quand
+  l'éditeur se ferme. OnlyOffice l'écrit quelques secondes *après*
+  (journal nginx : *PutFile* à 10:05:33 pour un aperçu demandé à
+  10:05:30 ; une remise dans la seconde même du *PutFile*, le 12 à
+  17:51:53) : le PDF montrait la version d'avant, et Sadik devait le
+  retélécharger. La conversion attend désormais la levée du verrou WOPI
+  qu'OnlyOffice tient jusqu'à l'enregistrement (20 s au plus, puis refus).

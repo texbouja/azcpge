@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enseignantsPourLEleve, estAcceptee, jourOuRien, nomDuFichier } from '@/lib/sis/recommandations-lettres';
+import { attendreLEditeur, enseignantsPourLEleve, estAcceptee, jourOuRien, LettreRefusee, nomDuFichier } from '@/lib/sis/recommandations-lettres';
 
 describe('nomDuFichier', () => {
   it('range le nom avant le prénom, comme les listes du centre', () => {
@@ -38,5 +38,22 @@ describe("l'adresse de l'enseignant, pour l'élève", () => {
   it('ne se donne qu’une fois la demande acceptée', () => {
     expect(['demandee', 'declinee'].map(estAcceptee)).toEqual([false, false]);
     expect(['a_ecrire', 'remise', 'rouverte'].map(estAcceptee)).toEqual([true, true, true]);
+  });
+});
+
+describe("attendre que l'éditeur ait rendu la lettre", () => {
+  const sans = { pas: 1000, dormir: async () => undefined };
+  it('passe aussitôt quand la lettre est libre', async () => {
+    let lu = 0;
+    await attendreLEditeur(async () => (lu++, false), sans);
+    expect(lu).toBe(1);
+  });
+  it('attend la levée du verrou, après l’enregistrement', async () => {
+    const etats = [true, true, true, false];
+    await attendreLEditeur(async () => etats.shift()!, sans);
+    expect(etats).toEqual([]);
+  });
+  it('refuse quand l’éditeur reste ouvert', async () => {
+    await expect(attendreLEditeur(async () => true, { ...sans, attente: 5000 })).rejects.toEqual(new LettreRefusee('en_edition'));
   });
 });

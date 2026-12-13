@@ -10,6 +10,7 @@ import { compteDeSesFichiers, dossierRacine, principaux } from '@/lib/lms/public
 import { convertirEnPdf, signerLaSource } from '@/lib/lms/conversion-bureautique';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { downloadFileBlob, updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
+import { estVerrouille } from '@/lib/wopi/verrous';
 import type { Garde } from '@/lib/sis/garde';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -46,6 +47,7 @@ export class LettreRefusee extends Error {
       | 'enseignant_sans_fichiers'
       | 'lettre_perdue'
       | 'conversion'
+      | 'en_edition'
   ) {
     super(code);
     this.name = 'LettreRefusee';
@@ -431,9 +433,31 @@ export async function lireUnFichier(base: Base, id: string, quoi: 'docx' | 'pdf'
   return { nom: n.name, type, octets: new Uint8Array(await r.arrayBuffer()) };
 }
 
+/** Combien attendre qu'OnlyOffice ait écrit la lettre après la fermeture de l'éditeur. */
+export const ATTENTE_DE_L_EDITEUR_MS = 20_000;
+
+/**
+ * **Attendre que l'éditeur ait rendu la lettre.** OnlyOffice l'écrit
+ * quelques secondes *après* la fermeture de l'éditeur, puis lève son
+ * verrou : un PDF tiré entre-temps montre la version d'avant (Sadik,
+ * 13 déc. : « je dois la télécharger plusieurs fois »). Au-delà de
+ * l'attente, l'éditeur est encore ouvert : refus.
+ */
+export async function attendreLEditeur(
+  verrouille: () => Promise<boolean>,
+  { attente = ATTENTE_DE_L_EDITEUR_MS, pas = 1000, dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) } = {}
+): Promise<void> {
+  for (let ecoule = 0; await verrouille(); ecoule += pas) {
+    if (ecoule >= attente) throw new LettreRefusee('en_edition');
+    await dormir(pas);
+  }
+}
+
 /** La lettre telle qu'elle est à cet instant, figée en PDF par OnlyOffice. */
 async function convertirLaLettre(base: Base, d: typeof recoDemandes.$inferSelect) {
   if (!d.lettreCompte || !d.lettreNoeud) throw new LettreRefusee('lettre_perdue');
+  const { lettreCompte, lettreNoeud } = d;
+  await attendreLEditeur(() => estVerrouille(lettreCompte, lettreNoeud));
   const adresse = await adresseDe(base, d.enseignantId);
   const creds = await credsDe(adresse);
   const [doc] = await lireNoeuds(creds, d.lettreCompte, [d.lettreNoeud]);

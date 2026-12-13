@@ -95,3 +95,17 @@ export async function appliquerAuVerrou(compte: string, fichier: string, demande
     return reponse;
   });
 }
+
+/**
+ * **Le document est-il ouvert dans l'éditeur ?** Un verrou en place, non
+ * expiré. OnlyOffice le lève après avoir écrit le document (*PutFile*, puis
+ * *Unlock*) : tant qu'il tient, ce qu'on lit du document peut précéder les
+ * dernières modifications.
+ */
+export async function estVerrouille(compte: string, fichier: string): Promise<boolean> {
+  const [ligne] = await baseSis()
+    .select({ verrouille: sql<boolean>`${wopiVerrous.verrou} is not null and ${wopiVerrous.expireLe} > now()` })
+    .from(wopiVerrous)
+    .where(and(eq(wopiVerrous.compte, compte), eq(wopiVerrous.fichier, fichier)));
+  return !!ligne?.verrouille;
+}

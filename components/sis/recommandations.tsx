@@ -136,7 +136,7 @@ export function Recommandations() {
 
       <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
         {choisi === "lettres" || !etat ? (
-          <Lettres etat={lettres} agir={agir} confirm={confirm} />
+          <Lettres etat={lettres} agir={agir} confirm={confirm} signaler={setErreur} />
         ) : choisi === "modeles" ? (
           <Modeles etat={etat} agir={agir} confirm={confirm} />
         ) : choisi === "organismes" ? (

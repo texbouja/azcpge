@@ -5311,6 +5311,7 @@
     "recommandations_apercu_pdf_aide": "La lettre telle qu’elle est, en PDF, sans la remettre",
     "recommandations_date_depassee": "Date limite dépassée",
     "recommandations_adresse_enseignant": "Adresse du professeur, à donner à l’organisme",
+    "recommandations_erreur_en_edition": "La lettre est encore ouverte dans l’éditeur : la fermer, puis réessayer.",
     "recommandations_onglet_modeles": "Modèles",
     "recommandations_onglet_organismes": "Organismes",
     "recommandations_onglet_etablissements": "Établissements",
