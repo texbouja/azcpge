@@ -1,0 +1,154 @@
+import { FORMATS, type Document, type Format, type Publication, type Site } from './contenu';
+
+/**
+ * **Les pages de l'espace public** (chantier 0.98) — du HTML écrit à la
+ * construction : la page se lit sans script. Le script du site
+ * (`commun/site.js`) n'ajoute que la bascule du thème et CodeMirror ; la
+ * liseuse a le sien.
+ *
+ * Pur : des chaînes, depuis le contenu déjà lu et le texte déjà rendu.
+ */
+
+export const echapper = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/**
+ * Le thème avant le premier rendu : celui qu'on a choisi, sinon celui du
+ * système — sans quoi la page clignote. Le même script vit dans
+ * `client/site.ts`, qui le suit ensuite.
+ */
+export const THEME_AVANT_RENDU =
+  "<script>(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}var s=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',s)})()</script>";
+
+const ICONES = {
+  retour: '<path d="m12 19-7-7 7-7M19 12H5"/>',
+  site: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>',
+  oeil: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  lune: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'
+} as const;
+export const icone = (nom: keyof typeof ICONES) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[nom]}</svg>`;
+
+/** La bascule du thème : la lune en clair, le soleil en sombre. */
+export const BASCULE_DU_THEME = `<button type="button" class="icone bascule-du-theme" data-bascule-du-theme title="Thème sombre" aria-label="Thème sombre">${icone('lune')}${icone('soleil')}</button>`;
+
+interface Gabarit {
+  site: Site;
+  titre: string;
+  description?: string | null;
+  /** La flèche de la barre : où elle mène, et ce qu'elle dit. */
+  retour: { href: string; libelle: string };
+  corps: string;
+  katex?: boolean;
+}
+
+export function page({ site, titre, description, retour, corps, katex }: Gabarit): string {
+  const tete = [
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${echapper(titre === site.nom ? titre : `${titre} — ${site.nom}`)}</title>`,
+    description ? `<meta name="description" content="${echapper(description)}">` : '',
+    site.icone ? `<link rel="icon" href="${echapper(site.icone)}">` : '',
+    site.couleur ? `<meta name="theme-color" content="${echapper(site.couleur)}">` : '',
+    THEME_AVANT_RENDU,
+    katex ? '<link rel="stylesheet" href="/commun/katex/katex.min.css">' : '',
+    '<link rel="stylesheet" href="/commun/site.css">',
+    '<link rel="stylesheet" href="/commun/theme.css">',
+    '<script type="module" src="/commun/site.js"></script>'
+  ].filter(Boolean);
+  return `<!doctype html>
+<html lang="${echapper(site.langue)}">
+<head>
+${tete.join('\n')}
+</head>
+<body>
+<header class="barre">
+  <a class="icone" href="${echapper(retour.href)}" title="${echapper(retour.libelle)}" aria-label="${echapper(retour.libelle)}">${icone('retour')}</a>
+  <a class="nom-du-site" href="${echapper(site.accueil)}">${echapper(site.nom)}</a>
+  ${BASCULE_DU_THEME}
+</header>
+<main class="contenu">
+${corps}
+</main>
+</body>
+</html>
+`;
+}
+
+export const adresseDeLaPublication = (p: Pick<Publication, 'id'>) => `/publications/${p.id}`;
+export const adresseDuTexte = (p: Pick<Publication, 'id'>) => `/publications/${p.id}/sur-site`;
+/** La clé d'un document dans `documents.json` : ce que la liseuse reçoit. */
+export const cleDuDocument = (p: Pick<Publication, 'id'>, d: Pick<Document, 'fichier'>) => `${p.id}/${d.fichier}`;
+export const adresseDeLaLecture = (p: Pick<Publication, 'id'>, d: Pick<Document, 'fichier'>, f: Format) =>
+  `/publications/lire?d=${encodeURIComponent(cleDuDocument(p, d))}${f === 'unique' ? '' : `&f=${f}`}`;
+
+const libelleDuFormat = (f: Format) => FORMATS.find((x) => x.id === f)?.libelle ?? 'Lire';
+
+/** La liste des publications. */
+export function pageDesPublications(site: Site, publications: readonly Publication[], descriptions: ReadonlyMap<string, string>): string {
+  const cartes = publications.map((p) => {
+    const desc = descriptions.get(p.id);
+    return `<li><a class="carte" href="${adresseDeLaPublication(p)}">
+  ${p.surtitre ? `<span class="surtitre">${echapper(p.surtitre)}</span>` : ''}
+  <span class="titre">${echapper(p.titre)}</span>
+  ${desc ? `<span class="md-rendu md-texte description">${desc}</span>` : ''}
+</a></li>`;
+  });
+  return page({
+    site,
+    titre: 'Publications',
+    retour: { href: site.accueil, libelle: 'Accueil' },
+    katex: true,
+    corps: `<h1>Publications</h1>\n<ul class="cartes">\n${cartes.join('\n')}\n</ul>`
+  });
+}
+
+function ligneDuDocument(p: Publication, d: Document): string {
+  const formats = d.formats
+    .map((f) => `<a class="puce" href="${echapper(adresseDeLaLecture(p, d, f.format))}">${icone('oeil')}<span>${echapper(libelleDuFormat(f.format))}</span></a>`)
+    .join('');
+  return `<li class="document">
+  <div class="document-nom"><span>${echapper(d.titre)}</span>${d.description ? `<small>${echapper(d.description)}</small>` : ''}</div>
+  <div class="formats">${formats}</div>
+</li>`;
+}
+
+/**
+ * **Une publication**, rangée comme au LMS : le titre, la description,
+ * *Sur site* quand il y a un texte, puis les documents — les sections
+ * dans l'ordre de la fiche.
+ */
+export function pageDeLaPublication(site: Site, p: Publication, description: string | null): string {
+  const surSite = p.texte
+    ? `<ul class="liste"><li class="document"><a class="puce" href="${adresseDuTexte(p)}">${icone('site')}<span>Sur site</span></a></li></ul>`
+    : '';
+  const sections = p.sections
+    .map((s) => {
+      const tete = s.titre ? `<h2>${echapper(s.titre)}</h2>${s.description ? `<p class="section-description">${echapper(s.description)}</p>` : ''}` : '';
+      return `<section class="section">${tete}<ul class="liste">${s.documents.map((d) => ligneDuDocument(p, d)).join('')}</ul></section>`;
+    })
+    .join('\n');
+  return page({
+    site,
+    titre: p.titre,
+    description: p.description,
+    retour: { href: '/publications', libelle: 'Publications' },
+    katex: true,
+    corps: `${p.surtitre ? `<p class="surtitre">${echapper(p.surtitre)}</p>` : ''}
+<h1>${echapper(p.titre)}</h1>
+${description ? `<div class="md-rendu md-texte description">${description}</div>` : ''}
+${surSite}
+${sections}`
+  });
+}
+
+/** **Sur site** : le texte de la publication, rendu. */
+export function pageDuTexte(site: Site, p: Publication, html: string): string {
+  return page({
+    site,
+    titre: p.titre,
+    description: p.description,
+    retour: { href: adresseDeLaPublication(p), libelle: p.titre },
+    katex: true,
+    corps: `<article class="md-rendu">\n${html}\n</article>`
+  });
+}

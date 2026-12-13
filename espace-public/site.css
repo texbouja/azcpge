@@ -1,0 +1,156 @@
+/*
+ * L'espace public (chantier 0.98) — la feuille commune. Les couleurs sont
+ * des variables : `theme.css`, dans le contenu, donne celles du site. Le
+ * rendu des textes (`.md-rendu`) est celui du socle, recopié à la suite.
+ */
+:root {
+  color-scheme: light;
+  --color-background: #ffffff;
+  --color-foreground: #1f2328;
+  --color-muted: #f3f4f6;
+  --color-muted-foreground: #6b7280;
+  --color-border: #e5e7eb;
+  --color-primary: #2563eb;
+  --color-destructive: #dc2626;
+  --police: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root.dark {
+  color-scheme: dark;
+  --color-background: #18181b;
+  --color-foreground: #f4f4f5;
+  --color-muted: #27272a;
+  --color-muted-foreground: #a1a1aa;
+  --color-border: #3f3f46;
+  --color-primary: #60a5fa;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font: 16px/1.6 var(--police);
+}
+a { color: var(--color-primary); }
+[hidden] { display: none !important; }
+
+/* — La barre — */
+.barre {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 0.25rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+}
+.nom-du-site {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: inherit; text-decoration: none; font-weight: 600;
+}
+.icone {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.25rem; height: 2.25rem; flex: none;
+  border: 0; border-radius: 0.375rem; background: none; color: inherit; cursor: pointer;
+}
+.icone:hover, .icone:focus-visible { background: var(--color-muted); }
+.icone svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* La bascule montre ce qu'elle fera : la lune en clair, le soleil en sombre. */
+.bascule-du-theme svg + svg { display: none; }
+.dark .bascule-du-theme svg { display: none; }
+.dark .bascule-du-theme svg + svg { display: block; }
+
+/* — Les pages — */
+.contenu { max-width: 48rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+.contenu h1 { font-size: clamp(1.4rem, 5vw, 1.9rem); line-height: 1.25; margin: 0.25rem 0 0.75rem; letter-spacing: -0.01em; }
+.contenu h2 { font-size: 1.1rem; margin: 2rem 0 0.25rem; }
+.surtitre { margin: 0; color: var(--color-muted-foreground); font-size: 0.875rem; }
+.description { margin: 0 0 1.25rem; }
+.section-description { margin: 0 0 0.5rem; color: var(--color-muted-foreground); font-size: 0.9375rem; }
+
+/* La liste des publications. */
+.cartes { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.75rem; }
+.carte {
+  display: flex; flex-direction: column; gap: 0.2rem;
+  padding: 1rem 1.1rem; border: 1px solid var(--color-border); border-radius: 0.5rem;
+  color: inherit; text-decoration: none;
+}
+.carte:hover, .carte:focus-visible { background: var(--color-muted); }
+.carte .titre { font-weight: 600; font-size: 1.0625rem; }
+.carte .description { margin: 0.25rem 0 0; color: var(--color-muted-foreground); font-size: 0.9375rem; }
+
+/* Les documents d'une publication, comme au LMS : une ligne chacun. */
+.liste { list-style: none; padding: 0; margin: 0.75rem 0; border: 1px solid var(--color-border); border-radius: 0.375rem; }
+.liste > li + li { border-top: 1px solid var(--color-border); }
+.document { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem; }
+.document-nom { flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; }
+.document-nom small { color: var(--color-muted-foreground); font-size: 0.8125rem; }
+.formats { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.puce {
+  display: inline-flex; align-items: center; gap: 0.375rem;
+  padding: 0.25rem 0.6rem; border: 1px solid var(--color-border); border-radius: 0.375rem;
+  color: inherit; text-decoration: none; font-size: 0.875rem; white-space: nowrap;
+}
+.puce:hover, .puce:focus-visible { background: var(--color-muted); }
+.puce svg { width: 1rem; height: 1rem; fill: none; stroke: var(--color-primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Le texte rendu : la mesure de lecture du socle (72 caractères) est dans `.md-rendu`. */
+.contenu > .md-rendu { margin: 0 auto; }
+.md-rendu .katex-display { overflow-x: auto; overflow-y: hidden; }
+
+/* Les blocs de code, colorés par classes (`classHighlighter`). */
+.md-cellule-montee .cm-editor { font-size: 0.875rem; }
+.md-cellule-montee .cm-editor.cm-focused { outline: none; }
+.md-cellule-montee .cm-content { font-family: ui-monospace, monospace; padding: 0.6rem 0; }
+.tok-keyword { color: #7c3aed; }
+.tok-string, .tok-string2 { color: #b45309; }
+.tok-number, .tok-bool, .tok-null, .tok-atom { color: #0369a1; }
+.tok-comment { color: #6b7280; font-style: italic; }
+.tok-variableName.tok-definition, .tok-propertyName.tok-definition { color: #1d4ed8; }
+.tok-typeName, .tok-className { color: #047857; }
+.tok-heading { font-weight: 700; }
+.dark .tok-keyword { color: #c4b5fd; }
+.dark .tok-string, .dark .tok-string2 { color: #fcd34d; }
+.dark .tok-number, .dark .tok-bool, .dark .tok-null, .dark .tok-atom { color: #7dd3fc; }
+.dark .tok-comment { color: #a3a3a3; }
+.dark .tok-variableName.tok-definition, .dark .tok-propertyName.tok-definition { color: #93c5fd; }
+.dark .tok-typeName, .dark .tok-className { color: #6ee7b7; }
+
+/* — La liseuse — */
+body.liseuse { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.liseuse .barre { position: static; flex-wrap: nowrap; }
+.liseuse .titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.liseuse select, .liseuse input {
+  font: inherit; font-size: 0.875rem; color: inherit; background: var(--color-background);
+  border: 1px solid var(--color-border); border-radius: 0.375rem; padding: 0.2rem 0.35rem;
+}
+.numero { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; color: var(--color-muted-foreground); }
+.numero input { width: 3rem; text-align: center; }
+.zoom { display: inline-flex; align-items: center; }
+.recherche { display: flex; align-items: center; gap: 0.25rem; padding: 0.35rem 0.75rem; border-bottom: 1px solid var(--color-border); }
+.recherche input { flex: 1; min-width: 0; }
+#recherche-compte { font-size: 0.8125rem; color: var(--color-muted-foreground); min-width: 3rem; text-align: end; }
+.corps { flex: 1; min-height: 0; display: flex; }
+.sommaire { width: 17rem; flex: none; overflow-y: auto; border-inline-end: 1px solid var(--color-border); padding: 0.5rem 0; }
+.sommaire ol { list-style: none; margin: 0; padding: 0; }
+.sommaire button {
+  display: flex; width: 100%; gap: 0.5rem; justify-content: space-between; align-items: baseline;
+  border: 0; background: none; color: inherit; font: inherit; font-size: 0.875rem; text-align: start;
+  padding: 0.3rem 0.9rem; cursor: pointer;
+}
+.sommaire button:hover { background: var(--color-muted); }
+.sommaire button.ici { color: var(--color-primary); font-weight: 600; }
+.sommaire .n { color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; }
+.zone { position: relative; flex: 1; min-width: 0; }
+#conteneur { position: absolute; inset: 0; overflow: auto; background: var(--color-muted); }
+.chargement { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--color-muted-foreground); }
+
+/* Au téléphone : le zoom et le numéro cèdent la place ; le sommaire passe par-dessus. */
+@media (max-width: 48rem) {
+  .liseuse .zoom, .liseuse .numero { display: none; }
+  /* Le titre est celui de l'onglet ; la barre garde ses gestes. */
+  .liseuse .titre { visibility: hidden; flex: 1 0 0; width: 0; }
+  .sommaire { position: absolute; z-index: 5; inset-block: 0; inset-inline-start: 0; width: min(20rem, 85vw); background: var(--color-background); box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.25); }
+  .corps { position: relative; }
+}
