@@ -45,9 +45,10 @@ async function charger(request: NextRequest, id: string) {
   const mienne = d && r.moi && ((r.vue === 'eleve' && d.eleveId === r.moi) || (r.vue === 'enseignant' && d.enseignantId === r.moi));
   if (!d || !mienne) return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) } as const;
 
-  const gens = await base.select({ id: personnes.id, email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(eq(personnes.id, r.vue === 'eleve' ? d.enseignantId : d.eleveId));
-  const autre = gens[0]?.email ?? null;
-  const eleve = r.vue === 'eleve' ? null : gens[0];
+  const qui = async (personneId: string) =>
+    (await base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(eq(personnes.id, personneId)).limit(1))[0];
+  const [moi, lui] = await Promise.all([qui(r.moi!), qui(r.vue === 'eleve' ? d.enseignantId : d.eleveId)]);
+  const autre = lui?.email ?? null;
   const adresse = verdict.garde.adresse;
   // Le fil se tient à deux : l'élève et l'enseignant de la demande.
   const lus = new Set([adresse, autre].filter((a): a is string => !!a).map((a) => a.toLowerCase()));
@@ -59,7 +60,8 @@ async function charger(request: NextRequest, id: string) {
     // L'enseignant modère le fil de sa demande, comme le colleur le sien.
     moderateur: r.vue === 'enseignant',
     autre,
-    libelle: ['Lettre de recommandation', d.organisme, eleve ? `${eleve.prenom} ${eleve.nom}` : null].filter(Boolean).join(' — '),
+    // L'avis va à l'autre : il nomme qui écrit — l'élève, pour l'enseignant qui en a plusieurs.
+    libelle: ['Lettre de recommandation', d.organisme, moi ? `${moi.prenom} ${moi.nom}` : null].filter(Boolean).join(' — '),
     lisent: lisentPar(async (a) => lus.has(a)),
     role: verdict.garde.session.roles[0] ?? 'inconnu'
   } as const;
