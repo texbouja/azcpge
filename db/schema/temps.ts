@@ -13,7 +13,7 @@
  * quelque part.
  */
 import { sql } from 'drizzle-orm';
-import { boolean, date, index, integer, numeric, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, date, index, integer, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 
@@ -215,6 +215,24 @@ export const seances = pgTable(
     index('seances_regle').on(table.regleId),
     index('seances_periode').on(table.periodeId)
   ]
+);
+
+/**
+ * **Les élèves d'une séance de colle ou de simulation** (0.22.23,
+ * migration 0210). Le groupe la remplit quand la colle se pose ; passée, elle
+ * ne change plus — un groupe refait ne réécrit pas l'histoire.
+ */
+export const seancesEleves = pgTable(
+  'seances_eleves',
+  {
+    seanceId: text('seance_id')
+      .notNull()
+      .references(() => seances.id, { onDelete: 'cascade' }),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id)
+  },
+  (table) => [primaryKey({ columns: [table.seanceId, table.personneId] }), index('seances_eleves_personne').on(table.personneId)]
 );
 
 /**

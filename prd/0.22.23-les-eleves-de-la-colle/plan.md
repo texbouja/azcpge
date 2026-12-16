@@ -1,0 +1,62 @@
+# 0.22.23 — Les élèves de la colle
+
+Sadik, 16 déc. 2026, devant les groupes du 2ᵉ trimestre des MP (document
+de la direction : groupes G, L, T, B, simulations individuelles) : « les
+anciens groupes doivent rester puisqu'ils sont attachés à des colles déjà
+effectuées. Le mieux je pense est de gérer les colles individuellement pour
+chaque élève et que le groupe ne devienne qu'une commodité du colloscope et
+des planches de colles, commodité qui ne laisse pas de trace dans la base
+ailleurs. » Retenu le même jour : cette voie, **et un colloscope par
+trimestre**.
+
+## Ce qui était
+
+- Les notes, les planches, les absences d'une colle sont déjà par élève.
+  **La liste de ses élèves ne l'est pas** : elle se lit à chaque fois dans
+  le groupe de la séance (`seances.cohorte_id` → `cohortes_membres`, les
+  inscrits de sa classe). Une appartenance n'a pas de date : changer un
+  groupe change, rétroactivement, les élèves de toutes ses colles passées.
+- **Un colloscope par classe et par an.** L'importer de nouveau le
+  remplace ; ses créneaux disparaissent, et les séances passées perdent
+  leur lien (`creneau_colle_id`, `ON DELETE SET NULL`) — celui par lequel
+  le relevé retrouve les évaluations, et la planche sa séance.
+- Une simulation n'a qu'un élève par créneau et par semaine
+  (`simulations_semaines`) : les duos B et les groupes T n'y entrent pas.
+
+## Ce qu'on fait
+
+- **`seances_eleves`** : la séance de colle ou de simulation porte ses
+  élèves. Le groupe la remplit quand la colle se pose ; une séance passée
+  ou dont l'appel est fait ne change plus. Une simulation individuelle a un
+  élève, un duo deux, un groupe T trois ; un rattrapage nomme les siens.
+- **Le groupe redevient une commodité** : le colloscope tourne sur lui, la
+  planche s'en sert pour préparer. Son nom reste sur la séance comme
+  étiquette (la colonne *Groupe* du planning), jamais pour en tirer les
+  élèves.
+- **Un colloscope par trimestre** : celui du T2 s'importe à côté de celui
+  du T1, qui reste tel quel avec ses créneaux.
+- **Les groupes du T2 des MP** posés depuis le document de la direction :
+  G et L en colles, T, B et individuelles en simulations.
+
+## Les lots
+
+| lot | ce qui se montre |
+| --- | --- |
+| 1 — **la liste figée** | la table et son remplissage, depuis les groupes du T1 encore intacts (migration seule, additive) |
+| 2 — **la liste lue** | tout ce qui lisait les élèves d'une colle dans son groupe les lit sur la séance ; le placement et les rattrapages l'écrivent ; une séance à venir suit son groupe |
+| 3 — **le colloscope du trimestre** | un colloscope par classe, nature et trimestre ; l'import n'en remplace qu'un |
+| 4 — **les simulations à plusieurs** | duos et groupes T : une simulation porte ses élèves, pas un seul |
+| 5 — **az, le T2 des MP** | les séries et groupes du document, les colloscopes du T2 importés (`scripts/az`) |
+
+## Lot 1
+
+Migration additive : la table, puis, pour chaque séance `colle` ou
+`simulation`, l'union de ce qui la désigne aujourd'hui —
+
+- les membres de son groupe inscrits dans sa classe cette année-là ;
+- qui y a une présence ou une absence ;
+- qui y a une évaluation ou une planche (même créneau, même semaine).
+
+Le code en service l'ignore. Un compte des séances restées sans élève sort
+à la migration. **Elle doit passer avant que quiconque touche un groupe du
+T1.**
