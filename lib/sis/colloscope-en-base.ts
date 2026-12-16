@@ -13,7 +13,9 @@ import {
   collesColleursNoms,
   collesCreneaux,
   collesLignes,
+  collesIssues,
   collesReprogrammations,
+  type IssueDeColle,
   collesRotation,
   colloscopes,
   colloscopesBornes,
@@ -541,10 +543,12 @@ export interface ColleNommee extends ColleDatee {
  * colle, rien ne se date.
  */
 export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, annee: string, semaine: Intervalle) {
-  const [{ fenetres, retraits, remplacantes }, reprogrammations] = await Promise.all([
+  const [{ fenetres, retraits, remplacantes }, reprogrammations, issues] = await Promise.all([
     fenetresDeLaClasse(base, colloscope.classeId, annee),
-    reprogrammationsDe(base, creneauxDe(colloscope))
+    reprogrammationsDe(base, creneauxDe(colloscope)),
+    issuesDe(base, creneauxDe(colloscope))
   ]);
+  const issueDe = new Map(issues.map((i) => [`${i.creneauId}|${i.semaine}`, i.issue]));
   const noms = new Map(colloscope.lignes.flatMap((l) => l.creneaux).map((c) => [c.id, c]));
   // Un remplaçant n'est pas forcément colleur de la classe : son nom se lit à part.
   const autres = [...new Set(reprogrammations.map((r) => r.colleurId).filter((id): id is string => !!id))];
@@ -563,8 +567,42 @@ export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, ann
     semaine: collesDatees(colloscope, fenetres, retraits, { entre: semaine, reprogrammations, remplacantes }).map(nommer),
     aRattraper: collesDatees(colloscope, fenetres, retraits, { reprogrammations, remplacantes })
       .filter((d) => d.etat === 'en_vacances' || d.etat === 'remplacee')
-      .map(nommer)
+      .map((d) => ({ ...nommer(d), issue: issueDe.get(`${d.creneauId}|${d.lundi}`) ?? null }))
   };
+}
+
+/** Les issues des colles à rattraper de ces créneaux (0.22.24). */
+async function issuesDe(base: Base, creneauIds: string[]) {
+  if (!creneauIds.length) return [];
+  return base
+    .select({ creneauId: collesIssues.creneauId, semaine: collesIssues.semaine, issue: collesIssues.issue })
+    .from(collesIssues)
+    .where(inArray(collesIssues.creneauId, creneauIds));
+}
+
+/**
+ * **Mentionner l'issue d'une colle à rattraper** (0.22.24) : rattrapée,
+ * abandonnée, ou rien — elle redevient à rattraper. Le créneau doit être du
+ * colloscope, et la colle de cette semaine-là à rattraper.
+ */
+export async function mentionnerLIssue(
+  base: Base,
+  colloscope: ColloscopeLu,
+  annee: string,
+  q: { creneauId: string; semaine: string; issue: IssueDeColle | null; par: string }
+): Promise<boolean> {
+  const { aRattraper } = await collesDeLaClasse(base, colloscope, annee, { debut: q.semaine, fin: q.semaine });
+  if (!aRattraper.some((c) => c.creneauId === q.creneauId && c.lundi === q.semaine)) return false;
+  if (!q.issue) {
+    await base.delete(collesIssues).where(and(eq(collesIssues.creneauId, q.creneauId), eq(collesIssues.semaine, q.semaine)));
+    return true;
+  }
+  const ligne = { issue: q.issue, par: q.par, le: new Date() };
+  await base
+    .insert(collesIssues)
+    .values({ creneauId: q.creneauId, semaine: q.semaine, ...ligne })
+    .onConflictDoUpdate({ target: [collesIssues.creneauId, collesIssues.semaine], set: ligne });
+  return true;
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
 import { CalendrierDesSimulations } from "@/components/sis/calendrier-des-simulations";
 import { useTranslations } from "next-intl";
 import { CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Send, Undo2, Upload } from "lucide-react";
@@ -513,6 +513,8 @@ interface ColleDatee {
   colleurId: string | null;
   colleur: string | null;
   salle: string | null;
+  /** L'issue d'une colle à rattraper (0.22.24). */
+  issue?: "rattrapee" | "abandonnee" | null;
 }
 
 /**
@@ -587,7 +589,7 @@ function SemaineDeLaClasse({
   const jours = [...new Set(semaine.map((c) => c.jour))];
   // Une colle à venir se reprogramme ; le serveur refuse ce qui est passé ou a servi.
   const reprogrammable = (c: ColleDatee) => !!colleurs && c.jour >= lu.aujourdhui;
-  const ligne = (c: ColleDatee, avecJour: boolean) => {
+  const element = (c: ColleDatee, avecJour: boolean) => {
     const contenu = (
       <>
         <span className="tabular-nums text-muted-foreground">
@@ -609,9 +611,11 @@ function SemaineDeLaClasse({
         </span>
       </>
     );
-    return (
-      <li key={`${c.creneauId}-${c.lundi}`}>
-        {reprogrammable(c) ? (
+    return corps(c, contenu);
+  };
+  const ligne = (c: ColleDatee, avecJour: boolean) => <li key={`${c.creneauId}-${c.lundi}`}>{element(c, avecJour)}</li>;
+  const corps = (c: ColleDatee, contenu: ReactNode) =>
+    reprogrammable(c) ? (
           <button
             type="button"
             onClick={() => setEditee(c)}
@@ -622,6 +626,46 @@ function SemaineDeLaClasse({
           </button>
         ) : (
           <div className="grid grid-cols-[auto_1fr] gap-x-3 px-1 py-1 text-xs sm:py-0.5">{contenu}</div>
+        );
+
+  /** **L'issue d'une colle à rattraper** (0.22.24) : rattrapée, abandonnée, ou rendue à rattraper. */
+  const mentionner = async (c: ColleDatee, issue: ColleDatee["issue"]) => {
+    const r = await apiFetch(`/api/sis/colloscope/${classeId}/issue?nature=${nature}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ creneauId: c.creneauId, semaine: c.lundi, issue: issue ?? null }),
+    }).catch(() => null);
+    if (!r?.ok) return setDit(t("erreur_indisponible"));
+    setRelire((n) => n + 1);
+  };
+  const ouvertes = aRattraper.filter((c) => !c.issue);
+  const aRattraperRangees = [...ouvertes, ...aRattraper.filter((c) => c.issue)];
+  const ligneARattraper = (c: ColleDatee) => {
+    const d = { ...c, etat: "a_lieu" as const };
+    return (
+      <li key={`${c.creneauId}-${c.lundi}`} className={cn("flex flex-wrap items-center gap-x-2", c.issue && "opacity-60")}>
+        <div className="min-w-0 flex-1">{element(d, true)}</div>
+        {c.issue ? (
+          <span className="inline-flex items-center gap-1 text-xs">
+            <span className={cn("rounded px-1.5", c.issue === "rattrapee" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : "bg-muted text-muted-foreground")}>
+              {t(`colloscope_issue_${c.issue}`)}
+            </span>
+            {colleurs && (
+              <button type="button" onClick={() => void mentionner(c, null)} title={t("colloscope_issue_retirer")} aria-label={t("colloscope_issue_retirer")} className="rounded p-0.5 text-muted-foreground hover:bg-muted">
+                <Undo2 className="w-3 h-3" />
+              </button>
+            )}
+          </span>
+        ) : (
+          colleurs && (
+            <span className="inline-flex gap-1">
+              {(["rattrapee", "abandonnee"] as const).map((issue) => (
+                <button key={issue} type="button" onClick={() => void mentionner(c, issue)} className="rounded border border-border px-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
+                  {t(`colloscope_issue_${issue}`)}
+                </button>
+              ))}
+            </span>
+          )
         )}
       </li>
     );
@@ -680,9 +724,9 @@ function SemaineDeLaClasse({
       {aRattraper.length > 0 && (
         <section className="rounded-md border border-border px-3 py-2">
           <h3 className="mb-1 text-xs font-semibold">
-            {t("colloscope_a_rattraper")} <span className="font-normal tabular-nums text-muted-foreground">{aRattraper.length}</span>
+            {t("colloscope_a_rattraper")} <span className="font-normal tabular-nums text-muted-foreground">{ouvertes.length}</span>
           </h3>
-          <ul className="space-y-0.5">{aRattraper.map((c) => ligne({ ...c, etat: "a_lieu" }, true))}</ul>
+          <ul className="space-y-1 sm:space-y-0.5">{aRattraperRangees.map(ligneARattraper)}</ul>
         </section>
       )}
     </div>

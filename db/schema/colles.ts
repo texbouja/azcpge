@@ -480,6 +480,26 @@ export const collesReprogrammations = pgTable(
 );
 
 /**
+ * **L'issue d'une colle à rattraper** (0.22.24, migration 0212) — tombée un
+ * jour de vacances ou sous une période de l'Agenda : `rattrapee` ou
+ * `abandonnee`. Sans ligne, elle reste à rattraper.
+ */
+export const collesIssues = pgTable(
+  'colles_issues',
+  {
+    creneauId: text('creneau_id').notNull(),
+    /** Le lundi de la semaine. */
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    issue: text('issue').$type<IssueDeColle>().notNull(),
+    par: text('par').notNull(),
+    le: instant('le').notNull().defaultNow()
+  },
+  (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
+);
+
+export type IssueDeColle = 'rattrapee' | 'abandonnee';
+
+/**
  * **La voie du colleur** (0.22.2, lot 3, migration 0099) : comment ses
  * rapports se publient. Sans ligne, `fin_de_semaine` (`lib/lms/voie.ts`).
  */
