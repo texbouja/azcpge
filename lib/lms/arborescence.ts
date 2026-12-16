@@ -6,6 +6,7 @@ import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { GROUPE_DIRECTION, GROUPE_PROFS, groupeDePromotion, groupeMatiereNiveau } from '@/lib/lms/groupes';
+import { cleDeLaMatiere } from '@/lib/sis/matieres-en-base';
 import { COMPTE_LMS, LECTURE, TOUT, compteLms, creer, modifier } from '@/lib/lms/fichiers';
 import { appliquerLePartage, cleDeLEspace, cleDuProfesseur, dossierRacine, principaux } from '@/lib/lms/publications';
 
@@ -85,7 +86,7 @@ export async function poserLArborescence(
   const portes = await poserLesPortes(creds, base, lmsId, domaine, anneeCourante);
 
   const charges = await base
-    .selectDistinct({ email: personnes.email, niveau: classes.niveau, matiere: matieres.nomCourt })
+    .selectDistinct({ email: personnes.email, niveau: classes.niveau, matiere: cleDeLaMatiere })
     .from(affectations)
     .innerJoin(personnes, eq(personnes.id, affectations.personneId))
     .innerJoin(classes, eq(classes.id, affectations.classeId))

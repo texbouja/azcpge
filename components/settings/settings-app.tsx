@@ -39,6 +39,7 @@ import {
   Shield,
   SwatchBook,
   Tags,
+  Library,
   type LucideIcon,
   User,
   UserPen,
@@ -81,6 +82,7 @@ import { EncadresSettings } from '@/components/settings/encadres-settings';
 import { PreambuleSettings } from '@/components/settings/preambule-settings';
 import { NaturesSettings } from '@/components/settings/natures-settings';
 import { NaturesDuTempsSettings } from '@/components/settings/natures-du-temps-settings';
+import { MatieresSettings } from '@/components/settings/matieres-settings';
 import { OverleafSettings } from '@/components/settings/overleaf-settings';
 import { useSisStore } from '@/stores/sis-store';
 import { SidebarAppsSettings } from '@/components/settings/sidebar-apps-settings';
@@ -167,6 +169,7 @@ const tabIcons: Record<Tab, LucideIcon> = {
   sis_colles: SlidersHorizontal,
   sis_types: CalendarRange,
   sis_natures: Tags,
+  sis_matieres: Library,
   lms_colles: ClipboardCheck,
   lms_encadres: MessageSquareQuote,
   lms_preambule: Pi,
@@ -609,6 +612,10 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
           ...(sisEcrans?.colles_ajustement
             ? [{ id: 'sis_colles' as Tab, label: t('tabs.sis_colles'), icon: tabIcons.sis_colles, group: 'sis' as TabGroup }]
             : []),
+          // Les matières du centre (0.02.11) : la direction et sisadmin@ les ajoutent et les renomment.
+          ...(sisEcrans?.matieres
+            ? [{ id: 'sis_matieres' as Tab, label: t('tabs.sis_matieres'), icon: tabIcons.sis_matieres, group: 'sis' as TabGroup }]
+            : []),
           // Les types de l'EDT et les natures de l'Agenda (0.03.10) : à la direction et à sisadmin@.
           ...(sisRoles?.includes('admin') || sisRoles?.includes('superStaff')
             ? [
@@ -789,6 +796,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'sis_absences' && <SisAbsencesSettings />}
       {effectiveActiveTab === 'sis_baremes' && <SisBaremesSettings />}
       {effectiveActiveTab === 'sis_colles' && <SisCollesSettings />}
+      {effectiveActiveTab === 'sis_matieres' && <MatieresSettings />}
       {effectiveActiveTab === 'sis_types' && <NaturesDuTempsSettings key="regle" plan="regle" />}
       {effectiveActiveTab === 'sis_natures' && <NaturesDuTempsSettings key="periode" plan="periode" />}
       {effectiveActiveTab === 'lms_colles' && <LmsCollesSettings />}

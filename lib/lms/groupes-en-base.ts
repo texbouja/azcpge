@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { affectations, classes, inscriptions, matieres, personnes } from '@/db/schema';
+import { cleDeLaMatiere } from '@/lib/sis/matieres-en-base';
 import {
   type EnseignementDuCentre,
   type GroupesVoulus,
@@ -21,14 +22,14 @@ export async function lireLesGroupesTenus(base: Base): Promise<Set<string>> {
     base
       .select({ annee: classes.annee, niveau: classes.niveau, adresseGroupe: classes.adresseGroupe })
       .from(classes),
-    base.select({ nomCourt: matieres.nomCourt }).from(matieres)
+    base.select({ cle: cleDeLaMatiere }).from(matieres)
   ]);
 
   const niveaux = [...new Set(lesClasses.map((c) => c.niveau))];
 
   return groupesTenus(
     lesClasses,
-    lesMatieres.map((m) => m.nomCourt),
+    lesMatieres.map((m) => m.cle),
     niveaux
   );
 }
@@ -46,7 +47,7 @@ export async function lirePersonneDuCentre(
       .innerJoin(classes, eq(classes.id, inscriptions.classeId))
       .where(eq(inscriptions.personneId, personneId)),
     base
-      .select({ annee: affectations.annee, niveau: classes.niveau, matiereNomCourt: matieres.nomCourt })
+      .select({ annee: affectations.annee, niveau: classes.niveau, matiereNomCourt: cleDeLaMatiere })
       .from(affectations)
       .innerJoin(classes, eq(classes.id, affectations.classeId))
       .innerJoin(matieres, eq(matieres.id, affectations.matiereId))

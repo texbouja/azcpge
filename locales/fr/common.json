@@ -1024,7 +1024,8 @@
       "lms_natures": "Natures",
       "overleaf_eleves": "Overleaf",
       "sis_natures": "Natures dans l’Agenda",
-      "sis_types": "Types dans l’EDT"
+      "sis_types": "Types dans l’EDT",
+      "sis_matieres": "Matières"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2440,6 +2441,25 @@
       "courrier_attente": "En attente du compte · {nom}"
     },
     "reglages_refuses": "Paramètres non enregistrés sur le serveur",
+    "matieres": {
+      "title": "Matières",
+      "nom": "Nom",
+      "nom_court": "Nom court",
+      "nom_court_aide": "Cases d’emploi du temps, barre du LMS",
+      "nouvelle": "Nouvelle matière",
+      "ajouter": "Ajouter",
+      "enregistrer": "Enregistrer",
+      "enregistre": "Enregistré",
+      "echec": "Échec de l’enregistrement",
+      "refus_nom_vide": "Nom manquant",
+      "refus_nom_long": "Nom trop long",
+      "refus_nom_court_vide": "Nom court manquant",
+      "refus_nom_court_long": "Nom court trop long",
+      "refus_nom_pris": "Nom déjà pris",
+      "refus_nom_court_pris": "Nom court déjà pris",
+      "refus_cle_prise": "Nom court déjà tenu par une autre matière",
+      "refus_matiere_inconnue": "Matière introuvable"
+    },
     "natures_du_temps": {
       "libelle": "Libellé",
       "systeme": "Nature du socle : seul le libellé se règle",

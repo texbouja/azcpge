@@ -172,6 +172,14 @@ export const matieres = pgTable(
     nomCourt: text('nom_court').notNull(),
     /** L'ordre d'affichage : l'alphabet n'est l'ordre de personne. */
     rang: integer('rang').notNull().default(0),
+    /**
+     * **La clé des groupes du LMS** (0.02.11) : le nom court tel qu'il était
+     * quand la matière a pris son premier nom. Les groupes Stalwart
+     * (`maths-mpsi`), les espaces communs et leurs dossiers en dérivent ; elle
+     * ne change plus quand la matière se renomme. Vide : le nom court en tient
+     * lieu — lire par `cleDeLaMatiere`.
+     */
+    cle: text('cle'),
     /** **Elle encadre le TIPE** (0.90) : ses professeurs en sont les encadrants par défaut. */
     tipe: boolean('tipe').notNull().default(false),
     creeLe: instant('cree_le')

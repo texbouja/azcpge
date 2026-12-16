@@ -1027,7 +1027,8 @@
       "lms_natures": "Natures",
       "overleaf_eleves": "Overleaf",
       "sis_natures": "Agenda kinds",
-      "sis_types": "Timetable types"
+      "sis_types": "Timetable types",
+      "sis_matieres": "Subjects"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2440,6 +2441,25 @@
       "courrier_attente": "Waiting for the account · {nom}"
     },
     "reglages_refuses": "Settings not saved on the server",
+    "matieres": {
+      "title": "Subjects",
+      "nom": "Name",
+      "nom_court": "Short name",
+      "nom_court_aide": "Timetable cells, LMS sidebar",
+      "nouvelle": "New subject",
+      "ajouter": "Add",
+      "enregistrer": "Save",
+      "enregistre": "Saved",
+      "echec": "Save failed",
+      "refus_nom_vide": "Missing name",
+      "refus_nom_long": "Name too long",
+      "refus_nom_court_vide": "Missing short name",
+      "refus_nom_court_long": "Short name too long",
+      "refus_nom_pris": "Name already taken",
+      "refus_nom_court_pris": "Short name already taken",
+      "refus_cle_prise": "Short name held by another subject",
+      "refus_matiere_inconnue": "Subject not found"
+    },
     "natures_du_temps": {
       "libelle": "Label",
       "systeme": "Built-in: only the label can change",

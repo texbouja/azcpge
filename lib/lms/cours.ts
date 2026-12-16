@@ -3,6 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { affectations, classes, inscriptions, lmsCategories, matieres } from '@/db/schema';
 import { GROUPE_PROFS, groupeMatiereNiveau } from '@/lib/lms/groupes';
+import { cleDeLaMatiere } from '@/lib/sis/matieres-en-base';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -26,6 +27,8 @@ export interface Cours {
   matiereId: string;
   /** Le nom court — celui qu'on lit dans une barre latérale. */
   matiere: string;
+  /** La clé de ses groupes (0.02.11) : le nom court d'avant tout renommage. Absente, le nom court. */
+  matiereCle?: string;
   /** L'ordre de la matière dans le centre : il donne aussi sa couleur (0.20.2). */
   rang: number;
 }
@@ -55,7 +58,7 @@ export function espacesDuProfesseur(coursDeLAnnee: Cours[]): EspaceCommun[] {
 
   const parGroupe = new Map<string, EspaceCommun>();
   for (const c of coursDeLAnnee) {
-    const id = groupeMatiereNiveau(c.matiere, c.niveau);
+    const id = groupeMatiereNiveau(c.matiereCle ?? c.matiere, c.niveau);
     parGroupe.set(id, { id, matiere: c.matiere, niveau: c.niveau });
   }
 
@@ -72,6 +75,7 @@ const colonnesDuCours = {
   niveau: classes.niveau,
   matiereId: matieres.id,
   matiere: matieres.nomCourt,
+  matiereCle: cleDeLaMatiere,
   rang: matieres.rang
 };
 
