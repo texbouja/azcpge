@@ -40,7 +40,7 @@ async function laColle(base: ReturnType<typeof baseSis>, seanceId: string) {
     .where(eq(seances.id, seanceId))
     .limit(1);
   if (!s || s.type !== NATURE_DE_LA_COLLE || !s.creneauId || !s.classeId) return null;
-  const colloscope = (await colloscopesDeLAnnee(base, s.annee)).find((c) => c.classeId === s.classeId && c.lignes.some((l) => l.creneaux.some((x) => x.id === s.creneauId)));
+  const colloscope = (await colloscopesDeLAnnee(base, s.annee, undefined, { tous: true })).find((c) => c.classeId === s.classeId && c.lignes.some((l) => l.creneaux.some((x) => x.id === s.creneauId)));
   return colloscope ? { seance: s, colloscope, creneauId: s.creneauId } : null;
 }
 

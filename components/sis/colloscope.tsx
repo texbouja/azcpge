@@ -43,6 +43,7 @@ interface Creneau {
 
 interface ColloscopeLu {
   classeId: string;
+  debutLe: string | null;
   nature: "colle" | "simulation";
   classe: string;
   colonnes: number;
@@ -1064,6 +1065,7 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
       <ConfirmDialog {...avertissement} />
       <div className="flex flex-wrap items-center gap-1.5">
         <span className={cn("me-auto text-xs", etat === "integre" ? "text-primary font-medium" : "text-muted-foreground")}>
+          {colloscope.debutLe && <>{t("colloscope_depuis", { jour: colloscope.debutLe.slice(5).split("-").reverse().join("/") })} · </>}
           {t(`colloscope_etat_${etat}`)}
           {colloscope.publieLe && <> · {t("colloscope_etat_publie")}</>}
         </span>

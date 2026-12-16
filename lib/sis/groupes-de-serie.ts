@@ -79,15 +79,20 @@ export async function groupesDesEleves(base: Lecteur, nature: NatureDeSerie, cla
 
 /** La série d'une nature pour une classe, et ses cohortes par nom ; `null` s'il n'y en a pas. */
 export async function serieDe(base: Lecteur, nature: NatureDeSerie, classeId: string, annee: string) {
+  // Quand la classe en a plusieurs, celle de son dernier colloscope : le trimestre en cours (0.22.23, lot 3).
+  const laCourante = sql<boolean | null>`${cohortesSeries.id} = (SELECT k.serie_id FROM colloscopes k WHERE k.classe_id = ${classeId} AND k.annee = ${annee} AND k.nature = ${nature} ORDER BY k.debut_le DESC NULLS LAST LIMIT 1)`;
   const l = await base
-    .select({ serieId: cohortesSeries.id, cohorteId: cohortes.id, nom: cohortes.nom })
+    .select({ serieId: cohortesSeries.id, cohorteId: cohortes.id, nom: cohortes.nom, courante: laCourante })
     .from(cohortes)
     .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
     .innerJoin(cohortesClasses, eq(cohortesClasses.cohorteId, cohortes.id))
     .where(and(eq(cohortesSeries.nature, nature), eq(cohortes.annee, annee), eq(cohortesClasses.classeId, classeId)))
-    .orderBy(asc(cohortes.nom));
+    // Quand la classe en a plusieurs, celle de son dernier colloscope : le trimestre en cours (0.22.23, lot 3).
+    .orderBy(sql`${laCourante} DESC NULLS LAST`, asc(cohortes.nom));
   if (!l.length) return null;
-  return { serieId: l[0].serieId, cohortes: new Map(l.map((c) => [c.nom, c.cohorteId])) };
+  const serieId = l[0].serieId;
+  // Les autres séries de la classe — un trimestre passé — ne prêtent pas leurs noms.
+  return { serieId, cohortes: new Map(l.filter((c) => !l[0].courante || c.serieId === serieId).map((c) => [c.nom, c.cohorteId])) };
 }
 
 /** Nom → cohorte, pour une classe ; vide tant que la classe n'a pas sa série. */

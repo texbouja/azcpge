@@ -5648,6 +5648,7 @@
     "erreur_aucune_semaine": "No oral exam week between these dates.",
     "erreur_niveau_inconnu": "Unknown level.",
     "erreur_colleur_hors_matiere": "This examiner does not teach this subject.",
+    "colloscope_depuis": "From {jour}",
     "colloscope_etat_publie": "published",
     "colloscope_depublier": "Unpublish",
     "colloscope_publier_aide": "Integrates from now on, opens the oral-exam feed and notifies examiners and students",

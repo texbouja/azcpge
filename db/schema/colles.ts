@@ -106,9 +106,11 @@ export const colloscopes = pgTable(
     /** La série *Colle* sur laquelle la rotation tourne (0.14, lot 2). */
     serieId: text('serie_id'),
     /** `colle` | `simulation` — la simulation de l'oral, hors évaluation (0.14, lot 6). */
-    nature: text('nature').notNull().default('colle')
+    nature: text('nature').notNull().default('colle'),
+    /** Le premier jour du colloscope, qui court jusqu'à la veille du suivant ; vide : depuis le début de l'année (0.22.23, lot 3). */
+    debutLe: date('debut_le')
   },
-  (table) => [unique('colloscopes_unique').on(table.classeId, table.annee, table.nature)]
+  (table) => [unique('colloscopes_unique').on(table.classeId, table.annee, table.nature, table.debutLe).nullsNotDistinct()]
 );
 
 /**

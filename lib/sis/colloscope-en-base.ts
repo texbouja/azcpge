@@ -53,6 +53,23 @@ function cohorteDe(parNom: Map<string, string> | undefined, groupe: string): str
   return id;
 }
 
+/**
+ * **Les groupes qu'un colloscope peut nommer**, par nom : ceux de la série de
+ * la classe, puis ceux que sa rotation nomme déjà et ceux de sa série — un
+ * colloscope du trimestre peut tourner sur deux séries (0.22.23, lot 3).
+ */
+async function cohortesDuColloscope(tx: Base | Tx, colloscopeId: string, nature: NatureDeColloscope, classeId: string, annee: string) {
+  const [parNom, siennes] = await Promise.all([
+    cohortesParNomDe(tx, nature, classeId, annee),
+    tx.execute(sql`
+      SELECT c.nom, c.id FROM cohortes c
+      WHERE c.serie_id = (SELECT serie_id FROM colloscopes WHERE id = ${colloscopeId})
+         OR c.id IN (SELECT r.cohorte_id FROM colles_rotation r JOIN colles_lignes l ON l.id = r.ligne_id WHERE l.colloscope_id = ${colloscopeId})`)
+  ]);
+  for (const r of siennes as unknown as Array<{ nom: string; id: string }>) parNom.set(r.nom, r.id);
+  return parNom;
+}
+
 export async function contexteColloscope(base: Base, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ContexteColloscope> {
   const [lesClasses, portes, colleurs, memoire] = await Promise.all([
     base.select({ id: classes.id, nom: classes.nom, annee: classes.annee }).from(classes).where(and(eq(classes.annee, annee))),
@@ -84,8 +101,8 @@ export async function contexteColloscope(base: Base, annee: string, nature: Natu
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
 
 /**
- * **Écrit une feuille prête**, en remplaçant le colloscope de la classe pour
- * l'année. Les rattrapages et les évaluations ne pointent pas ces lignes :
+ * **Écrit une feuille prête**, en remplaçant le dernier colloscope de la
+ * classe. Les rattrapages et les évaluations ne pointent pas ces lignes :
  * ils survivent.
  */
 export async function ecrireColloscope(
@@ -101,13 +118,19 @@ export async function ecrireColloscope(
   // La série de la classe pour cette nature, quand elle existe (0.14) : la rotation la désigne.
   const serie = await serieDe(tx, nature, classe.id, classe.annee);
 
-  await tx
-    .delete(colloscopes)
-    .where(and(eq(colloscopes.classeId, classe.id), eq(colloscopes.annee, classe.annee), eq(colloscopes.nature, nature)));
+  // Le dernier seul se remplace : ceux des trimestres d'avant gardent leurs créneaux, et leurs notes (0.22.23, lot 3).
+  const [dernier] = await tx
+    .select({ id: colloscopes.id, debutLe: colloscopes.debutLe })
+    .from(colloscopes)
+    .where(and(eq(colloscopes.classeId, classe.id), eq(colloscopes.annee, classe.annee), eq(colloscopes.nature, nature)))
+    .orderBy(sql`${colloscopes.debutLe} DESC NULLS LAST`)
+    .limit(1);
+  if (dernier) await tx.delete(colloscopes).where(eq(colloscopes.id, dernier.id));
 
   const colloscopeId = crypto.randomUUID();
   await tx.insert(colloscopes).values({
     id: colloscopeId,
+    debutLe: dernier?.debutLe ?? null,
     classeId: classe.id,
     annee: classe.annee,
     colonnes: lue.colonnes,
@@ -163,7 +186,12 @@ export interface CreneauDeLaLigne {
 }
 
 export interface ColloscopeLu {
+  id: string;
   classeId: string;
+  /** Son premier jour ; vide : depuis le début de l'année (0.22.23, lot 3). */
+  debutLe: string | null;
+  /** Son dernier jour, la veille du colloscope suivant de la classe ; vide : jusqu'à la fin de l'année. */
+  finLe: string | null;
   /** `colle` | `simulation`. */
   nature: NatureDeColloscope;
   classe: string;
@@ -175,13 +203,34 @@ export interface ColloscopeLu {
   /** Les groupes que portent les élèves de la classe : ce que la rotation peut nommer. */
   groupes: string[];
   lignes: Array<{ id: string; rang: number; rotation: string[]; creneaux: CreneauDeLaLigne[] }>;
+  /** Le nom de chaque groupe que la rotation nomme, et sa cohorte. */
+  cohortes: Map<string, string>;
 }
 
-/** Les colloscopes de l'année, pour l'écran. */
-export async function colloscopesDeLAnnee(base: Base | Tx, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ColloscopeLu[]> {
-  const tetes = await base
+/**
+ * **Lequel lire, quand une classe en a plusieurs** (0.22.23, lot 3) : celui
+ * en vigueur le jour `au` ; tous ; ou, par défaut, le dernier.
+ */
+export interface QuelColloscope {
+  au?: string;
+  tous?: boolean;
+}
+
+/** Le colloscope en vigueur ce jour-là, parmi ceux d'une classe. */
+export const enVigueur = (k: Pick<ColloscopeLu, 'debutLe' | 'finLe'>, jour: string) =>
+  (!k.debutLe || k.debutLe <= jour) && (!k.finLe || jour <= k.finLe);
+
+/** Les colloscopes de l'année, pour l'écran : un par classe, sauf `tous`. */
+export async function colloscopesDeLAnnee(
+  base: Base | Tx,
+  annee: string,
+  nature: NatureDeColloscope = NATURE_DE_LA_COLLE,
+  quel: QuelColloscope = {}
+): Promise<ColloscopeLu[]> {
+  const toutes = await base
     .select({
       id: colloscopes.id,
+      debutLe: colloscopes.debutLe,
       // Par la classe jointe : un colloscope de colles en a toujours une.
       classeId: classes.id,
       classe: classes.nom,
@@ -194,7 +243,15 @@ export async function colloscopesDeLAnnee(base: Base | Tx, annee: string, nature
     .from(colloscopes)
     .innerJoin(classes, eq(classes.id, colloscopes.classeId))
     .where(and(eq(colloscopes.annee, annee), eq(colloscopes.nature, nature)))
-    .orderBy(asc(classes.nom));
+    .orderBy(asc(classes.nom), sql`${colloscopes.debutLe} ASC NULLS FIRST`);
+  // Chacun court jusqu'à la veille du suivant de sa classe.
+  const bornees = toutes.map((t, i) => {
+    const suivant = toutes[i + 1]?.classeId === t.classeId ? toutes[i + 1] : undefined;
+    return { ...t, debutLe: t.debutLe ? String(t.debutLe).slice(0, 10) : null, finLe: suivant?.debutLe ? jourDecale(String(suivant.debutLe).slice(0, 10), -1) : null };
+  });
+  const tetes = quel.tous
+    ? bornees
+    : bornees.filter((t, i) => (quel.au ? enVigueur(t, quel.au) : bornees[i + 1]?.classeId !== t.classeId));
   if (!tetes.length) return [];
 
   const lignes = await base
@@ -207,7 +264,7 @@ export async function colloscopesDeLAnnee(base: Base | Tx, annee: string, nature
     ? await Promise.all([
         // Le nom d'un groupe se lit chez sa cohorte (0.14) : la rotation ne le recopie pas.
         base
-          .select({ ligneId: collesRotation.ligneId, colonne: collesRotation.colonne, groupe: cohortes.nom })
+          .select({ ligneId: collesRotation.ligneId, colonne: collesRotation.colonne, groupe: cohortes.nom, cohorteId: cohortes.id })
           .from(collesRotation)
           .innerJoin(cohortes, eq(cohortes.id, collesRotation.cohorteId))
           .where(inArray(collesRotation.ligneId, ids))
@@ -236,7 +293,10 @@ export async function colloscopesDeLAnnee(base: Base | Tx, annee: string, nature
   const groupes = await Promise.all(tetes.map((t) => groupesPortesDe(base, nature, t.classeId, annee)));
 
   return tetes.map((t, i) => ({
+    id: t.id,
     classeId: t.classeId,
+    debutLe: t.debutLe,
+    finLe: t.finLe,
     nature,
     classe: t.classe,
     colonnes: t.colonnes,
@@ -245,6 +305,7 @@ export async function colloscopesDeLAnnee(base: Base | Tx, annee: string, nature
     integreLe: t.integreLe,
     publieLe: t.publieLe,
     groupes: groupes[i],
+    cohortes: new Map(rotations.filter((r) => lignes.some((l) => l.id === r.ligneId && l.colloscopeId === t.id)).map((r) => [r.groupe, r.cohorteId])),
     lignes: lignes
       .filter((l) => l.colloscopeId === t.id)
       .map((l) => ({
@@ -359,7 +420,7 @@ export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: str
     .from(colloscopes)
     .where(eq(colloscopes.id, colloscopeId));
   if (!k.classeId) throw new Error('Une ligne des simulations ne se corrige pas comme une ligne de colles.');
-  const parNom = await cohortesParNomDe(tx, k.nature as NatureDeColloscope, k.classeId, k.annee);
+  const parNom = await cohortesDuColloscope(tx, colloscopeId, k.nature as NatureDeColloscope, k.classeId, k.annee);
   await tx.delete(collesRotation).where(eq(collesRotation.ligneId, ligneId));
   await tx.insert(collesRotation).values(ligne.rotation.map((groupe, i) => ({ ligneId, colonne: i + 1, cohorteId: cohorteDe(parNom, groupe) })));
 
@@ -396,19 +457,16 @@ export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: str
  */
 export async function ajouterLaColle(
   tx: Tx,
-  colloscope: { classeId: string; annee: string; nature: NatureDeColloscope },
+  colloscope: { id: string; classeId: string; annee: string; nature: NatureDeColloscope },
   ligneId: string | null,
   rotation: string[],
   colle: ColleAjoutee
 ): Promise<{ ligneId: string; creneauId: string }> {
-  const [k] = await tx
-    .select({ id: colloscopes.id })
-    .from(colloscopes)
-    .where(and(eq(colloscopes.classeId, colloscope.classeId), eq(colloscopes.annee, colloscope.annee), eq(colloscopes.nature, colloscope.nature)));
+  const k = { id: colloscope.id };
 
   let ligne = ligneId;
   if (!ligne) {
-    const parNom = await cohortesParNomDe(tx, colloscope.nature, colloscope.classeId, colloscope.annee);
+    const parNom = await cohortesDuColloscope(tx, k.id, colloscope.nature, colloscope.classeId, colloscope.annee);
     const [{ rang }] = await tx
       .select({ rang: sql<number>`coalesce(max(${collesLignes.rang}), 0)::int` })
       .from(collesLignes)
@@ -513,6 +571,22 @@ export async function fenetresDeLaClasse(
   };
 }
 
+/**
+ * **Les semaines de colle d'un colloscope** (0.22.23, lot 3) : celles de sa
+ * classe, entre son premier et son dernier jour. Sa rotation part de sa
+ * première semaine.
+ */
+export async function fenetresDuColloscope(base: Base | Tx, colloscope: Pick<ColloscopeLu, 'classeId' | 'debutLe' | 'finLe'>, annee: string) {
+  const f = await fenetresDeLaClasse(base, colloscope.classeId, annee);
+  const fenetres = f.fenetres
+    .map((x) => ({
+      debut: colloscope.debutLe && colloscope.debutLe > x.debut ? colloscope.debutLe : x.debut,
+      fin: colloscope.finLe && colloscope.finLe < x.fin ? colloscope.finLe : x.fin
+    }))
+    .filter((x) => x.debut <= x.fin);
+  return { ...f, fenetres };
+}
+
 /** Les colles reprogrammées de ces créneaux, toutes semaines (0.03.3, lot C3). */
 export async function reprogrammationsDe(base: Base | Tx, creneauIds: string[]): Promise<Reprogrammation[]> {
   if (!creneauIds.length) return [];
@@ -544,7 +618,7 @@ export interface ColleNommee extends ColleDatee {
  */
 export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, annee: string, semaine: Intervalle) {
   const [{ fenetres, retraits, remplacantes }, reprogrammations, issues] = await Promise.all([
-    fenetresDeLaClasse(base, colloscope.classeId, annee),
+    fenetresDuColloscope(base, colloscope, annee),
     reprogrammationsDe(base, creneauxDe(colloscope)),
     issuesDe(base, creneauxDe(colloscope))
   ]);
@@ -642,14 +716,14 @@ export async function integrerLeColloscope(
   if (integrer) {
     // Les périodes de colle de la classe, d'où qu'elles aient été corrigées :
     // Colloscope ou Agenda, ce sont les mêmes lignes.
-    const { fenetres, retraits, remplacantes } = await fenetresDeLaClasse(base, colloscope.classeId, annee);
+    const { fenetres, retraits, remplacantes } = await fenetresDuColloscope(base, colloscope, annee);
     if (fenetres.length === 0) throw new IntegrationImpossible('fenetre_absente');
     // L'aperçu d'une reprogrammation apporte la sienne, pas encore écrite.
     voulues = seancesVoulues(colloscope, fenetres, retraits, { remplacantes, reprogrammations: reprogrammations ?? (await reprogrammationsDe(base, creneauxDe(colloscope))) });
   }
 
   return base.transaction(async (tx) => {
-    const parNom = await cohortesParNomDe(tx, colloscope.nature, colloscope.classeId, annee);
+    const parNom = new Map([...(await cohortesParNomDe(tx, colloscope.nature, colloscope.classeId, annee)), ...colloscope.cohortes]);
     const posees = await tx
       .select({
         id: seances.id,
@@ -667,7 +741,17 @@ export async function integrerLeColloscope(
       .from(seances)
       .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
       // Une séance de rattrapage (0.22.16) vient de l'Agenda, non du colloscope : le recalcul ne la voit pas.
-      .where(and(eq(seances.classeId, colloscope.classeId), eq(seances.annee, annee), eq(seances.type, colloscope.nature), isNull(seances.periodeId)));
+      .where(
+        and(
+          eq(seances.classeId, colloscope.classeId),
+          eq(seances.annee, annee),
+          eq(seances.type, colloscope.nature),
+          isNull(seances.periodeId),
+          // Les séances de ses jours seuls : celles d'un autre trimestre sont à son colloscope (0.22.23, lot 3).
+          colloscope.debutLe ? sql`${seances.debut} >= ${colloscope.debutLe}::date` : undefined,
+          colloscope.finLe ? sql`${seances.debut} < ${colloscope.finLe}::date + 1` : undefined
+        )
+      );
 
     const r = rapprocher(
       voulues,
@@ -712,7 +796,7 @@ export async function integrerLeColloscope(
       await tx
         .update(colloscopes)
         .set({ integreLe: integrer ? new Date() : null })
-        .where(and(eq(colloscopes.classeId, colloscope.classeId), eq(colloscopes.annee, annee), eq(colloscopes.nature, colloscope.nature)));
+        .where(eq(colloscopes.id, colloscope.id));
     }
 
     return r;
@@ -754,7 +838,7 @@ export async function recalculerLesColles(
   annee: string,
   depuis: string
 ): Promise<Array<{ classe: string; r: Rapprochement }>> {
-  const touches = (await colloscopesDeLAnnee(tx, annee)).filter((k) => k.integreLe && classeIds.includes(k.classeId));
+  const touches = (await colloscopesDeLAnnee(tx, annee, NATURE_DE_LA_COLLE, { tous: true })).filter((k) => k.integreLe && classeIds.includes(k.classeId));
   const bilan: Array<{ classe: string; r: Rapprochement }> = [];
   for (const k of touches) {
     try {

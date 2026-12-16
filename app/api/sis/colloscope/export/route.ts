@@ -35,7 +35,8 @@ export async function GET(request: NextRequest) {
     const lundi = lundiDe(JOUR.test(demande) ? demande : aujourdhui);
     // L'année de la semaine demandée, pas celle d'aujourd'hui : on exporte aussi une semaine passée.
     const annee = anneeScolaire(lundi);
-    const colloscopes = await colloscopesDeLAnnee(base, annee, NATURE_DE_LA_COLLE);
+    // Chaque trimestre ne date que ses semaines : tous se lisent (0.22.23, lot 3).
+    const colloscopes = await colloscopesDeLAnnee(base, annee, NATURE_DE_LA_COLLE, { tous: true });
     const semaine = { debut: lundi, fin: jourDecale(lundi, 6) };
     const parClasse = await Promise.all(
       colloscopes.map(async (c) => ({ classe: c.classe, colles: (await collesDeLaClasse(base, c, annee, semaine)).semaine.filter((d) => d.etat === 'a_lieu') }))

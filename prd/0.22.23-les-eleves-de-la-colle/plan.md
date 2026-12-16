@@ -75,3 +75,28 @@ T1.**
   (une commodité de lecture, par cohorte) et l'avis d'une colle
   reprogrammée — qui doit trouver le groupe dans la série du colloscope,
   au lot 3.
+
+## Lot 3
+
+- **`colloscopes.debut_le`** (migration 0213, additive) : le premier jour
+  d'un colloscope ; il court jusqu'à la veille du suivant de sa classe. Vide :
+  depuis le début de l'année. L'unicité devient (classe, année, nature,
+  début).
+- **Ses semaines** sont celles des bornes du niveau, limitées à ses jours
+  (`fenetresDuColloscope`) : sa rotation part de sa première semaine.
+  L'intégration ne voit que les séances de ses jours.
+- **Qui lit lequel** : la semaine (onglet *Semaine*, reprogrammation,
+  mention d'une issue) lit celui de sa semaine ; l'export et le recalcul
+  depuis l'Agenda, tous ; *Table*, l'intégration de l'année et la
+  publication, le dernier. Les colles à rattraper se lisent dans tous.
+- **L'import ne remplace que le dernier** ; un trimestre passé garde ses
+  créneaux, donc ses notes.
+- **La série courante** d'une classe est celle de son dernier colloscope
+  (`serieDe`) : le placement d'un élève y écrit.
+- **Reste au lot 3 bis**, s'il le faut : choisir dans *Table* un trimestre
+  passé ; l'avis d'une colle reprogrammée cherche encore le groupe par son
+  nom.
+
+Le colloscope du T2 de chaque classe est posé par `scripts/az/colloscope-t2.ts`
+depuis le planning de la semaine du 14 déc. (Sadik, 16 déc.) : c'est aussi
+le lot 5 pour les groupes des MP.

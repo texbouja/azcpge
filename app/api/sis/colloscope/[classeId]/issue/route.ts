@@ -31,7 +31,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
     const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
-    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
+    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')), { au: semaine })).find((c) => c.classeId === classeId);
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     if (!(await mentionnerLIssue(base, colloscope, annee, { creneauId, semaine, issue, par: garde.adresse }))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });

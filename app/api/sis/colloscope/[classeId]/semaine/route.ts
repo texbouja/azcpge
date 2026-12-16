@@ -66,7 +66,7 @@ async function reprogrammer(request: NextRequest, contexte: { params: Promise<{ 
     const instant = new Date();
     const maintenant = heureMuraleDuCentre(instant, fuseau).replace('T', ' ');
     const annee = anneeScolaire(jourDuCentre(instant, fuseau));
-    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
+    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')), { au: semaine })).find((c) => c.classeId === classeId);
     if (!colloscope || !colloscope.lignes.some((l) => l.creneaux.some((c) => c.id === creneauId))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }

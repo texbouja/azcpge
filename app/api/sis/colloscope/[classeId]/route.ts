@@ -42,14 +42,20 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ cl
     const { fuseau } = await lireLaConfiguration(base);
     const aujourdhui = jourDuCentre(new Date(), fuseau);
     const annee = anneeScolaire(aujourdhui);
-    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
-    if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
-
     const lundi = lundiDe(JOUR.test(demande) ? demande : aujourdhui);
-    const [colles, eleves] = await Promise.all([
-      collesDeLaClasse(base, colloscope, annee, { debut: lundi, fin: jourDecale(lundi, 6) }),
+    // Ceux de chaque trimestre : la semaine se lit dans le sien, les colles à rattraper dans tous (0.22.23, lot 3).
+    const siens = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')), { tous: true })).filter((c) => c.classeId === classeId);
+    if (!siens.length) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    const semaine = { debut: lundi, fin: jourDecale(lundi, 6) };
+    const [lues, eleves] = await Promise.all([
+      Promise.all(siens.map((k) => collesDeLaClasse(base, k, annee, semaine))),
       request.nextUrl.searchParams.get('eleves') === '1' ? elevesEtGroupes(base, classeId, annee) : undefined
     ]);
+    const colles = {
+      sansPeriode: lues.every((l) => l.sansPeriode),
+      semaine: lues.flatMap((l) => l.semaine).sort((x, y) => x.debut.localeCompare(y.debut)),
+      aRattraper: lues.flatMap((l) => l.aRattraper).sort((x, y) => x.debut.localeCompare(y.debut))
+    };
     return NextResponse.json({ lundi, aujourdhui, ...colles, ...(eleves && { eleves }) });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {
@@ -76,7 +82,10 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
     const { fuseau } = await lireLaConfiguration(base);
     const maintenant = new Date();
     const annee = anneeScolaire(jourDuCentre(maintenant, fuseau));
-    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
+    // Une semaine s'intègre dans le colloscope de son trimestre ; l'année, dans le dernier.
+    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')), { au: semaine })).find(
+      (c) => c.classeId === classeId
+    );
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
     // Le passé ne bouge pas : la portée part de l'heure du geste (0.03.3, lot C1).

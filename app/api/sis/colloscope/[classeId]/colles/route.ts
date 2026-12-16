@@ -54,7 +54,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ c
       return NextResponse.json({ error: 'ligne_pleine', champs: ['groupe'] }, { status: 409 });
     }
 
-    const ecrite = await base.transaction((tx) => ajouterLaColle(tx, { classeId, annee, nature }, portee?.id ?? null, rotation, lu.colle));
+    const ecrite = await base.transaction((tx) => ajouterLaColle(tx, { id: colloscope.id, classeId, annee, nature }, portee?.id ?? null, rotation, lu.colle));
 
     await tracer({
       sujet: garde.adresse,

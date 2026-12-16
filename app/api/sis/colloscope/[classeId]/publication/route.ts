@@ -51,7 +51,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
     const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    const laClasse = and(eq(colloscopes.classeId, classeId), eq(colloscopes.annee, annee));
+    const laClasse = eq(colloscopes.id, colloscope.id);
     const trace = (detail: string) =>
       tracer({
         sujet: garde.adresse,

@@ -5648,6 +5648,7 @@
     "erreur_aucune_semaine": "Aucune semaine de colle entre ces dates.",
     "erreur_niveau_inconnu": "Niveau inconnu.",
     "erreur_colleur_hors_matiere": "Ce colleur n’enseigne pas cette matière.",
+    "colloscope_depuis": "Depuis le {jour}",
     "colloscope_etat_publie": "publié",
     "colloscope_depublier": "Dépublier",
     "colloscope_publier_aide": "Intègre à partir de maintenant, ouvre le flux des colles et prévient colleurs et élèves",
