@@ -40,18 +40,19 @@ export async function collesAPlancher(sql: Sql, l: LectureDesPlanches): Promise<
            m.nom                                         AS matiere,
            s.type                                        AS nature,
            s.colleur_id                                  AS "colleurId",
-           count(DISTINCT cm.personne_id)::int           AS eleves,
+           count(DISTINCT se.personne_id)::int           AS eleves,
            count(DISTINCT pl.eleve_id)::int              AS planches
       FROM seances s
       JOIN classes c ON c.id = s.classe_id
       LEFT JOIN matieres m ON m.id = s.matiere_id
-      LEFT JOIN cohortes_membres cm ON cm.cohorte_id = s.cohorte_id
+      -- Les élèves de la séance (0.22.23).
+      LEFT JOIN seances_eleves se ON se.seance_id = s.id
             -- Un élève dispensé de la matière n'attend pas de planche (0.04.12).
-            AND NOT EXISTS (SELECT 1 FROM dispenses d WHERE d.annee = s.annee AND d.personne_id = cm.personne_id AND d.matiere_id = s.matiere_id)
+            AND NOT EXISTS (SELECT 1 FROM dispenses d WHERE d.annee = s.annee AND d.personne_id = se.personne_id AND d.matiere_id = s.matiere_id)
       LEFT JOIN colles_planches pl
              ON pl.creneau_id = s.creneau_colle_id
             AND pl.semaine = date_trunc('week', s.debut)::date
-            AND pl.eleve_id = cm.personne_id
+            AND pl.eleve_id = se.personne_id
      WHERE s.type IN ('colle', 'simulation')
        AND s.creneau_colle_id IS NOT NULL
        AND s.colleur_id IS NOT NULL

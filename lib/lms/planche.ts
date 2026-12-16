@@ -2,7 +2,8 @@ import { sansLesDispenses } from '@/lib/sis/dispenses';
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { classes, cohortes, cohortesMembres, collesCreneaux, collesLignes, collesPlanches, collesProgrammes, colloscopes, matieres, personnes, seances, type ModeDeCahier, type NotionDuCahier } from '@/db/schema';
+import { classes, cohortes, collesCreneaux, collesLignes, collesPlanches, collesProgrammes, colloscopes, matieres, personnes, seances, type ModeDeCahier, type NotionDuCahier } from '@/db/schema';
+import { elevesDesSeances } from '@/lib/sis/eleves-de-la-seance';
 import { leProgrammeDeLaSemaine, ligneDuProgramme } from '@/lib/lms/programme-de-colle';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { anneeScolaire } from '@/lib/sis/horloge';
@@ -145,7 +146,6 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
       matiere: matieres.nom,
       matiereId: seances.matiereId,
       groupe: cohortes.nom,
-      cohorteId: seances.cohorteId,
       colleurId: seances.colleurId,
       colleurNom: personnes.nom,
       colleurPrenom: personnes.prenom
@@ -162,20 +162,15 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
   // **Un rattrapage de plusieurs classes est une colle** (0.22.16, lot 4) : ses séances sœurs — même
   // créneau, même heure, une par classe ou par groupe — se lisent ensemble ; ses élèves sont ceux de toutes.
   const soeurs = lues.filter((x) => x.debut === s.debut);
-  const cohortesIds = [...new Set(soeurs.map((x) => x.cohorteId).filter((x): x is string => !!x))];
-  const membres = cohortesIds.length
-    ? [
-        ...new Map(
-          (
-            await base
-              .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, email: personnes.email })
-              .from(cohortesMembres)
-              .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
-              .where(inArray(cohortesMembres.cohorteId, cohortesIds))
-              .orderBy(asc(personnes.nom), asc(personnes.prenom))
-          ).map((e) => [e.id, e])
-        ).values()
-      ]
+  // Ses élèves sont sur les séances (0.22.23) : le groupe n'en est que l'étiquette.
+  const parSeance = await elevesDesSeances(base, soeurs.map((x) => x.seanceId));
+  const ids = [...new Set(soeurs.flatMap((x) => (parSeance.get(x.seanceId) ?? []).map((e) => e.id)))];
+  const membres = ids.length
+    ? await base
+        .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, email: personnes.email })
+        .from(personnes)
+        .where(inArray(personnes.id, ids))
+        .orderBy(asc(personnes.nom), asc(personnes.prenom))
     : [];
   // Un élève dispensé de la matière (0.04.12 : épreuves écrites et orales) n'est pas de la colle :
   // ni fiche attendue, ni rapport, même resté dans un groupe.

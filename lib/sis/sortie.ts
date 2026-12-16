@@ -84,6 +84,7 @@ export async function effacerLEleve(tx: Tx, personneId: string, email: string): 
     sql`DELETE FROM colles_rapports_rappels WHERE personne_id = ${id}`,
     sql`DELETE FROM colles_voies WHERE personne_id = ${id}`,
     sql`DELETE FROM simulations_semaines WHERE eleve_id = ${id}`,
+    sql`DELETE FROM seances_eleves WHERE personne_id = ${id}`,
     sql`DELETE FROM periodes_eleves WHERE personne_id = ${id}`,
     sql`DELETE FROM fils_messages WHERE lower(auteur) = ${adresse}`,
     sql`DELETE FROM fils_avis WHERE lower(destinataire) = ${adresse}`,

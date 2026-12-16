@@ -13,12 +13,13 @@
  * changement d'heure : ce qui se dit « huit heures » dans un couloir se dit
  * « huit heures » toute l'année.
  */
+import { seancesDeLEleve } from '@/lib/sis/eleves-de-la-seance';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, gte, inArray, isNull, lt, notInArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
-import { affectations, classes, cohortes, cohortesMembres, cohortesSeries, groupesDeSerie, matieres, periodes, personnes, seances } from '@/db/schema';
-import { NATURE_DU_GROUPE_DE_RATTRAPAGE, NATURES_DE_COLLOSCOPE } from '@/lib/sis/natures';
+import { affectations, classes, cohortes, cohortesMembres, matieres, periodes, personnes, seances } from '@/db/schema';
+import { NATURES_DE_COLLOSCOPE } from '@/lib/sis/natures';
 import { NATURE_DE_L_ACTIVITE } from '@/lib/sis/activite-agenda';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -89,29 +90,16 @@ export async function GET(request: NextRequest) {
     // Ce qu'un élève ne voit que de ses groupes : les colles, les simulations, les séances d'activité (0.20.10).
     const PAR_GROUPE = [...NATURES_DE_COLLOSCOPE, NATURE_DE_L_ACTIVITE];
     const eleve = !portee.toutes && !portee.enseigne && !anime && !!portee.personneId;
-    // Et le groupe de chacun de ses rattrapages (0.22.16), qui n'est pas un groupe G.
-    const sesGroupes = eleve
+    // Ses colles et ses simulations : celles dont il est l'élève (0.22.23), non celles de son groupe d'aujourd'hui.
+    // Ses activités (0.20.10) : une séance d'activité ne paraît qu'à ses membres.
+    const sesActivites = eleve
       ? (
-          await Promise.all([
-            base
-              .select({ cohorteId: groupesDeSerie.cohorteId })
-              .from(groupesDeSerie)
-              .where(and(eq(groupesDeSerie.personneId, portee.personneId as string), inArray(groupesDeSerie.nature, [...NATURES_DE_COLLOSCOPE]))),
-            base
-              .select({ cohorteId: cohortesMembres.cohorteId })
-              .from(cohortesMembres)
-              .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortesMembres.serieId))
-              .where(and(eq(cohortesMembres.personneId, portee.personneId as string), eq(cohortesSeries.nature, NATURE_DU_GROUPE_DE_RATTRAPAGE))),
-            // Et ses activités (0.20.10) : une séance d'activité ne paraît qu'à ses membres.
-            base
-              .select({ cohorteId: cohortesMembres.cohorteId })
-              .from(cohortesMembres)
-              .innerJoin(cohortes, eq(cohortes.id, cohortesMembres.cohorteId))
-              .where(and(eq(cohortesMembres.personneId, portee.personneId as string), eq(cohortes.origine, 'professeur')))
-          ])
-        )
-          .flat()
-          .map((i) => i.cohorteId as string)
+          await base
+            .select({ cohorteId: cohortesMembres.cohorteId })
+            .from(cohortesMembres)
+            .innerJoin(cohortes, eq(cohortes.id, cohortesMembres.cohorteId))
+            .where(and(eq(cohortesMembres.personneId, portee.personneId as string), eq(cohortes.origine, 'professeur')))
+        ).map((i) => i.cohorteId)
       : [];
 
     const lignes = await base
@@ -169,9 +157,11 @@ export async function GET(request: NextRequest) {
           // celles qu'il remplace, ses colles.
           moi ? or(and(eq(affectations.personneId, moi), isNull(seances.remplacantId)), eq(seances.remplacantId, moi), eq(seances.colleurId, moi)) : undefined,
           eleve
-            ? sesGroupes.length
-              ? or(notInArray(seances.type, PAR_GROUPE), inArray(seances.cohorteId, sesGroupes))
-              : notInArray(seances.type, PAR_GROUPE)
+            ? or(
+                notInArray(seances.type, PAR_GROUPE),
+                inArray(seances.id, seancesDeLEleve(base, portee.personneId as string)),
+                sesActivites.length ? and(eq(seances.type, NATURE_DE_L_ACTIVITE), inArray(seances.cohorteId, sesActivites)) : undefined
+              )
             : undefined,
           // Sans classe demandée et sans enseignement, c'est la portée qui
           // borne : les classes de l'élève, et rien d'autre.

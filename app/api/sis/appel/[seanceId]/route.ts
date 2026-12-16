@@ -22,7 +22,7 @@ import { reporterLAppelSurLesNotes } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
-import { NATURE_DU_TIPE } from '@/lib/sis/natures';
+import { NATURE_DU_TIPE, NATURES_DE_COLLOSCOPE } from '@/lib/sis/natures';
 import { encadrantsDeLaClasse, feuillesDeLaSeance, feuillesTenues, feuillesValidees, toutesValidees } from '@/lib/sis/tipe-appel';
 
 /**
@@ -61,6 +61,16 @@ const sonGroupe = (serieId: string | null) =>
   serieId
     ? sql<string | null>`(select k.nom from cohortes_membres m join cohortes k on k.id = m.cohorte_id where m.serie_id = ${serieId} and m.personne_id = "inscriptions"."personne_id" limit 1)`
     : sql<string | null>`null`;
+
+/**
+ * **Le groupe d'un inscrit sur la feuille de cette séance.** Une colle ou une
+ * simulation porte ses élèves (0.22.23) : en est qui est sur la séance, non
+ * qui est aujourd'hui dans son groupe. Les autres séances lisent la série.
+ */
+const surLaSeance = (s: { id: string; type: string; serieId: string | null; groupe: string | null }) =>
+  (NATURES_DE_COLLOSCOPE as readonly string[]).includes(s.type)
+    ? sql<string | null>`(case when exists (select 1 from seances_eleves x where x.seance_id = ${s.id} and x.personne_id = "inscriptions"."personne_id") then ${s.groupe ?? ''} else null end)`
+    : sonGroupe(s.serieId);
 
 /**
  * **La séance d'une cohorte qu'il anime** (0.14, lot 3) : un colleur tient
@@ -190,7 +200,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
     // La feuille, c'est la classe — et le groupe quand la séance n'en prend
     // qu'un : un TP de G1 ne demande pas de répondre de G2.
     const eleves = await base
-      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, groupe: sonGroupe(seance.serieId) })
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, groupe: surLaSeance(seance) })
       .from(inscriptions)
       .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
       .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee)))
@@ -198,7 +208,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
 
     const lue = surLaFeuille(eleves, seance.groupe);
     const concernes = lue.concernes;
-    const sansGroupe = seance.origineDuGroupe === 'professeur' ? 0 : lue.sansGroupe;
+    const sansGroupe = seance.origineDuGroupe === 'professeur' || (NATURES_DE_COLLOSCOPE as readonly string[]).includes(seance.type) ? 0 : lue.sansGroupe;
 
     const absents = new Set(
       (
@@ -388,7 +398,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
         const inscrits = new Set(
           surLaFeuille(
             await base
-              .select({ id: inscriptions.personneId, groupe: sonGroupe(c.serieId) })
+              .select({ id: inscriptions.personneId, groupe: surLaSeance(c) })
               .from(inscriptions)
               .where(and(eq(inscriptions.classeId, c.classeId), eq(inscriptions.annee, c.annee))),
             c.groupe

@@ -4,6 +4,7 @@
  * animateurs — en une transaction. La partition se vérifie ici pour le dire
  * par des noms, et se tient en base (`cohortes_membres_partition`).
  */
+import { suivreLesGroupes } from '@/lib/sis/eleves-de-la-seance';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
@@ -299,6 +300,8 @@ export async function ecrireLaCohorte(
     await tx.insert(cohortesClasses).values(c.classeIds.map((classeId) => ({ cohorteId, classeId })));
     if (c.membres.length) await tx.insert(cohortesMembres).values(c.membres.map((personneId) => ({ cohorteId, serieId: serieId as string, personneId })));
     if (c.animateurs?.length) await tx.insert(cohortesAnimateurs).values(c.animateurs.map((personneId) => ({ cohorteId, personneId })));
+    // Ses colles à venir suivent ses membres ; celles qui ont eu lieu gardent les leurs (0.22.23).
+    if (id) await suivreLesGroupes(tx, [id], new Date());
   });
 
   return { ok: true, id: cohorteId };

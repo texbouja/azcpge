@@ -10,6 +10,7 @@
  * Deux appelants, une seule écriture : deux copies auraient divergé au
  * premier changement d'horaire.
  */
+import { poserLesElevesDesSeances } from '@/lib/sis/eleves-de-la-seance';
 import { classesDesEleves, creneauDuRattrapage, groupeDesNommes } from '@/lib/sis/rattrapage-seance';
 import { accorderLActivite, activiteDeLEvenement, classesDesMembres, encadrantDeLaMatiere, NATURE_DE_L_ACTIVITE } from '@/lib/sis/activite-agenda';
 import { and, eq, isNotNull, not, or, sql, type SQL } from 'drizzle-orm';
@@ -152,9 +153,10 @@ export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<nu
   if (!groupes.length) return 0;
   // Son créneau, de même identifiant que lui (0.22.16) : planches et évaluation s'y rangent.
   const creneauId = await creneauDuRattrapage(tx, r, r.par ?? r.colleurId);
+  const ids = groupes.map(() => crypto.randomUUID());
   await tx.insert(seances).values(
-    groupes.map(({ cohorteId, classeId }) => ({
-      id: crypto.randomUUID(),
+    groupes.map(({ cohorteId, classeId }, i) => ({
+      id: ids[i],
       type: 'colle',
       annee: r.annee,
       classeId,
@@ -169,6 +171,8 @@ export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<nu
       periodeId: r.id
     }))
   );
+  // La séance porte ses élèves (0.22.23) : ceux de son groupe, dans sa classe.
+  await poserLesElevesDesSeances(tx, ids);
   return groupes.length;
 }
 

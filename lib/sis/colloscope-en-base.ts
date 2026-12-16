@@ -2,6 +2,7 @@
  * **Le colloscope, en base** (chantier 0.22, lot 3) : ce que la vérification
  * doit savoir, et l'écriture d'une feuille prête.
  */
+import { poserLesElevesDesSeances } from '@/lib/sis/eleves-de-la-seance';
 import { and, asc, eq, inArray, isNotNull, sql, isNull } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
@@ -647,10 +648,11 @@ export async function integrerLeColloscope(
         .set({ debut: v.debut, fin: v.fin, matiereId: v.matiereId, colleurId: v.colleurId, salle: v.salle, creneauColleId: v.creneauId, cohorteId: parNom.get(v.groupeColle) ?? null })
         .where(eq(seances.id, id));
     }
+    const neuves = r.poser.map(() => crypto.randomUUID());
     for (let i = 0; i < r.poser.length; i += 500) {
       await tx.insert(seances).values(
-        r.poser.slice(i, i + 500).map((v) => ({
-          id: crypto.randomUUID(),
+        r.poser.slice(i, i + 500).map((v, j) => ({
+          id: neuves[i + j],
           type: colloscope.nature,
           annee,
           classeId: colloscope.classeId,
@@ -664,6 +666,8 @@ export async function integrerLeColloscope(
         }))
       );
     }
+    // La séance porte ses élèves (0.22.23) : ceux du groupe, au moment où elle se pose ou se corrige.
+    await poserLesElevesDesSeances(tx, [...neuves, ...r.corriger.map((c) => c.id)]);
 
     // Une semaine seule ne dit rien de l'année.
     if (!portee?.au) {

@@ -1,5 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import { cohortesMembres, matieres, personnes, seances } from '@/db/schema';
+import { matieres, personnes, seances, seancesEleves } from '@/db/schema';
 import type { Acteur } from '@/lib/lms/acces';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 
@@ -26,16 +26,17 @@ export interface PlaceDansLeFil {
 
 export async function placeDansLeFil(acteur: Acteur, seanceId: string, eleveDemande: string | null): Promise<PlaceDansLeFil | null> {
   const [s] = await acteur.base
-    .select({ id: seances.id, type: seances.type, colleurId: seances.colleurId, cohorteId: seances.cohorteId, debut: seances.debut, matiere: matieres.nom })
+    .select({ id: seances.id, type: seances.type, colleurId: seances.colleurId, debut: seances.debut, matiere: matieres.nom })
     .from(seances)
     .leftJoin(matieres, eq(matieres.id, seances.matiereId))
     .where(eq(seances.id, seanceId))
     .limit(1);
-  if (!s || !NATURES.includes(s.type) || !s.cohorteId) return null;
+  if (!s || !NATURES.includes(s.type)) return null;
   const moi = await personneParAdresse(acteur.base, acteur.adresse);
   if (!moi) return null;
   const membre = async (personneId: string) =>
-    (await acteur.base.select({ id: cohortesMembres.personneId }).from(cohortesMembres).where(and(eq(cohortesMembres.cohorteId, s.cohorteId as string), eq(cohortesMembres.personneId, personneId))).limit(1)).length > 0;
+    // Un élève de la séance (0.22.23), non de son groupe d'aujourd'hui.
+    (await acteur.base.select({ id: seancesEleves.personneId }).from(seancesEleves).where(and(eq(seancesEleves.seanceId, s.id), eq(seancesEleves.personneId, personneId))).limit(1)).length > 0;
   const libelle = ['Colle', s.matiere, `${s.debut.slice(8, 10)}/${s.debut.slice(5, 7)}`].filter(Boolean).join(' · ');
   const adresse = async (personneId: string | null) =>
     personneId ? ((await acteur.base.select({ email: personnes.email }).from(personnes).where(inArray(personnes.id, [personneId])).limit(1))[0]?.email ?? null) : null;

@@ -12,7 +12,8 @@
  *
  * Heures murales : `AAAA-MM-JJ HH:MM:SS`, sans fuseau.
  */
-import { and, asc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { poserLesElevesDesSeances, seancesDeLEleve } from '@/lib/sis/eleves-de-la-seance';
+import { and, asc, eq, gte, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   classes,
@@ -35,7 +36,7 @@ import {
 import { jourDeLaColle, lundiDe } from '@/lib/sis/colles-dates';
 import { finDUneHeure } from '@/lib/sis/colles-seances';
 import { jourDecale } from '@/lib/sis/recurrence';
-import { NATURE_DE_LA_SIMULATION } from '@/lib/sis/natures';
+import { NATURE_DE_LA_SIMULATION, NATURES_DE_COLLOSCOPE } from '@/lib/sis/natures';
 import { comportementsEnBase, motDeLaNature } from '@/lib/sis/natures-en-base';
 
 type Base = ReturnType<typeof baseSis>;
@@ -458,7 +459,9 @@ async function rencontres(tx: Tx, eleve: EleveDuNiveau, h: { debut: string; fin:
           sql`${seances.debut} < ${h.fin}::timestamp AND ${seances.fin} > ${h.debut}::timestamp`,
           or(
             and(eq(seances.classeId, eleve.classeId), isNull(seances.cohorteId)),
-            inArray(seances.cohorteId, tx.select({ id: cohortesMembres.cohorteId }).from(cohortesMembres).where(eq(cohortesMembres.personneId, eleve.id)))
+            // Une colle ou une simulation : ses élèves sont sur la séance (0.22.23) ; un TP : son groupe.
+            and(notInArray(seances.type, [...NATURES_DE_COLLOSCOPE]), inArray(seances.cohorteId, tx.select({ id: cohortesMembres.cohorteId }).from(cohortesMembres).where(eq(cohortesMembres.personneId, eleve.id)))),
+            inArray(seances.id, seancesDeLEleve(tx, eleve.id))
           )
         )
       )
@@ -515,7 +518,10 @@ export async function affecter(
     .onConflictDoUpdate({ target: [simulationsSemaines.creneauId, simulationsSemaines.semaine], set: { eleveId: eleve.id, decidePar: q.par, decideLe: new Date() } });
 
   const valeurs = { classeId: eleve.classeId, cohorteId, matiereId: c.matiereId, colleurId: c.colleurId, salle: c.salle, debut: h.debut, fin: h.fin };
+  const seanceId = posee?.id ?? crypto.randomUUID();
   if (posee) await tx.update(seances).set(valeurs).where(eq(seances.id, posee.id));
-  else await tx.insert(seances).values({ id: crypto.randomUUID(), type: NATURE_DE_LA_SIMULATION, annee: q.annee, creneauColleId: c.id, ...valeurs });
+  else await tx.insert(seances).values({ id: seanceId, type: NATURE_DE_LA_SIMULATION, annee: q.annee, creneauColleId: c.id, ...valeurs });
+  // La séance porte son élève (0.22.23).
+  await poserLesElevesDesSeances(tx, [seanceId]);
   return [];
 }

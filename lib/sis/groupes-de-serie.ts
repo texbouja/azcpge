@@ -7,6 +7,7 @@
  * sinon. Tout ce qui l'écrit passe par `poserLeGroupe`, qui écrit dans la
  * cohorte quand la série existe.
  */
+import { suivreLesGroupes } from '@/lib/sis/eleves-de-la-seance';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
@@ -124,7 +125,9 @@ export async function poserLeGroupe(
   }
 
   await tx.delete(cohortesMembres).where(and(eq(cohortesMembres.serieId, serie.serieId), eq(cohortesMembres.personneId, a.personneId)));
-  if (!a.groupe) return;
+  // Les colles à venir de la série suivent ; celles qui ont eu lieu gardent leurs élèves (0.22.23).
+  const suivre = async (autre?: string) => suivreLesGroupes(tx, [...serie.cohortes.values(), ...(autre ? [autre] : [])], new Date());
+  if (!a.groupe) return suivre();
 
   let cohorteId = serie.cohortes.get(a.groupe);
   if (!cohorteId) {
@@ -149,4 +152,5 @@ export async function poserLeGroupe(
     await tx.insert(cohortesClasses).values({ cohorteId, classeId: a.classeId });
   }
   await tx.insert(cohortesMembres).values({ cohorteId, serieId: serie.serieId, personneId: a.personneId });
+  await suivre(cohorteId);
 }

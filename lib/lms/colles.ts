@@ -4,7 +4,8 @@ import { coursDeColleDuProfesseur } from '@/lib/lms/programme-de-colle';
 import { alias } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { classes, cohortes, cohortesMembres, collesClotures, collesCreneaux, collesEvaluations, collesLignes, collesPlanches, collesProgrammesSemaine, colloscopes, matieres, personnes, seances, type NotionDuCahier } from '@/db/schema';
+import { classes, cohortes, collesClotures, collesCreneaux, collesEvaluations, collesLignes, collesPlanches, collesProgrammesSemaine, colloscopes, matieres, personnes, seances, seancesEleves, type NotionDuCahier } from '@/db/schema';
+import { elevesDesSeances } from '@/lib/sis/eleves-de-la-seance';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -12,7 +13,7 @@ type Base = PostgresJsDatabase<typeof schema>;
  * **Mes colles, dans le LMS** (chantier 0.22, lot 6) — ce qu'on lit des
  * séances de colle : pour le colleur, sa semaine, groupe et élèves ; pour
  * l'élève, ses colles à venir. La colle **est** une séance (AGENTS.md) :
- * rien n'est recopié, tout se lit dans `seances` et les cohortes.
+ * rien n'est recopié, tout se lit dans `seances` et ses élèves (0.22.23).
  *
  * La simulation de l'oral s'organise comme la colle (0.14) : elle paraît ici
  * aussi, sa nature dite. Le colleur la tient dans *Mes simulations* (0.33),
@@ -67,8 +68,8 @@ export async function colleEtEleve(base: Base, personneId: string, annee: string
   const [eleve] = await base
     .select({ id: seances.id })
     .from(seances)
-    .innerJoin(cohortesMembres, eq(cohortesMembres.cohorteId, seances.cohorteId))
-    .where(and(eq(cohortesMembres.personneId, personneId), eq(seances.annee, annee), inArray(seances.type, NATURES)))
+    .innerJoin(seancesEleves, and(eq(seancesEleves.seanceId, seances.id), eq(seancesEleves.personneId, personneId)))
+    .where(and(eq(seances.annee, annee), inArray(seances.type, NATURES)))
     .limit(1);
   // Le programme de la semaine (0.28) : au professeur d'une matière qui a des colles.
   const programme = (await coursDeColleDuProfesseur(base, personneId, annee)).length > 0;
@@ -96,8 +97,7 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
       classe: classes.nom,
       matiere: matieres.nomCourt,
       salle: seances.salle,
-      groupe: cohortes.nom,
-      cohorteId: seances.cohorteId
+      groupe: cohortes.nom
     })
     .from(seances)
     .innerJoin(classes, eq(classes.id, seances.classeId))
@@ -106,15 +106,8 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
     .where(and(eq(seances.colleurId, personneId), inArray(seances.type, natures), gte(seances.debut, `${du}T00:00:00`), lt(seances.debut, `${au}T00:00:00`)))
     .orderBy(asc(seances.debut));
 
-  const ids = [...new Set(lignes.map((l) => l.cohorteId).filter((x): x is string => !!x))];
-  const membres = ids.length
-    ? await base
-        .select({ cohorteId: cohortesMembres.cohorteId, id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
-        .from(cohortesMembres)
-        .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
-        .where(inArray(cohortesMembres.cohorteId, ids))
-        .orderBy(asc(personnes.nom), asc(personnes.prenom))
-    : [];
+  // Ses élèves sont sur la séance (0.22.23) : le groupe n'en est que l'étiquette.
+  const eleves = await elevesDesSeances(base, lignes.map((l) => l.id));
 
   // Où en est chaque colle : ses planches, ses évaluations, sa clôture —
   // par créneau et par semaine, comme elles s'enregistrent.
@@ -131,9 +124,9 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
   const de = (l: { creneauId: string | null; debut: string }) => (x: { creneauId: string; semaine: string }) =>
     x.creneauId === l.creneauId && x.semaine === lundiDe(l.debut.slice(0, 10));
 
-  const cartes = lignes.map(({ cohorteId, ...l }) => ({
+  const cartes = lignes.map((l) => ({
     ...l,
-    eleves: membres.filter((m) => m.cohorteId === cohorteId).map((m) => ({ id: m.id, nom: `${m.prenom} ${m.nom}` })),
+    eleves: (eleves.get(l.id) ?? []).map((m) => ({ id: m.id, nom: `${m.prenom} ${m.nom}` })),
     planches: planches.find(de(l))?.n ?? 0,
     evaluees: evaluees.find(de(l))?.n ?? 0,
     close: closes.some(de(l))
@@ -172,7 +165,7 @@ export async function collesDeLEleve(base: Base, personneId: string, du: string,
       matiereId: seances.matiereId
     })
     .from(seances)
-    .innerJoin(cohortesMembres, and(eq(cohortesMembres.cohorteId, seances.cohorteId), eq(cohortesMembres.personneId, personneId)))
+    .innerJoin(seancesEleves, and(eq(seancesEleves.seanceId, seances.id), eq(seancesEleves.personneId, personneId)))
     .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
     .leftJoin(matieres, eq(matieres.id, seances.matiereId))
     .leftJoin(colleur, eq(colleur.id, seances.colleurId))

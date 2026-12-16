@@ -60,3 +60,18 @@ Migration additive : la table, puis, pour chaque séance `colle` ou
 Le code en service l'ignore. Un compte des séances restées sans élève sort
 à la migration. **Elle doit passer avant que quiconque touche un groupe du
 T1.**
+
+## Lot 2
+
+- **Écrivent la liste** : le placement du colloscope (posée ou corrigée),
+  le placement d'une simulation, la publication d'un rattrapage. Un groupe
+  modifié (déplacement d'un élève, import des groupes, fiche d'une cohorte)
+  reprend ses séances **à venir sans appel** ; les autres ne bougent plus.
+- **La lisent** : *Mes colles* (colleur et élève), la colle de la planche
+  et de l'évaluation, le fil de la colle, la feuille d'appel, l'emploi du
+  temps de l'élève, les rencontres d'une simulation, les tâches des
+  planches et des simulations.
+- **Restent au groupe** : les calendriers de groupe chez `diffuseur@`
+  (une commodité de lecture, par cohorte) et l'avis d'une colle
+  reprogrammée — qui doit trouver le groupe dans la série du colloscope,
+  au lot 3.
