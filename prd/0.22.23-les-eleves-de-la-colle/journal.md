@@ -35,3 +35,33 @@ n'aurait pas tenu.
 19 déc.** (6 sept. → 19 déc., pour tous les niveaux) : le T2 n'a qu'une
 semaine tant que la direction ne les prolonge pas. Le trimestre de l'Agenda
 (« Deuxième trimestre ») commence, lui, le 6 déc.
+
+## 17 déc. 2026
+
+**Contradiction — la passation de la direction (17 déc.) et la base.** La
+semaine de référence (`Semaine_S01_14-12-2026_reference.xlsx`) porte les
+mêmes 216 séances que le planning du 16 déc., les mêmes groupes G et L des
+MP, les mêmes candidats aux simulations, les mêmes groupes de MPSI. Les
+groupes des **ECS** diffèrent : en ECS1, BELOUARRAT, BENBRAHIM et HORMA
+changent de groupe, MAZOUZI et ZAHRAOUI n'ont aucune colle (« G4 est
+vide ») ; en ECS2, AZIZ, EL BOURAKKADI, FRITI et GOURDI changent de groupe.
+La série des ECS se corrige avant que la semaine ne passe au T2 : la séance
+prend ses élèves dans le groupe.
+
+**Contradiction — la semaine de concentration du 22 févr.** La passation la
+compte comme une semaine de colles (« programme normal ») ; l'Agenda la
+range parmi ce qui interrompt les colles.
+
+**Question à Sadik — les semaines S02 à S11 des MP.** Elles ne suivent
+aucune rotation : chacune est calculée à part (créneau par créneau, colle
+ou simulation selon la semaine, compléments). La passation renvoie à
+`BDD_Colloscope_T2.xlsx`, déjà calculé et validé, à importer tel quel.
+Le demander à la direction plutôt que de le recalculer.
+
+**Réponses (Sadik, 17 déc.).** Les semaines suivantes se déduisent de
+celle en cours, sans `BDD_Colloscope_T2.xlsx`. La concentration n'occupe
+plus que le jeudi au samedi : lundi à mercredi suivent l'emploi du temps
+(la période du 22 févr. se ramène au 25-27 févr., comme celle du 19 nov.).
+Les élèves d'ECS1 sans colle : la question est posée à la direction, et ne
+retient pas l'intégration — ils vont au G4, que la rotation ne nomme pas ;
+le nommer dans la quatrième colonne suffira à les faire coller.
