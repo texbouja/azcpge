@@ -65,3 +65,11 @@ plus que le jeudi au samedi : lundi à mercredi suivent l'emploi du temps
 Les élèves d'ECS1 sans colle : la question est posée à la direction, et ne
 retient pas l'intégration — ils vont au G4, que la rotation ne nomme pas ;
 le nommer dans la quatrième colonne suffira à les faire coller.
+
+**Contradiction — le vendredi 18 déc., 16 h-18 h, en ECS.** Le planning de
+la direction y garde les deux colles d'HGG de M. DKHISSI (ECS1 16 h,
+ECS2 17 h, salles rectifiées) ; l'Agenda y pose le DS d'arabe des ECS1 et
+ECS2, qui remplace les colles. La colle d'ECS1 a sa séance (posée en
+rattrapage le 16 déc.), celle d'ECS2 n'en a pas. Le colloscope du T2 ne
+s'est intégré qu'à partir du 21 déc. pour ne rien trancher : à la
+direction de dire lequel tient.
