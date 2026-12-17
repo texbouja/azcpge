@@ -13,5 +13,6 @@
 ALTER TABLE colloscopes ADD COLUMN IF NOT EXISTS debut_le date;
 
 ALTER TABLE colloscopes DROP CONSTRAINT IF EXISTS colloscopes_unique;
+-- Le niveau en est : ceux des simulations n'ont pas de classe, un par niveau.
 ALTER TABLE colloscopes
-  ADD CONSTRAINT colloscopes_unique UNIQUE NULLS NOT DISTINCT (classe_id, annee, nature, debut_le);
+  ADD CONSTRAINT colloscopes_unique UNIQUE NULLS NOT DISTINCT (classe_id, niveau, annee, nature, debut_le);

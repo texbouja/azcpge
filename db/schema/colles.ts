@@ -110,7 +110,7 @@ export const colloscopes = pgTable(
     /** Le premier jour du colloscope, qui court jusqu'à la veille du suivant ; vide : depuis le début de l'année (0.22.23, lot 3). */
     debutLe: date('debut_le')
   },
-  (table) => [unique('colloscopes_unique').on(table.classeId, table.annee, table.nature, table.debutLe).nullsNotDistinct()]
+  (table) => [unique('colloscopes_unique').on(table.classeId, table.niveau, table.annee, table.nature, table.debutLe).nullsNotDistinct()]
 );
 
 /**
