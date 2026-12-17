@@ -311,7 +311,8 @@ export async function colloscopesDeLAnnee(
       .map((l) => ({
         id: l.id,
         rang: l.rang,
-        rotation: rotations.filter((r) => r.ligneId === l.id).map((r) => r.groupe),
+        // Une case vide reste à sa place : la colonne d'après ne glisse pas (ECS1 au T2, une colonne sur quatre vide).
+        rotation: Array.from({ length: t.colonnes }, (_, c) => rotations.find((r) => r.ligneId === l.id && r.colonne === c + 1)?.groupe ?? ''),
         creneaux: creneaux
           .filter((c) => c.ligneId === l.id)
           .map((c) => ({
@@ -422,7 +423,8 @@ export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: str
   if (!k.classeId) throw new Error('Une ligne des simulations ne se corrige pas comme une ligne de colles.');
   const parNom = await cohortesDuColloscope(tx, colloscopeId, k.nature as NatureDeColloscope, k.classeId, k.annee);
   await tx.delete(collesRotation).where(eq(collesRotation.ligneId, ligneId));
-  await tx.insert(collesRotation).values(ligne.rotation.map((groupe, i) => ({ ligneId, colonne: i + 1, cohorteId: cohorteDe(parNom, groupe) })));
+  const cases = ligne.rotation.flatMap((groupe, i) => (groupe ? [{ ligneId, colonne: i + 1, cohorteId: cohorteDe(parNom, groupe) }] : []));
+  if (cases.length) await tx.insert(collesRotation).values(cases);
 
   const gardes = ligne.creneaux.map((c) => c.id).filter((id): id is string => !!id);
   const partis = await tx.select({ id: collesCreneaux.id }).from(collesCreneaux).where(eq(collesCreneaux.ligneId, ligneId));
@@ -473,7 +475,8 @@ export async function ajouterLaColle(
       .where(eq(collesLignes.colloscopeId, k.id));
     ligne = crypto.randomUUID();
     await tx.insert(collesLignes).values({ id: ligne, colloscopeId: k.id, rang: rang + 1 });
-    await tx.insert(collesRotation).values(rotation.map((groupe, i) => ({ ligneId: ligne!, colonne: i + 1, cohorteId: cohorteDe(parNom, groupe) })));
+    const cases = rotation.flatMap((groupe, i) => (groupe ? [{ ligneId: ligne!, colonne: i + 1, cohorteId: cohorteDe(parNom, groupe) }] : []));
+    if (cases.length) await tx.insert(collesRotation).values(cases);
   }
 
   const [{ position }] = await tx
