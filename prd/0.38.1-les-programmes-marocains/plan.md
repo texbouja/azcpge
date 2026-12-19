@@ -61,3 +61,15 @@ scripts/tache-du-socle.sh poser-dans-files --pour-de-vrai \
 | lot | | ce qui se montre |
 | --- | --- | --- |
 | 1 | tout | les deux sections du Mur, les années, les seize programmes dans Files ; poste et téléphone |
+
+## 4. Recette (19 déc.)
+
+**En ligne**, compte de recette (staff, sans groupe), 390 et 1366 px :
+*Programmes FR* et *Programmes MA* dans *Infos* ; les deux écrans rangés
+sous *Première année* et *Deuxième année*, aucun débordement ; seize cartes
+marocaines, chacune ses deux pastilles ; la pastille *Écran* de
+*Mathématiques — MPSI* ouvre la liseuse (83 pages) ; le téléchargement rend
+`Mathématiques — MPSI (A4).pdf` ; un nœud hors de `Maroc/` rend 404. Dans
+Files, les 32 PDF posés par la tâche ; relancée, elle les dit identiques.
+Mot de passe et sessions du compte de recette retirés, ses visites effacées
+de l'audimat.
