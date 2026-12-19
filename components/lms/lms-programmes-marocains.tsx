@@ -99,7 +99,7 @@ export function LmsProgrammesMarocains({ titre }: { titre: string }) {
                 <h4 className="min-w-0 flex-1 text-lg font-semibold leading-snug">{p.matiere}</h4>
                 <span className="mt-0.5 shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{p.classe}</span>
               </header>
-              {p.description && <p className="mt-1 line-clamp-2 text-sm text-foreground/80" title={p.description}>{p.description}</p>}
+              {p.description && <p className="mt-1 text-sm text-foreground/80">{p.description}</p>}
               <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
                 {p.fichiers.map((f) => (
                   <PastilleDePdf key={f.noeud} fichier={f} onPdf={lire} onTelecharger={telecharger} />
