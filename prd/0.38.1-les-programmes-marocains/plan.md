@@ -77,3 +77,11 @@ marocaines, chacune ses deux pastilles ; la pastille *Écran* de
 Files, les 32 PDF posés par la tâche ; relancée, elle les dit identiques.
 Mot de passe et sessions du compte de recette retirés, ses visites effacées
 de l'audimat.
+
+**La carte, reprise le même jour** (« trop rustique ») : la classe en
+étiquette, la description de la fiche en entier, les pastilles *Écran* et
+*Impression* au pied. En ligne, 390 et 1366 px : seize cartes, seize
+descriptions, aucun débordement ; *Impression* de *Mathématiques — MPSI*
+ouvre la liseuse (54 pages). Dans Files, les seize `A4.pdf` renommés
+`Impression.pdf` et les seize `Programme.md` posés par la tâche ; relancée,
+elle les dit identiques. Compte de recette refermé.
