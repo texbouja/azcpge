@@ -73,3 +73,7 @@ ECS2, qui remplace les colles. La colle d'ECS1 a sa séance (posée en
 rattrapage le 16 déc.), celle d'ECS2 n'en a pas. Le colloscope du T2 ne
 s'est intégré qu'à partir du 21 déc. pour ne rien trancher : à la
 direction de dire lequel tient.
+
+**Question → réponse (Sadik, 17 déc.) — ZOUINE (MP1), exclu de toute
+programmation par la passation.** Il est en congé maladie de longue durée :
+il reste hors des groupes et des simulations du T2.
