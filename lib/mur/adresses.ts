@@ -6,6 +6,8 @@
 export const HREF_MUR = '/mur';
 export const HREF_MUR_ANNONCES = '/mur/annonces';
 export const HREF_MUR_PROGRAMMES = '/mur/programmes';
+/** Les programmes marocains (0.38.1), à côté des français. */
+export const HREF_MUR_PROGRAMMES_MA = '/mur/programmes-ma';
 export const HREF_MUR_ARTICLES = '/mur/articles';
 export const HREF_MUR_TUTORIELS = '/mur/tutoriels';
 export const HREF_MUR_TEMOIGNAGES = '/mur/temoignages';
@@ -21,6 +23,7 @@ export function lireLeCheminDuMur(segments: readonly string[]): { base: string; 
   const id = a ? decodeURIComponent(a) : null;
   if (ecran === 'annonces') return { base: HREF_MUR_ANNONCES, id, entre: false };
   if (ecran === 'programmes') return { base: HREF_MUR_PROGRAMMES, id, entre: false };
+  if (ecran === 'programmes-ma') return { base: HREF_MUR_PROGRAMMES_MA, id: null, entre: false };
   if (ecran === 'articles') return { base: HREF_MUR_ARTICLES, id, entre: false };
   if (ecran === 'tutoriels') return { base: HREF_MUR_TUTORIELS, id, entre: false };
   if (ecran === 'sujets' && a && MATIERE.test(a)) return { base: `${HREF_MUR_SUJETS}/${a}`, id: b ? decodeURIComponent(b) : null, entre: false };

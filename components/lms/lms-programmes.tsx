@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, FileCode2, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -77,26 +77,46 @@ export function LmsProgrammes({ titre, programmeId }: { titre: string; programme
         ) : retenus.length === 0 ? (
           <p className="text-sm text-muted-foreground">—</p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {retenus.map((p) => (
-              <li key={p.id}>
+          <ParAnnee elements={retenus} niveau={(p) => p.niveau} cle={(p) => p.id} carte={(p) => (
                 <button
                   type="button"
                   onClick={() => ouvrir(p.id)}
                   className="flex h-full w-full flex-col items-start gap-1 rounded-lg border border-border bg-background px-4 py-3 text-start transition-colors hover:border-primary/40"
                 >
                   <span className="text-lg font-semibold leading-snug">{p.matiere}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {p.classe} · {niveauEnMots(p.niveau)}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{p.classe}</span>
                   <TexteEnLigne texte={p.titre} className="mt-1 text-sm text-foreground/90" />
                   {p.source && <span className="mt-auto pt-1 text-xs text-muted-foreground">{p.source}</span>}
                 </button>
-              </li>
-            ))}
-          </ul>
+          )} />
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * **Les cartes, par année** (0.38.1) — *Première année*, puis *Deuxième
+ * année* ; une année sans carte retenue ne paraît pas.
+ */
+export function ParAnnee<T>({ elements, niveau, cle, carte }: { elements: readonly T[]; niveau: (e: T) => number; cle: (e: T) => string; carte: (e: T) => ReactNode }) {
+  const t = useTranslations("lms");
+  return (
+    <div className="space-y-5">
+      {[1, 2].map((n) => {
+        const ici = elements.filter((e) => niveau(e) === n);
+        if (!ici.length) return null;
+        return (
+          <section key={n} className="space-y-2">
+            <h3 className="text-sm font-semibold text-muted-foreground">{t(n === 1 ? "programmes_premiere_annee" : "programmes_deuxieme_annee")}</h3>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {ici.map((e) => (
+                <li key={cle(e)}>{carte(e)}</li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

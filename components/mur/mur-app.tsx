@@ -15,6 +15,7 @@ import { LmsSidebar } from "@/components/lms/lms-sidebar";
 import { LmsFlux } from "@/components/lms/lms-flux";
 import { LmsBlog } from "@/components/lms/lms-blog";
 import { LmsProgrammes } from "@/components/lms/lms-programmes";
+import { LmsProgrammesMarocains } from "@/components/lms/lms-programmes-marocains";
 import { LmsTemoignages } from "@/components/lms/lms-temoignages";
 import { LmsSujets } from "@/components/lms/lms-sujets";
 import { useUIStore } from "@/stores/ui-store";
@@ -24,7 +25,7 @@ import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/
 import { useSisStore } from "@/stores/sis-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_MUR, HREF_MUR_ANNONCES, HREF_MUR_ARTICLES, HREF_MUR_FORMULAIRES, HREF_MUR_PROGRAMMES, HREF_MUR_SUJETS, HREF_MUR_TEMOIGNAGES, HREF_MUR_TUTORIELS, categorieDesFormulaires, lireLeCheminDuMur, matiereDesSujets, matiereDesTemoignages } from "@/lib/mur/adresses";
+import { HREF_MUR, HREF_MUR_ANNONCES, HREF_MUR_ARTICLES, HREF_MUR_FORMULAIRES, HREF_MUR_PROGRAMMES, HREF_MUR_PROGRAMMES_MA, HREF_MUR_SUJETS, HREF_MUR_TEMOIGNAGES, HREF_MUR_TUTORIELS, categorieDesFormulaires, lireLeCheminDuMur, matiereDesSujets, matiereDesTemoignages } from "@/lib/mur/adresses";
 import { CATEGORIES_DU_MUR, categoriesLues } from "@/lib/formulaires/acces";
 import { EspaceDeFormulaires } from "@/components/formulaires/espace-de-formulaires";
 import { cn } from "@/lib/utils";
@@ -125,6 +126,7 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
         entrees: [
           { href: HREF_MUR_ANNONCES, libelle: tLms("annonces") },
           { href: HREF_MUR_PROGRAMMES, libelle: tLms("programmes_officiels") },
+          { href: HREF_MUR_PROGRAMMES_MA, libelle: tLms("programmes_marocains") },
         ],
       },
       {
@@ -164,6 +166,7 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
   const titre =
     base === HREF_MUR_ANNONCES ? tLms("annonces")
       : base === HREF_MUR_PROGRAMMES ? tLms("programmes_officiels")
+      : base === HREF_MUR_PROGRAMMES_MA ? tLms("programmes_marocains")
         : base === HREF_MUR_ARTICLES ? t("articles")
           : base === HREF_MUR_TUTORIELS ? t("tutoriels")
           : matiere ? (matieres.find((m) => m.id === matiere)?.nom ?? tLms("section_temoignages"))
@@ -232,6 +235,8 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
               </div>
             ) : base === HREF_MUR_PROGRAMMES ? (
               <LmsProgrammes titre={titre} programmeId={chemin.id} />
+            ) : base === HREF_MUR_PROGRAMMES_MA ? (
+              <LmsProgrammesMarocains titre={titre} />
             ) : base === HREF_MUR_ARTICLES ? (
               <LmsBlog key="article" rubrique="article" titre={titre} articleId={chemin.id} />
             ) : base === HREF_MUR_TUTORIELS ? (

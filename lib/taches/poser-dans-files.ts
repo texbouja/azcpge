@@ -1,5 +1,7 @@
 import { CLE_RACINE as RACINE_DES_SUJETS, NOM_DE_LA_RACINE as NOM_DES_SUJETS } from '@/lib/lms/sujets';
 import { CLE_RACINE as RACINE_DES_TEMOIGNAGES } from '@/lib/lms/temoignages';
+import { CLE_RACINE as RACINE_DES_PROGRAMMES } from '@/lib/taches/programmes-dans-fichiers';
+import { DOSSIER_MAROC } from '@/lib/lms/programmes-marocains';
 import { creer, dossierEnfant, modifier, nomPourLeDrive, tousLesNoeuds } from '@/lib/lms/fichiers';
 import { dossierRacine } from '@/lib/lms/publications';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
@@ -7,14 +9,16 @@ import { baseSis } from '@/db/client';
 import { downloadFileBlob, updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
 import type { ContexteDeTache } from '@/lib/taches/contexte';
 
-/** Les racines où la tâche écrit : les sujets de concours (0.64), les témoignages (0.39, 0.62). */
+/** Les racines où la tâche écrit : les sujets de concours (0.64), les témoignages (0.39, 0.62), les programmes (0.38.1). */
 const RACINES: Record<string, { cle: string; nom: string }> = {
   sujets: { cle: RACINE_DES_SUJETS, nom: NOM_DES_SUJETS },
   temoignages: { cle: RACINE_DES_TEMOIGNAGES, nom: 'Témoignages' },
+  // Les programmes marocains (0.38.1), sous `Programmes/Maroc/`.
+  programmes: { cle: RACINE_DES_PROGRAMMES, nom: 'Programmes' },
 };
 const racineDe = (ctx: ContexteDeTache) => {
   const r = RACINES[ctx.parametres?.get('racine') ?? 'sujets'];
-  if (!r) throw new Error(`racine=${ctx.parametres?.get('racine')} : sujets ou temoignages.`);
+  if (!r) throw new Error(`racine=${ctx.parametres?.get('racine')} : sujets, temoignages ou programmes.`);
   return r;
 };
 
@@ -42,6 +46,8 @@ export function lireLeChemin(chemin: string): { dossiers: string[]; nom: string;
 export async function poserDansFiles(ctx: ContexteDeTache): Promise<number> {
   const lu = lireLeChemin(ctx.parametres?.get('chemin') ?? '');
   if (!lu) throw new Error('chemin=<matière>/<sujet>/<fichier.md|pdf> manque, ou ne se lit pas.');
+  // Sous *Programmes*, la tâche n'écrit que les programmes marocains : les français sont la copie du dépôt.
+  if (ctx.parametres?.get('racine') === 'programmes' && lu.dossiers[0] !== DOSSIER_MAROC) throw new Error(`racine=programmes : le chemin commence par ${DOSSIER_MAROC}/.`);
   const nouveau = ctx.parametres?.get('renommer');
   if (nouveau) return renommer(ctx, lu, nouveau);
   const corps = ctx.corps;

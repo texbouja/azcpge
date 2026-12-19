@@ -268,20 +268,28 @@ function Liens({ sujet, onSurSite, onPdf, onTelecharger }: { sujet: SujetVu; onS
         </button>
       )}
       {sujet.fichiers.map((f) => (
-        <span key={f.noeud} className="inline-flex items-stretch overflow-hidden rounded-md border border-border text-sm">
-          <button type="button" onClick={() => onPdf(f)} className="inline-flex items-center gap-1.5 px-2.5 py-1 hover:bg-muted">
-            <IconePdf className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
-            {f.nom.replace(/\.pdf$/i, "")}
-          </button>
-          <button type="button" onClick={() => onPdf(f)} title={t("mur_piece_lire")} aria-label={t("mur_piece_lire")} className="border-s border-border px-1.5 hover:bg-muted">
-            <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-          <button type="button" onClick={() => onTelecharger(f)} title={t("telecharger")} aria-label={t("telecharger")} className="border-s border-border px-1.5 hover:bg-muted">
-            <Download className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-        </span>
+        <PastilleDePdf key={f.noeud} fichier={f} onPdf={onPdf} onTelecharger={onTelecharger} />
       ))}
     </div>
+  );
+}
+
+/** **Un PDF en pastille** : son nom ouvre la liseuse, puis *Lire* et *Télécharger* — les sujets, les programmes marocains. */
+export function PastilleDePdf({ fichier: f, onPdf, onTelecharger }: { fichier: FichierDuSujet; onPdf: (f: FichierDuSujet) => void; onTelecharger: (f: FichierDuSujet) => void }) {
+  const t = useTranslations("lms");
+  return (
+    <span className="inline-flex items-stretch overflow-hidden rounded-md border border-border text-sm">
+      <button type="button" onClick={() => onPdf(f)} className="inline-flex items-center gap-1.5 px-2.5 py-1 hover:bg-muted">
+        <IconePdf className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+        {f.nom.replace(/\.pdf$/i, "")}
+      </button>
+      <button type="button" onClick={() => onPdf(f)} title={t("mur_piece_lire")} aria-label={t("mur_piece_lire")} className="border-s border-border px-1.5 hover:bg-muted">
+        <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+      </button>
+      <button type="button" onClick={() => onTelecharger(f)} title={t("telecharger")} aria-label={t("telecharger")} className="border-s border-border px-1.5 hover:bg-muted">
+        <Download className="h-3.5 w-3.5 text-muted-foreground" />
+      </button>
+    </span>
   );
 }
 

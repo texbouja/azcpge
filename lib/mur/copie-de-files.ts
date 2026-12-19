@@ -8,6 +8,7 @@ import { CLE_RACINE as RACINE_DES_PROGRAMMES } from '@/lib/taches/programmes-dan
 import { CLE_RACINE as RACINE_DES_TEMOIGNAGES, lesRecueils, type Recueil } from '@/lib/lms/temoignages';
 import { CLE_RACINE as RACINE_DES_SUJETS, lesSujets, type Matiere } from '@/lib/lms/sujets';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
+import { lesProgrammesMarocains, type ProgrammeMarocain } from '@/lib/lms/programmes-marocains';
 import { downloadFileBlob } from '@/lib/wopi/files';
 import { logger } from '@/lib/logger';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
@@ -236,6 +237,39 @@ export async function lesSujetsDeConcours(): Promise<SujetsDeConcours> {
     throw erreur;
   });
   sujets = { a: Date.now(), lus };
+  return lus;
+}
+
+export interface ProgrammesDuMaroc {
+  programmes: ProgrammeMarocain[];
+  /** Le compte `lms` : la liseuse y lit les PDF. */
+  compte: string | null;
+}
+
+let duMaroc: { a: number; lus: Promise<ProgrammesDuMaroc> } | null = null;
+
+async function lireLesProgrammesDuMaroc(): Promise<ProgrammesDuMaroc> {
+  const creds = await lesDroits();
+  if (!creds) return { programmes: [], compte: null };
+  compteLms ??= await trouverLeCompteLms(creds, creds.username.split('@')[1] ?? '');
+  if (!compteLms) return { programmes: [], compte: null };
+  const [ligne] = await baseSis().select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, RACINE_DES_PROGRAMMES)).limit(1);
+  if (!ligne) return { programmes: [], compte: compteLms };
+  return { programmes: lesProgrammesMarocains(ligne.noeud, await tousLesNoeuds(creds, compteLms)), compte: compteLms };
+}
+
+/**
+ * **Les programmes marocains, tels que Files les porte** (0.38.1) — la seule
+ * source : `Programmes/Maroc/`, relu au plus toutes les 60 s.
+ */
+export async function lesProgrammesDuMaroc(): Promise<ProgrammesDuMaroc> {
+  if (duMaroc && Date.now() - duMaroc.a < FRAICHEUR) return duMaroc.lus;
+  const lus = lireLesProgrammesDuMaroc().catch((erreur) => {
+    oublierLesDroits('mur:copie');
+    duMaroc = null;
+    throw erreur;
+  });
+  duMaroc = { a: Date.now(), lus };
   return lus;
 }
 
