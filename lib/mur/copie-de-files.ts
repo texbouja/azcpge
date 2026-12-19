@@ -273,6 +273,22 @@ export async function lesProgrammesDuMaroc(): Promise<ProgrammesDuMaroc> {
   return lus;
 }
 
+/**
+ * **Un PDF d'un programme marocain**, lu au nom du compte des tâches (0.38.1) :
+ * tous ceux qui entrent au Mur le lisent, sans partage par groupe (0.66).
+ * Son nom de téléchargement dit le programme : `Mathématiques — MPSI (A4).pdf`.
+ */
+export async function lePdfDuMaroc(noeud: string): Promise<{ nom: string; octets: ArrayBuffer } | null> {
+  const { programmes, compte } = await lesProgrammesDuMaroc();
+  const p = programmes.find((x) => x.fichiers.some((f) => f.noeud === noeud));
+  const f = p?.fichiers.find((x) => x.noeud === noeud);
+  const creds = await lesDroits();
+  if (!p || !f || !compte || !creds) return null;
+  const r = await downloadFileBlob(creds, compte, f.blobId, f.nom, 'application/pdf');
+  if (!r.ok) return null;
+  return { nom: `${p.matiere} — ${p.classe} (${f.nom.replace(/\.pdf$/i, '')}).pdf`, octets: await r.arrayBuffer() };
+}
+
 const RACINES: Record<GenreDeCopie, string> = { programme: RACINE_DES_PROGRAMMES, temoignage: RACINE_DES_TEMOIGNAGES };
 
 /**

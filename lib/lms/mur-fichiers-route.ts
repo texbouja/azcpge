@@ -83,7 +83,7 @@ export async function changerLesFichiers(request: NextRequest, genre: GenreDObje
 }
 
 /** Le nom de fichier d'un en-tête `Content-Disposition`, lisible partout. */
-const disposition = (mode: 'inline' | 'attachment', nom: string) =>
+export const disposition = (mode: 'inline' | 'attachment', nom: string) =>
   `${mode}; filename="${nom.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '')}"; filename*=UTF-8''${encodeURIComponent(nom)}`;
 
 /**

@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { useAuthStore } from "@/stores/auth-store";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
 import { LecturePdf } from "@/components/lms/lecture-pdf";
 import { PastilleDePdf } from "@/components/lms/lms-sujets";
@@ -17,15 +16,17 @@ import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 /**
  * **Les programmes marocains** (chantier 0.38.1) — dans le *Mur du centre* :
  * une carte par programme, rangée sous son année, ses PDF en pastilles (A4,
- * Écran) comme un sujet de concours ; un clic ouvre la liseuse.
+ * Écran) comme un sujet de concours ; un clic ouvre la liseuse. Le socle sert
+ * les PDF, à qui entre au Mur.
  */
 type Critere = "matiere" | "niveau";
 const niveauEnMots = (n: number) => (n === 1 ? "1re année" : "2e année");
+/** Le socle sert le PDF, à qui entre au Mur : sans partage par groupe (0.66). */
+const adresseDuPdf = (f: FichierDuSujet) => `/api/lms/programmes/marocains/${encodeURIComponent(f.noeud)}`;
 
 export function LmsProgrammesMarocains({ titre }: { titre: string }) {
   const t = useTranslations("lms");
-  const client = useAuthStore((s) => s.client);
-  const [lus, setLus] = useState<{ programmes: ProgrammeMarocain[]; compte: string | null; valeurs: Filtre<Critere>[] } | null>(null);
+  const [lus, setLus] = useState<{ programmes: ProgrammeMarocain[]; valeurs: Filtre<Critere>[] } | null>(null);
   const [erreur, setErreur] = useState(false);
   const [filtres, setFiltres] = useFiltresDeLEcran<Critere>();
   const [pdf, setPdf] = useState<FichierDuSujet | null>(null);
@@ -54,19 +55,24 @@ export function LmsProgrammesMarocains({ titre }: { titre: string }) {
     setPdf(f);
   };
   const telecharger = (f: FichierDuSujet) => {
-    if (client && lus?.compte) void client.downloadBlob(f.blobId, f.nom, f.type || "application/pdf", lus.compte);
+    const a = document.createElement("a");
+    a.href = `${adresseDuPdf(f)}?telecharger`;
+    a.click();
   };
 
-  if (pdf && client && lus?.compte) {
-    const compte = lus.compte;
+  if (pdf && lus) {
     const p = lus.programmes.find((x) => x.fichiers.some((f) => f.noeud === pdf.noeud));
     return (
       <LecturePdf
         key={pdf.noeud}
         titre={p ? `${p.matiere} — ${p.classe}` : pdf.nom.replace(/\.pdf$/i, "")}
         cle={`programme-ma:${pdf.noeud}`}
-        charger={() => client.fetchBlob(pdf.blobId, pdf.nom, pdf.type || "application/pdf", compte)}
-        telecharger={async () => void (await client.downloadBlob(pdf.blobId, pdf.nom, pdf.type || "application/pdf", compte))}
+        charger={async () => {
+          const r = await fetch(adresseDuPdf(pdf), { headers: getActiveAccountSlotHeaders() });
+          if (!r.ok) throw new Error(String(r.status));
+          return r.blob();
+        }}
+        telecharger={async () => telecharger(pdf)}
         onRetour={() => setPdf(null)}
       />
     );

@@ -6,19 +6,19 @@ import { lesProgrammesDuMaroc } from '@/lib/mur/copie-de-files';
 
 /**
  * GET /api/lms/programmes/marocains — **les programmes marocains** (chantier
- * 0.38.1) : chacun, ses PDF, le compte `lms` où la liseuse les lit, et les
- * valeurs du filtre (matière, niveau). À qui entre au mur.
+ * 0.38.1) : chacun, ses PDF, et les valeurs du filtre (matière, niveau). À
+ * qui entre au mur.
  */
 export async function GET(request: NextRequest) {
   try {
     const mur = await exigerLeMur(request);
     if (!mur.ok) return mur.reponse;
-    const { programmes, compte } = await lesProgrammesDuMaroc();
+    const { programmes } = await lesProgrammesDuMaroc();
     const valeurs = [
       ...[...new Set(programmes.map((p) => p.matiere))].map((valeur) => ({ critere: 'matiere', valeur })),
       ...[...new Set(programmes.map((p) => niveauEnMots(p.niveau)))].sort().map((valeur) => ({ critere: 'niveau', valeur }))
     ];
-    return NextResponse.json({ programmes, compte, valeurs });
+    return NextResponse.json({ programmes, valeurs });
   } catch (error) {
     return echec(error);
   }

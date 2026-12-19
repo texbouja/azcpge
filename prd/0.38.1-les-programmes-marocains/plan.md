@@ -51,8 +51,10 @@ scripts/tache-du-socle.sh poser-dans-files --pour-de-vrai \
   PDF en pastilles (*A4*, *Écran*) comme un sujet de concours : le nom ouvre
   la liseuse, puis *Lire* et *Télécharger*. Le filtre : matière, niveau.
   L'écran lit `Programmes/Maroc/` au nom du compte des tâches, relu au plus
-  toutes les 60 s ; la liseuse lit le PDF avec la session de l'usager, par
-  le partage de *Programmes*.
+  toutes les 60 s, et **le socle sert les PDF**
+  (`/api/lms/programmes/marocains/<nœud>`), au même nom : tous ceux qui
+  entrent au Mur les lisent, sans partage par groupe (0.66). Le
+  téléchargement dit le programme : `Mathématiques — MPSI (A4).pdf`.
 
 ## 3. Le lot
 
