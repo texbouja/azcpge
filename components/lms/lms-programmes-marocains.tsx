@@ -15,8 +15,8 @@ import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les programmes marocains** (chantier 0.38.1) — dans le *Mur du centre* :
- * une carte par programme, rangée sous son année, ses PDF en pastilles (A4,
- * Écran) comme un sujet de concours ; un clic ouvre la liseuse. Le socle sert
+ * une carte par programme, rangée sous son année, sa description, ses PDF
+ * en pastilles (Écran, Impression) comme un sujet de concours ; un clic ouvre la liseuse. Le socle sert
  * les PDF, à qui entre au Mur.
  */
 type Critere = "matiere" | "niveau";
@@ -94,10 +94,13 @@ export function LmsProgrammesMarocains({ titre }: { titre: string }) {
           niveau={(p) => p.niveau}
           cle={(p) => p.id}
           carte={(p) => (
-            <article className="flex h-full flex-col items-start gap-1 rounded-lg border border-border bg-background px-4 py-3">
-              <h4 className="text-lg font-semibold leading-snug">{p.matiere}</h4>
-              <span className="text-xs text-muted-foreground">{p.classe}</span>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+            <article className="flex h-full flex-col rounded-lg border border-border bg-background px-4 py-3 transition-colors hover:border-primary/40">
+              <header className="flex items-start gap-2">
+                <h4 className="min-w-0 flex-1 text-lg font-semibold leading-snug">{p.matiere}</h4>
+                <span className="mt-0.5 shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{p.classe}</span>
+              </header>
+              {p.description && <p className="mt-1 line-clamp-2 text-sm text-foreground/80" title={p.description}>{p.description}</p>}
+              <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
                 {p.fichiers.map((f) => (
                   <PastilleDePdf key={f.noeud} fichier={f} onPdf={lire} onTelecharger={telecharger} />
                 ))}

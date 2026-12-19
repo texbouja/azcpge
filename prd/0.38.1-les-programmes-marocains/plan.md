@@ -13,7 +13,8 @@ deux formats, A4 et écran ; le modèle est celui des autres publications.
 
 ## 1. La source
 
-Les PDF du Ministère, chacun en deux formats (`…-A4.pdf`, `…-ecran.pdf`).
+Les PDF du Ministère, chacun en deux formats (`…-A4.pdf`, `…-ecran.pdf`),
+posés sous les noms `Impression.pdf` et `Écran.pdf`.
 Ceux de la MPSI et de la MP, et les programmes communs qui les couvrent
 (français, culture arabe et traduction, anglais, informatique de première
 année) : huit en première année, huit en deuxième.
@@ -26,18 +27,21 @@ Programmes/
   MP/  ECS/          (0.38, la copie du dépôt)
   Maroc/
     Mathématiques/
-      MPSI/   A4.pdf · Écran.pdf
-      MP/     A4.pdf · Écran.pdf
+      MPSI/   Écran.pdf · Impression.pdf · Programme.md
+      MP/     Écran.pdf · Impression.pdf · Programme.md
     Physique/  Chimie/  Sciences industrielles de l'ingénieur/
     Informatique/  Français/  Culture arabe et traduction/  Anglais/
 ```
+
+`Programme.md` est la fiche du programme : son en-tête porte la ligne de la
+carte (`description: "…"`), que sisadmin@ corrige dans Files.
 
 Ils se posent par la tâche `poser-dans-files`, qui reçoit la racine
 `programmes` et n'y écrit que sous `Maroc/` :
 
 ```sh
 scripts/tache-du-socle.sh poser-dans-files --pour-de-vrai \
-  'racine=programmes&chemin=Maroc%2FMath%C3%A9matiques%2FMPSI%2FA4.pdf' prg-mat-1e-mpsi-A4.pdf
+  'racine=programmes&chemin=Maroc%2FMath%C3%A9matiques%2FMPSI%2FImpression.pdf' prg-mat-1e-mpsi-A4.pdf
 ```
 
 ## 2. Les écrans
@@ -47,14 +51,14 @@ scripts/tache-du-socle.sh poser-dans-files --pour-de-vrai \
 
 - **Les deux écrans** rangent leurs cartes sous *Première année* puis
   *Deuxième année* ; une année sans carte retenue par le filtre ne paraît pas.
-- **Programmes MA** : une carte par programme, la matière et la classe, ses
-  PDF en pastilles (*A4*, *Écran*) comme un sujet de concours : le nom ouvre
+- **Programmes MA** : une carte par programme, la matière, la classe en
+  étiquette, la description, ses PDF en pastilles (*Écran*, *Impression*) comme un sujet de concours : le nom ouvre
   la liseuse, puis *Lire* et *Télécharger*. Le filtre : matière, niveau.
   L'écran lit `Programmes/Maroc/` au nom du compte des tâches, relu au plus
   toutes les 60 s, et **le socle sert les PDF**
   (`/api/lms/programmes/marocains/<nœud>`), au même nom : tous ceux qui
   entrent au Mur les lisent, sans partage par groupe (0.66). Le
-  téléchargement dit le programme : `Mathématiques — MPSI (A4).pdf`.
+  téléchargement dit le programme : `Mathématiques — MPSI (Impression).pdf`.
 
 ## 3. Le lot
 

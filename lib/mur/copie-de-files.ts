@@ -255,7 +255,19 @@ async function lireLesProgrammesDuMaroc(): Promise<ProgrammesDuMaroc> {
   if (!compteLms) return { programmes: [], compte: null };
   const [ligne] = await baseSis().select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, RACINE_DES_PROGRAMMES)).limit(1);
   if (!ligne) return { programmes: [], compte: compteLms };
-  return { programmes: lesProgrammesMarocains(ligne.noeud, await tousLesNoeuds(creds, compteLms)), compte: compteLms };
+  const lms = compteLms;
+  const programmes = await lesProgrammesMarocains(ligne.noeud, await tousLesNoeuds(creds, lms), async (n) => {
+    if (!n.blobId) return '';
+    let t = textes.get(n.blobId);
+    if (t === undefined) {
+      const r = await downloadFileBlob(creds, lms, n.blobId, n.name, 'text/markdown');
+      if (!r.ok) return null;
+      t = await r.text();
+      textes.set(n.blobId, t);
+    }
+    return t;
+  });
+  return { programmes, compte: lms };
 }
 
 /**
