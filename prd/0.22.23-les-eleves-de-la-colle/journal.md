@@ -77,3 +77,18 @@ direction de dire lequel tient.
 **Question → réponse (Sadik, 17 déc.) — ZOUINE (MP1), exclu de toute
 programmation par la passation.** Il est en congé maladie de longue durée :
 il reste hors des groupes et des simulations du T2.
+
+## 20 déc. 2026
+
+**Question à Sadik — les oraux du 22 au 24 déc.** (planning « corrigé
+v4 » du 20 déc.). 350 passages individuels, 175 élèves (88 MP, 87 MPSI),
+un oral de mathématiques et un de physique chacun, devant **douze
+examinateurs dont aucun n'est dans la base**. Une séance de colle ou de
+simulation nomme son colleur, qui doit être une personne du centre : rien
+ne s'écrit tant qu'on ne sait pas s'il faut les créer, et sous quelle
+adresse. Le planning ne porte pas de salle, et ZOUINE (exclu le 17 déc.) y
+figure.
+
+**Contradiction — les classes du planning.** 18 passages placent l'élève
+dans une autre classe que la base (14 en MP1 au lieu de MP*, 4 en MP2 au
+lieu de MP1) : la base fait foi, l'élève se reconnaît à son nom.
