@@ -19,3 +19,29 @@
 - **Contradiction.** « Semaine de concentration 2 — MP » vise aussi ECS1 et
   ECS2, dont le planning fait du 22 au 24 fév. une concentration et du 25
   au 26 les oraux d'un concours blanc. Hors du périmètre : signalé.
+
+## 20 déc. 2026 — les emplois du temps arrivent
+
+Sources : `EDT_MP_SEMAINE_21122026_VR.pdf`, `EDT_MPSI_SEMAINE_21122026_VR.pdf`
+(aucun pour les ECS). Les DS du lundi 8–12 h et ceux de CAT du vendredi
+16–18 h posés au lot 3 y sont tels quels. Les colles tiennent lundi
+18–20 h, mardi à vendredi 12–14 h et 18–20 h, samedi 12–14 h.
+
+- **Question à Sadik.** Ces emplois du temps valent-ils pour tout le
+  trimestre, ou pour la semaine seule, comme ceux du 14 ? Le lot 4 (les
+  règles à partir du 21 déc.) en dépend ; et Sadik veut des emplois du
+  temps **par trimestre**, comme les colloscopes (0.22.23).
+- **Question à Sadik.** Vendredi 18–20 h : « colles-simulations /
+  présentation Amphi 1/UIASS ». Une présentation a-t-elle lieu ce
+  vendredi ? Le planning des colles du 21 y pose 10 colles et
+  simulations de MP et 2 de MPSI ; la base n'y a aucune rencontre.
+- **Contradiction.** Sadik (20 déc.) : les colles du lundi 12–14 h passent
+  au samedi, mêmes heures. Le planning de la direction pour le 21 les a
+  portées en semaine, le soir (KHADIRI, KANTARA, HAMANI, BOUCHENTOUF,
+  TIGHIOUART en MPSI ; KHALES, NAJIB en ECS ; FADIL, SEHLI en MP).
+- **Contradiction.** Les colloscopes du T2 gardent 14 créneaux le lundi
+  12–14 h (MPSI 1 : 4, MPSI 3 : 5, MPSI 4 : 1, ECS 1 : 2, ECS 2 : 2) ; la
+  grille MP de la passation (annexe B), 6 (FADIL, SEHLI, EL HOSAINY). Au
+  samedi, aucun colleur ni aucune salle ne s'y croiserait.
+- **Contradiction.** Le planning du 21 pose une colle de MP2 (HRITINE,
+  G12) mercredi 15–16 h, pendant le TIPE de la classe.
