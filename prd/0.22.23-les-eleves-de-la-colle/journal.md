@@ -92,3 +92,9 @@ figure.
 **Contradiction — les classes du planning.** 18 passages placent l'élève
 dans une autre classe que la base (14 en MP1 au lieu de MP*, 4 en MP2 au
 lieu de MP1) : la base fait foi, l'élève se reconnaît à son nom.
+
+**Réponse (Sadik, 20 déc.) — les oraux du 22 au 24 déc. ne sont pas des
+colles.** C'est l'intervention des anciens élèves du centre auprès des
+élèves de l'année : une activité à poser en marge du système de colles,
+plus tard. La question des examinateurs tombe ; rien n'avait été écrit en
+base, et le relevé du planning est retiré de `scripts/az`.
