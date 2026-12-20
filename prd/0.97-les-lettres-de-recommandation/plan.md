@@ -280,5 +280,8 @@ l'écran, sous son nom seul.
    que ses filtres montrent, avec confirmation. Une demande close sort des
    tâches de l'enseignant ; rien ne s'efface — la lettre née reste chez
    lui — et *Rétablir* lui rend l'état que sa lettre dit.
+   Recette du 20 déc. au téléphone (390 px) et au bureau, par les comptes
+   de recette, filtrés sur la classe *Recette* : clore, clore d'un geste,
+   rétablir ; les tâches de l'enseignant tombent de 2 à 0. Détruite ensuite.
 
 Chaque lot se vérifie sur téléphone avant d'être dit livré.
