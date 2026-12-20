@@ -121,6 +121,13 @@ describe('la structure', () => {
     expect(md).toContain('> [!remark] N.B.\n> Note.');
   });
 
+  it('les théorèmes de cpgecon : définition, notations, lemme, leur titre', () => {
+    const md = convertir(sujet('\\begin{xdefi}(Suite de Cauchy)\nUne suite.\n\\end{xdefi}\n\\begin{xnota}\nOn note.\n\\end{xnota}\n\\begin{xlemm*}\nLemme.\n\\end{xlemm*}')).markdown;
+    expect(md).toContain('> [!definition] Suite de Cauchy\n> Une suite.');
+    expect(md).toContain('> [!notation]\n> On note.');
+    expect(md).toContain('> [!lemma]\n> Lemme.');
+  });
+
   it("l'indication a son encadré, jamais une remarque", () => {
     const md = convertir(sujet('\\ind on pourra raisonner par récurrence.\\endind\n\\begin{mini}{ind}\nUtiliser 2.\n\\end{mini}')).markdown;
     expect(md).toContain('> [!indication]\n> on pourra raisonner par récurrence.');

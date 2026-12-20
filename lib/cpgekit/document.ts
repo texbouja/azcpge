@@ -17,7 +17,7 @@ import { ACRONYMES_EN_LIGNE, MOTS_D_ETIQUETTE, nouvelEtat, renvoiEquation, tradu
  *   `\souspartie(…)`, numérotés `1`, `1.A`, et leurs questions `1.3`,
  *   `1.5.1`, comme les compose le kit ;
  * - `\xit`/`\exit`, `{itemize}`, `{enumerate}`, `{discussion}` : des listes ;
- * - `{xtheo}`, `{mini}`, `\nb`, `\ind` : des encadrés ;
+ * - `{xtheo}`, `{xlemm}`, `{xdefi}`, `{xnota}`…, `{mini}`, `\nb`, `\ind` : des encadrés ;
  * - `\<…\>`, `{xalign}`, `\[…\]`, `$…$`, `\(…\)` : des formules, par
  *   `traduireMaths`.
  *
@@ -543,11 +543,21 @@ class Convertisseur {
         const t = cf.optionnel('(', ')');
         return this.encadre('theorem', false, t ? this.enLigne(t) : '', cf.js.slice(cf.i));
       }
-      // Le lemme de `cpgecon` : `\begin{xlemm}(de Fekete) …`.
+      // Les théorèmes de `cpgecon` (`\cpgenewtheorem`) : `\begin{xlemm}(de Fekete) …`.
       case 'xlemm':
-      case 'xlemm*': {
+      case 'xlemm*':
+      case 'xprop':
+      case 'xprop*':
+      case 'xppte':
+      case 'xppte*':
+      case 'xdefi':
+      case 'xdefi*':
+      case 'xnota':
+      case 'xnota*':
+      case 'xrema':
+      case 'xrema*': {
         const t = cf.optionnel('(', ')');
-        return this.encadre('lemma', false, t ? this.enLigne(t) : '', cf.js.slice(cf.i));
+        return this.encadre(ENCADRE_DE_CPGECON[nom.replace('*', '')], false, t ? this.enLigne(t) : '', cf.js.slice(cf.i));
       }
       case 'mini': {
         cf.optionnel();
@@ -676,6 +686,16 @@ const ignorer = (n = 0, opt = false): Geste =>
     for (let k = 0; k < n; k++) f.argument();
   };
 const UNITES = ['fil', 'pt', 'em', 'ex', 'cm', 'mm', 'in', 'bp', 'sp', 'pc', 'dd', 'cc', 'mu'];
+/** L'encadré de chaque théorème de `cpgecon` que le convertisseur connaît. */
+const ENCADRE_DE_CPGECON: Record<string, string> = {
+  xlemm: 'lemma',
+  xprop: 'proposition',
+  xppte: 'proposition',
+  xdefi: 'definition',
+  xnota: 'notation',
+  xrema: 'remark',
+};
+
 const estLettre = (j: Jeton | undefined, c: string) => j?.k === 'ch' && j.v === c;
 /** Les caractères qui suivent forment-ils ce mot ? */
 const motSuivant = (f: Flux, mot: string) => [...mot].every((c, k) => estLettre(f.voir(k), c));

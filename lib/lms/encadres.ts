@@ -52,6 +52,8 @@ export const ENCADRES_INTEGRES: readonly TypeDEncadre[] = [
   // Le lemme (0.98) : ce que `\begin{xlemm}` de cpgecon devient.
   { nom: 'lemma', libelle: 'Lemme', numerotation: 'theoremes', couleur: 'warning', plie: false, integre: true },
   { nom: 'definition', libelle: 'Définition', numerotation: 'theoremes', couleur: 'info', plie: false, integre: true },
+  // Les notations d'un sujet (0.98, `\begin{xnota}` de cpgecon) : sans numéro, comme dans le PDF.
+  { nom: 'notation', libelle: 'Notations', numerotation: 'aucune', couleur: 'info', plie: false, integre: true },
   { nom: 'remark', libelle: 'Remarque', numerotation: 'theoremes', couleur: 'tip', plie: false, integre: true },
   { nom: 'example', libelle: 'Exemple', numerotation: 'theoremes', couleur: 'example', plie: false, integre: true },
   { nom: 'exercise', libelle: 'Exercice', numerotation: 'exercices', couleur: 'danger', plie: false, integre: true },
