@@ -107,3 +107,14 @@ GUEJAR). Le planning fait foi pour la semaine : les quatre colles du
 colloscope sont annulées, et quatre rattrapages les remplacent. Si la
 rotation des semaines suivantes est la bonne, c'est le colloscope qu'il
 faut corriger.
+
+**Réponses (Sadik, 20 déc.).** Les colles du lundi 12–14 h passent au
+samedi, mêmes heures : fait à partir du 28 déc. pour les 14 créneaux des
+MPSI et des ECS (`scripts/az/colles-lundi-au-samedi.ts`) ; les semaines
+du 14 et du 21 restent à leur place. Le samedi 27 fév., dans la
+concentration, ces créneaux perdent la colle que le lundi 22 tenait.
+L'amendement des colles des MP n'est pas communiqué à la direction : il
+reste en réserve, et les MP suivent les plannings de la semaine que la
+direction envoie (`scripts/az/colles-de-la-semaine.ts`). Les TP de chimie
+du samedi attendent que la direction dise leur rotation ; les emplois du
+temps des ECS ne se posent pas.
