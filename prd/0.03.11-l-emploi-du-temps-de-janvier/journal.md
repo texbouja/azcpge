@@ -45,3 +45,11 @@ Sources : `EDT_MP_SEMAINE_21122026_VR.pdf`, `EDT_MPSI_SEMAINE_21122026_VR.pdf`
   samedi, aucun colleur ni aucune salle ne s'y croiserait.
 - **Contradiction.** Le planning du 21 pose une colle de MP2 (HRITINE,
   G12) mercredi 15–16 h, pendant le TIPE de la classe.
+- **Réponse (Sadik, 20 déc.).** Les emplois du temps du 21 valent en
+  principe pour le reste de l'année, mais l'implémentation prévoit des
+  changements par trimestre. La présentation du vendredi 25 ne vaut que
+  pour cette semaine, et se pose en *rencontre* de l'Agenda.
+- **Chemin écarté.** Les TP de chimie du samedi en règles de la semaine :
+  le PDF du 14 les donnait aux MPSI 1 et 2, celui du 21 à MP\* et MPSI 3.
+  Ils tournent ; la semaine du 21 les pose en règles d'un jour, la
+  rotation reste à connaître.

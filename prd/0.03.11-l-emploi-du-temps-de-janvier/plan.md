@@ -103,6 +103,21 @@ Nouvelles règles à partir du 21 déc. ; créneaux de colle mis à jour dans le
 colloscope, puis fin des bornes rétablie ; DS du lot 3 corrigés et
 intégrés.
 
+Fait le 20 déc. (`scripts/az/edt-trimestres.ts`), pour MP\*, MP1, MP2 et
+MPSI 1 à 4 (aucun emploi du temps des ECS) :
+
+- **une série de règles par trimestre** — T2 du 21 déc. au 20 mars, T3 du
+  21 mars au 12 juin —, la même grille, pour qu'un changement d'un
+  trimestre ne touche pas l'autre (Sadik, 20 déc.) : 161 règles chacun ;
+  dates retirées reprises des règles d'avant ; l'étude ne se pose pas ;
+- les DS de la semaine du 21 (maths, CAT) publiés et intégrés ; les
+  suivants restent planifiés ;
+- la présentation du 25, *rencontre* qui ne remplace rien ;
+- les TP de chimie du 26 (MP\*, MPSI 3), règles d'un jour.
+
+Restent : les créneaux de colle du lundi 12–14 h, la fin des bornes des
+MP, les ECS.
+
 ## 4. Ce qu'on ne fait pas
 
 - Pas de colles ni de simulations à créer : rien n'en existe après le
