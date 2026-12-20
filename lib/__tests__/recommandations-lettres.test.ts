@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attendreLEditeur, enseignantsPourLEleve, estAcceptee, jourOuRien, LettreRefusee, nomDuFichier } from '@/lib/sis/recommandations-lettres';
+import { attendreLEditeur, enseignantsPourLEleve, estAcceptee, etatRetabli, jourOuRien, LettreRefusee, nomDuFichier } from '@/lib/sis/recommandations-lettres';
 
 describe('nomDuFichier', () => {
   it('range le nom avant le prénom, comme les listes du centre', () => {
@@ -55,5 +55,13 @@ describe("attendre que l'éditeur ait rendu la lettre", () => {
   });
   it('refuse quand l’éditeur reste ouvert', async () => {
     await expect(attendreLEditeur(async () => true, { ...sans, attente: 5000 })).rejects.toEqual(new LettreRefusee('en_edition'));
+  });
+});
+
+describe('etatRetabli', () => {
+  it('une demande close retrouve l’état que sa lettre dit', () => {
+    expect(etatRetabli({ lettreNoeud: null, pdfNoeud: null })).toBe('demandee');
+    expect(etatRetabli({ lettreNoeud: 'n', pdfNoeud: null })).toBe('a_ecrire');
+    expect(etatRetabli({ lettreNoeud: 'n', pdfNoeud: 'p' })).toBe('rouverte');
   });
 });

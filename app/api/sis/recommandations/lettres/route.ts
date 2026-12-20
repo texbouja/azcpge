@@ -5,11 +5,14 @@
  * l'enseignant les siennes, l'élève les siennes —, et de quoi demander.
  * POST `{ eleveId?, enseignantId, organismeId, precision?, dateLimite? }` :
  * la direction demande pour un élève de deuxième année ; l'élève, pour lui.
+ * PATCH `{ action: 'clore', ids }` : la direction clôt d'un geste les
+ * demandes en cours qu'elle désigne (Sadik, 20 déc.).
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import {
+  clore,
   demandesDuRegard,
   demanderParLaDirection,
   demanderParLEleve,
@@ -71,6 +74,25 @@ export async function POST(request: NextRequest) {
         : { id: await demanderParLEleve(base, r.annee, demande, garde.adresse), refus: null };
     await tracer({ sujet: garde.adresse, role: garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'recommandation', objetId: resultat.id, detail: `demandée (${r.vue})` });
     return NextResponse.json(resultat, { status: 201 });
+  } catch (error) {
+    return refusDesRecommandations(error);
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const verdict = await exigerEcran(request, ECRAN, 'consulter');
+  if (!verdict.ok) return verdict.reponse;
+  const { garde } = verdict;
+  const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  try {
+    const base = baseSis();
+    const r = await regardDuCompte(base, garde);
+    if (r.vue !== 'direction') return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const ids = Array.isArray(corps.ids) ? corps.ids.map(idOuRien).filter((x): x is string => !!x).slice(0, 1000) : [];
+    if (corps.action !== 'clore' || !ids.length) return NextResponse.json({ error: 'champs_manquants' }, { status: 400 });
+    const closes = await clore(base, ids);
+    for (const id of closes) await tracer({ sujet: garde.adresse, role: garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'recommandation', objetId: id, detail: 'clore' });
+    return NextResponse.json({ closes: closes.length });
   } catch (error) {
     return refusDesRecommandations(error);
   }

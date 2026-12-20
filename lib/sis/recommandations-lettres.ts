@@ -29,7 +29,10 @@ type Base = ReturnType<typeof baseSis>;
  * de l'enseignant** (comme la conversion des publications, 0.42 lot 10.4).
  * L'élève n'y entre pas : son PDF lui est servi par la route.
  */
-export type Etat = 'demandee' | 'declinee' | 'a_ecrire' | 'remise' | 'rouverte';
+export type Etat = 'demandee' | 'declinee' | 'a_ecrire' | 'remise' | 'rouverte' | 'close';
+
+/** **En cours** : ce qui attend l'enseignant — une réponse, ou sa lettre. Ce que la direction peut clore. */
+export const ETATS_EN_COURS = ['demandee', 'a_ecrire', 'rouverte'] as const;
 export type Vue = 'direction' | 'scolarite' | 'enseignant' | 'eleve';
 
 export const DOSSIER_DES_LETTRES = 'Recommandations';
@@ -329,6 +332,32 @@ export async function retirer(base: Base, id: string, eleveId: string | null): P
   await base.delete(recoDemandes).where(eq(recoDemandes.id, id));
 }
 
+/**
+ * **Clore** des demandes en cours (Sadik, 20 déc. : le délai passé, elles
+ * n'ont plus à paraître dans les tâches des enseignants). Rien ne s'efface :
+ * la lettre née reste chez l'enseignant, et la demande se rétablit. Rend
+ * celles qui l'ont été.
+ */
+export async function clore(base: Base, ids: string[]): Promise<string[]> {
+  if (!ids.length) return [];
+  const r = await base
+    .update(recoDemandes)
+    .set({ etat: 'close' })
+    .where(and(inArray(recoDemandes.id, ids), inArray(recoDemandes.etat, [...ETATS_EN_COURS])))
+    .returning({ id: recoDemandes.id });
+  return r.map((x) => x.id);
+}
+
+/** L'état qu'une demande close retrouve : celui que sa lettre dit. Pur. */
+export const etatRetabli = (d: { lettreNoeud: string | null; pdfNoeud: string | null }): Etat => (d.pdfNoeud ? 'rouverte' : d.lettreNoeud ? 'a_ecrire' : 'demandee');
+
+/** **Rétablir** une demande close. */
+export async function retablir(base: Base, id: string): Promise<void> {
+  const d = await laDemande(base, id);
+  if (d.etat !== 'close') throw new LettreRefusee('etat');
+  await base.update(recoDemandes).set({ etat: etatRetabli(d) }).where(and(eq(recoDemandes.id, id), eq(recoDemandes.etat, 'close')));
+}
+
 // ─── la lettre ──────────────────────────────────────────────────────────
 
 /** `ADIB Sami — ENS Paris-Ulm.docx`. Pur. */
@@ -566,7 +595,7 @@ export async function lettresEnCours(base: Base, enseignantId: string) {
     .innerJoin(recoOrganismes, eq(recoOrganismes.id, recoDemandes.organismeId))
     .leftJoin(inscriptions, and(eq(inscriptions.personneId, recoDemandes.eleveId), eq(inscriptions.annee, recoDemandes.annee)))
     .leftJoin(classes, eq(classes.id, inscriptions.classeId))
-    .where(and(eq(recoDemandes.enseignantId, enseignantId), inArray(recoDemandes.etat, ['demandee', 'a_ecrire', 'rouverte'])))
+    .where(and(eq(recoDemandes.enseignantId, enseignantId), inArray(recoDemandes.etat, [...ETATS_EN_COURS])))
     .then((l) => l.map((x) => ({ ...x, eleve: nomAffiche(x.prenom, x.nom) })));
 }
 

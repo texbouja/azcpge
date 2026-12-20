@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronDown, Download, FileText, Loader2, MessageSquare, PenLine, Plus, RotateCcw, Send, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, Check, ChevronDown, Download, FileText, Loader2, MessageSquare, PenLine, Plus, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
  * siennes à l'enseignant et à l'élève ; les gestes suivent l'état.
  */
 export type Vue = "direction" | "scolarite" | "enseignant" | "eleve";
-type Etat = "demandee" | "declinee" | "a_ecrire" | "remise" | "rouverte";
+type Etat = "demandee" | "declinee" | "a_ecrire" | "remise" | "rouverte" | "close";
 
 interface Demande {
   id: string;
@@ -67,7 +67,9 @@ const champ = "rounded-md border border-border bg-background px-2 py-1 text-sm";
 const jourCourt = (j: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(Date.UTC(+j.slice(0, 4), +j.slice(5, 7) - 1, +j.slice(8, 10))));
 const bouton = "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-50";
-const ETATS: Etat[] = ["demandee", "declinee", "a_ecrire", "rouverte", "remise"];
+const ETATS: Etat[] = ["demandee", "declinee", "a_ecrire", "rouverte", "remise", "close"];
+/** Ce qui attend l'enseignant, et que la direction peut clore. */
+const enCoursDe = (e: Etat) => e === "demandee" || e === "a_ecrire" || e === "rouverte";
 
 /** Télécharge un fichier de la lettre ; rend le code de refus, ou rien. */
 async function telecharger(id: string, quoi: "pdf" | "docx" | "apercu", repli: string): Promise<string | null> {
@@ -107,6 +109,12 @@ export function Lettres({ etat, agir, confirm, signaler }: { etat: EtatDesLettre
     setEnCours(d.id);
     await agir(`/api/sis/recommandations/lettres/${encodeURIComponent(d.id)}`, { method: "PATCH", headers: json(), body: JSON.stringify(corps) });
     setEnCours(null);
+  };
+
+  const aClore = montrees.filter((d) => enCoursDe(d.etat));
+  const cloreTout = async () => {
+    const oui = await confirm({ title: t("recommandations_clore_en_cours"), message: t("recommandations_clore_nombre", { n: aClore.length }), confirmText: t("recommandations_clore"), variant: "destructive" });
+    if (oui) await agir("/api/sis/recommandations/lettres", { method: "PATCH", headers: json(), body: JSON.stringify({ action: "clore", ids: aClore.map((d) => d.id) }) });
   };
 
   const retirer = async (d: Demande) => {
@@ -149,6 +157,12 @@ export function Lettres({ etat, agir, confirm, signaler }: { etat: EtatDesLettre
               </option>
             ))}
           </select>
+        )}
+        {etat.vue === "direction" && aClore.length > 0 && (
+          <button type="button" onClick={() => void cloreTout()} title={t("recommandations_clore_aide")} className={cn(bouton, "py-1.5 text-sm")}>
+            <Archive className="h-4 w-4" />
+            {t("recommandations_clore_en_cours")} ({aClore.length})
+          </button>
         )}
         {peutDemander && !formulaire && (
           <button type="button" onClick={() => setFormulaire(true)} className="ms-auto inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90">
@@ -270,6 +284,18 @@ export function Lettres({ etat, agir, confirm, signaler }: { etat: EtatDesLettre
                     <button type="button" onClick={() => void telecharger(d.id, "pdf", "lettre.pdf").then(signaler)} className={cn(bouton, etat.vue === "eleve" && "border-primary text-primary")}>
                       <Download className="h-3.5 w-3.5" />
                       PDF
+                    </button>
+                  )}
+                  {etat.vue === "direction" && enCoursDe(d.etat) && (
+                    <button type="button" disabled={occupe} onClick={() => void geste(d, { action: "clore" })} title={t("recommandations_clore_aide")} className={bouton}>
+                      <Archive className="h-3.5 w-3.5" />
+                      {t("recommandations_clore")}
+                    </button>
+                  )}
+                  {etat.vue === "direction" && d.etat === "close" && (
+                    <button type="button" disabled={occupe} onClick={() => void geste(d, { action: "retablir" })} className={bouton}>
+                      <ArchiveRestore className="h-3.5 w-3.5" />
+                      {t("recommandations_retablir")}
                     </button>
                   )}
                   {((etat.vue === "eleve" && (d.etat === "demandee" || d.etat === "declinee")) || etat.vue === "direction") && (

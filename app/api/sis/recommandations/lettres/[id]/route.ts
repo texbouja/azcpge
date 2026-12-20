@@ -5,7 +5,8 @@
  * - `accepter`, `decliner` — l'enseignant seul, la sienne : la direction
  *   réattribue, elle ne répond pas à sa place (Sadik, 12 déc.) ;
  * - `reattribuer` — la direction ;
- * - `remettre`, `rouvrir` — l'enseignant (la sienne).
+ * - `remettre`, `rouvrir` — l'enseignant (la sienne) ;
+ * - `clore`, `retablir` — la direction.
  * DELETE : retirer — l'élève (la sienne, sans lettre) ou la direction.
  *
  * La réponse à sa demande, et chaque remise, partent à l'élève par courrier
@@ -14,7 +15,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
-import { deQuoiAvertir, porteeSur, reattribuer, regardDuCompte, remettre, repondre, retirer, rouvrir } from '@/lib/sis/recommandations-lettres';
+import { clore, deQuoiAvertir, LettreRefusee, porteeSur, reattribuer, regardDuCompte, remettre, repondre, retablir, retirer, rouvrir } from '@/lib/sis/recommandations-lettres';
 import { ECRAN_DES_RECOMMANDATIONS as ECRAN, idOuRien, refusDesRecommandations, texte } from '@/lib/sis/recommandations-reponses';
 import { tracer } from '@/lib/sis/trace';
 import { avisDeRemise, avisDeReponse } from '@/lib/sis/recommandations-avis';
@@ -44,6 +45,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     else if (action === 'reattribuer' && direction) await reattribuer(base, id, idOuRien(corps.enseignantId) ?? '');
     else if (action === 'remettre' && enseignant) await remettre(base, id);
     else if (action === 'rouvrir' && enseignant) await rouvrir(base, id);
+    else if (action === 'clore' && direction) {
+      if (!(await clore(base, [id])).length) throw new LettreRefusee('etat');
+    } else if (action === 'retablir' && direction) await retablir(base, id);
     else return INTROUVABLE();
     await tracer({ sujet: garde.adresse, role: garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'recommandation', objetId: id, detail: action });
     if (action === 'accepter' || action === 'decliner' || action === 'remettre') await avertirLEleve(request, base, id, action);

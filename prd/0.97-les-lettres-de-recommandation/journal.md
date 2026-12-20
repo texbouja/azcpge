@@ -134,3 +134,13 @@
   de la demande, des deux côtés : l'élève y lisait son propre nom, et le
   premier jet ne le portait pas du tout pour l'enseignant. L'avis va à
   l'autre : il nomme qui écrit (recette du 13 déc.).
+
+## 20 déc. 2026
+
+- **Chemin écarté.** Faire tomber des tâches toute demande dont la date
+  limite est passée : 18 des 40 demandes en cours n'en portent aucune, et
+  le délai que Sadik dit dépassé n'est écrit nulle part. C'est la
+  direction qui clôt.
+- **Chemin écarté.** *Retirer* (la suppression, déjà offerte à la
+  direction, une à une) : elle efface la demande et son fil, et l'élève
+  ne voit plus ce qu'il avait demandé. *Clore* garde tout.

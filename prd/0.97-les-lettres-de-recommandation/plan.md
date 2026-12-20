@@ -273,5 +273,12 @@ l'écran, sous son nom seul.
    tâche par tâche (élèves, professeurs, direction et administration),
    captures au téléphone par les comptes de recette ; posé en brouillon au
    nom de Sadik, qui le relit et le publie.
+8. **Clore** (Sadik, 20 déc. : « Maintenant que le délai des demandes est
+   dépassé il n'y a aucune raison que les profs continuent de le voir dans
+   leurs tâches ») : un état `close`. La direction clôt une demande en
+   cours (*demandée*, *à écrire*, *rouverte*), ou d'un geste toutes celles
+   que ses filtres montrent, avec confirmation. Une demande close sort des
+   tâches de l'enseignant ; rien ne s'efface — la lettre née reste chez
+   lui — et *Rétablir* lui rend l'état que sa lettre dit.
 
 Chaque lot se vérifie sur téléphone avant d'être dit livré.
