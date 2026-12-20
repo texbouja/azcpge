@@ -98,3 +98,12 @@ colles.** C'est l'intervention des anciens élèves du centre auprès des
 élèves de l'année : une activité à poser en marge du système de colles,
 plus tard. La question des examinateurs tombe ; rien n'avait été écrit en
 base, et le relevé du planning est retiré de `scripts/az`.
+
+**Contradiction — le planning du 21 déc. et le colloscope du T2 des
+MPSI 3.** En physique, le planning de la direction confie G1 à LAZRAK, G3
+et G7 à GUEJAR, G5 à TIGHIOUART ; le colloscope du T2 qu'elle a posé les
+donne à d'autres colleurs (G7 à TIGHIOUART, G3 à LAZRAK, G1 et G5 à
+GUEJAR). Le planning fait foi pour la semaine : les quatre colles du
+colloscope sont annulées, et quatre rattrapages les remplacent. Si la
+rotation des semaines suivantes est la bonne, c'est le colloscope qu'il
+faut corriger.
