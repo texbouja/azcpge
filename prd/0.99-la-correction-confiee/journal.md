@@ -23,3 +23,19 @@ au dépôt ni au journal, seule sa forme y est décrite.
 
 **Question (en attente).** La source Typst de l'exemple ; l'énoncé, le
 corrigé et le barème du DS du 21 déc. (MP et MPSI) ; Fontin et sa licence.
+
+**Réponse (Sadik) — les polices et le guide.** Fontin et Euler Math dans
+`~/fonts` ; le guide, le gabarit, le script et deux copies traitées dans
+`~/outils_correction`. Les deux copies traitées sont des documents d'élèves :
+elles restent où Sadik les a posées.
+
+**Contradiction — Fontin-BookSC.** Le dossier Fontin porte aussi
+`Fontin-BookSC.otf`, que Typst voit sous le même nom, la même graisse et le
+même style que `Fontin-Book` : à la première compilation sur le VPS, tout le
+texte est sorti en petites capitales. Le guide n'en dit rien (la machine de
+bureau ne l'avait sans doute pas). Les polices de la correction ont donc leur
+propre dossier, sans elle.
+
+**Chemin écarté — Typst dans Docker** (guide, § 5 d'origine). Typst 0.15.1
+est déjà sur l'hôte, la même version que sur la machine de bureau : rien à
+monter, ni dossier, ni polices.

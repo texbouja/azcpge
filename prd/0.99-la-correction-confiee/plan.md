@@ -69,18 +69,29 @@ globale est leur somme.
   Claude corrige contre eux, et ne les invente pas.
 - **La source Typst de l'exemple**, si Sadik l'a gardée : elle fixe la
   mise en page plus sûrement que le PDF.
-- **Les polices.** Euler Math est sous licence OFL : elle entre au dépôt,
-  dans `typst/polices`. **Fontin** vient de la copie de Sadik ; sa licence
-  (exljbris) est à lire avant de la poser : si elle ne permet pas de la
-  redistribuer, elle ne va pas dans le dépôt public mais reste propre à az,
-  hors de GitHub.
+- **Les polices** (reçues le 22 déc.) : Fontin (Book, BookIt, Bold) et
+  Euler Math, dans `scripts/az/correction/polices/`. Fontin est arrivée sans
+  texte de licence : elle reste hors du dépôt public. Euler Math est sous
+  OFL ; elle n'entrera dans `typst/polices` que si la plateforme compose un
+  jour ces copies elle-même.
+
+### Les outils (22 déc.)
+
+Le guide de Sadik (`GUIDE_CORRECTION.md`), son gabarit (`correction.typ`)
+et son script (`corriger.sh`), écrits par Claude sur sa machine, sont dans
+`scripts/az/correction/` — propres à az, hors de GitHub, avec les polices.
+Le guide est repris tel quel, sauf ce qui tient à la machine (§ 5 du guide) :
+**Typst 0.15.1 est sur l'hôte**, la même version que chez Sadik, et le
+script compile sans Docker. Il refuse tout avertissement de Typst (une
+police introuvable n'arrête pas la compilation), vérifie les polices
+incorporées, et garde la copie d'avant quand il refuse.
 
 ## 5. Lots
 
 | lot | |
 | --- | --- |
 | 1 | l'espace de dépôt : un dossier par DS et par correcteur, partagé au correcteur |
-| 2 | les polices et le gabarit Typst, d'après l'exemple de Sadik |
+| 2 | les polices et le gabarit Typst, d'après l'exemple de Sadik — **fait le 22 déc.** |
 | 3 | le guide de correction et la tâche : un scan → un PDF corrigé et une note proposée, en tmux, reprise sûre |
 | 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu |
 
