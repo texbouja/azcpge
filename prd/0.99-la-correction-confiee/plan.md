@@ -40,18 +40,42 @@ correction des copies du DS de maths de la semaine (21 déc., MP et MPSI).
    s'écrivent comme une saisie à son nom (`correcteurId`), et chaque élève
    trouve sa copie corrigée avec le rendu du DS.
 
-## 3. Ce qu'il faut à la correction
+## 3. La forme : l'exemple de Sadik (22 déc.)
+
+Une copie de MP du DS6, corrigée par Claude sur la machine de Sadik. Le PDF
+corrigé reprend le scan entier, précédé d'une fiche :
+
+- **La fiche de correction** (page 1) : le titre (« DS6 — Fiche de
+  correction »), l'élève, la classe et la date ; puis une section par partie
+  du sujet (« Exercice (isotopie) », « Problème (CCMP 2014 MP1) ») avec son
+  total à droite ; dans chaque section, **une ligne par question** : son
+  numéro, les points obtenus sur le barème (en couleur : vert plein, orange
+  partiel, rouge nul), et une phrase qui dit ce qui manque ou ce qui est
+  faux. Puis la **note globale** en grand, et une **appréciation** d'un
+  paragraphe.
+- **Les pages du scan**, une par page, l'image à gauche, et à droite une
+  **marge de correction** teintée, séparée par un filet. Dans la marge, à la
+  hauteur de la réponse : une étiquette « Q7 1/3 » reliée à la copie par un
+  trait pointillé, puis les remarques (ce qui est juste, ce qui manque, la
+  correction attendue, formules comprises). Sur la copie elle-même, des
+  **✓** verts et des **✗** rouges posés à l'endroit de la ligne visée.
+
+Les points de la fiche et ceux de la marge sont les mêmes ; la note
+globale est leur somme.
+
+## 4. Ce qu'il faut à la correction
 
 - **L'énoncé, le corrigé et le barème** du DS, de la main des professeurs :
   Claude corrige contre eux, et ne les invente pas.
-- **L'exemple** de Sadik, qui fixe la forme du PDF.
+- **La source Typst de l'exemple**, si Sadik l'a gardée : elle fixe la
+  mise en page plus sûrement que le PDF.
 - **Les polices.** Euler Math est sous licence OFL : elle entre au dépôt,
   dans `typst/polices`. **Fontin** vient de la copie de Sadik ; sa licence
   (exljbris) est à lire avant de la poser : si elle ne permet pas de la
   redistribuer, elle ne va pas dans le dépôt public mais reste propre à az,
   hors de GitHub.
 
-## 4. Lots
+## 5. Lots
 
 | lot | |
 | --- | --- |
@@ -64,7 +88,7 @@ Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
 déploiement qui s'en sert.
 
-## 5. À savoir
+## 6. À savoir
 
 - **Les copies sortent de la machine** : Claude Code envoie les pages à
   Anthropic pour les lire. C'est le choix de Sadik pour cet essai ; il est

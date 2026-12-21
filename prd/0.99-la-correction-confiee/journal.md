@@ -15,3 +15,11 @@ tâche en tmux se reprend et se surveille, une session de navigateur non.
 **Question (en attente).** L'énoncé, le corrigé et le barème du DS de maths
 du 21 déc. (MP et MPSI) ; l'exemple de correction ; la police Fontin et sa
 licence.
+
+**Réponse (Sadik) — l'exemple.** Une copie de MP corrigée par Claude sur sa
+machine : la fiche en tête, puis chaque page du scan avec sa marge de
+correction (plan § 3). Le PDF est un document d'élève : il ne s'archive ni
+au dépôt ni au journal, seule sa forme y est décrite.
+
+**Question (en attente).** La source Typst de l'exemple ; l'énoncé, le
+corrigé et le barème du DS du 21 déc. (MP et MPSI) ; Fontin et sa licence.
