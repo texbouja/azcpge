@@ -66,7 +66,13 @@ globale est leur somme.
 ## 4. Ce qu'il faut à la correction
 
 - **L'énoncé, le corrigé et le barème** du DS, de la main des professeurs :
-  Claude corrige contre eux, et ne les invente pas.
+  Claude corrige contre eux, et ne les invente pas. **Ils se lisent sur la
+  plateforme** (Sadik, 22 déc.) : la publication du DS dans l'espace commun
+  des professeurs de la matière. `scripts/az/correction/sujet.ts` la recopie
+  au nom de son auteur — son document lié, les fichiers qu'il appelle, ses
+  pièces — et tire le barème du titre de chaque solution
+  (`P2 **(3 pts : limites 1 + existence 2)**`), total vérifié. DS 6 :
+  26 questions, 80 points.
 - **La source Typst de l'exemple**, si Sadik l'a gardée : elle fixe la
   mise en page plus sûrement que le PDF.
 - **Les polices** (reçues le 22 déc.) : Fontin (Book, BookIt, Bold) et

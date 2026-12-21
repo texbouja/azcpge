@@ -39,3 +39,22 @@ propre dossier, sans elle.
 **Chemin écarté — Typst dans Docker** (guide, § 5 d'origine). Typst 0.15.1
 est déjà sur l'hôte, la même version que sur la machine de bureau : rien à
 monter, ni dossier, ni polices.
+
+**Réponse (Sadik) — le sujet.** Publié dans l'espace commun des professeurs
+de maths MP (« DS 6 ») ; une copie du dossier dans `~/DS6`. Sadik préfère que
+la procédure lise la publication d'elle-même : c'est `sujet.ts`. Le document
+et le PDF qu'elle recopie sont identiques à ceux de `~/DS6`.
+
+**Contradiction — le barème.** Le guide le relève dans les `\sc{…}` du
+`.tex` ; la publication n'a pas le `.tex` mais le Markdown, où le barème est
+dans le titre de chaque solution, détail compris. C'est lui qu'on lit : même
+total (80).
+
+**Contradiction — le dossier du document.** Le document lié vit dans un
+dossier de Contenu qui porte d'autres sujets (ccs2025psi1, xens2017pc…) :
+recopier tout le dossier les emportait. Seuls les fichiers que le document
+appelle sont recopiés.
+
+**Question (en attente).** Le DS 6 vise MP*, MP1 et MP2. Les MPSI ont-ils
+composé un DS de maths le même jour, à corriger de la même façon, et où est
+leur publication ?
