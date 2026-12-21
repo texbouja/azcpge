@@ -58,3 +58,15 @@ appelle sont recopiés.
 **Question (en attente).** Le DS 6 vise MP*, MP1 et MP2. Les MPSI ont-ils
 composé un DS de maths le même jour, à corriger de la même façon, et où est
 leur publication ?
+
+**Réponse (Sadik) — les correcteurs.** Les trois professeurs de maths des
+MP : TAIBI (MP\*), HRITINE (MP1), BOUJAIDA (MP2). **Un professeur ne reçoit
+pas les copies de ses élèves : elles sont mélangées.** Le nom lu sur une
+copie se cherche donc parmi les 88 élèves des trois classes, et la note
+porte comme correcteur le professeur du paquet, quelle que soit la classe
+de l'élève — la règle 26 le permet déjà.
+
+**Chemin écarté — un dossier du Drive du centre partagé à chaque
+correcteur.** Ce qui est à l'enseignant vit dans son compte depuis 0.42
+(lot 10.4), et les lettres de recommandation s'y écrivent déjà à son nom :
+le dossier `Corrections/<devoir>/` y est posé de même, sans partage.

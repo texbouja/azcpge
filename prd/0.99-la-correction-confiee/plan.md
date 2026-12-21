@@ -27,8 +27,15 @@ correction des copies du DS de maths de la semaine (21 déc., MP et MPSI).
 ## 2. Le parcours
 
 1. **Déposer.** Le correcteur scanne son paquet (le *Scanner* de 0.27, ou
-   son propre scanner) et dépose les PDF dans l'espace du DS, un fichier par
-   copie, nommé par l'élève.
+   son propre scanner) et dépose les PDF dans **ses** Files, dossier
+   `Corrections/<devoir>/` (DS 6 : posé le 22 déc. chez TAIBI, HRITINE et
+   BOUJAIDA, `scripts/az/correction/espace.ts`), un fichier par copie,
+   `NOM Prénom.pdf`. La copie corrigée y vient à côté,
+   `NOM Prénom_corrige.pdf`. Le dossier est à lui : rien n'est partagé.
+   **Les copies sont brassées** entre les classes du devoir (Sadik,
+   22 déc.) : un paquet porte des élèves de MP\*, MP1 et MP2. Le correcteur
+   d'une copie est celui dont le dossier la porte ; l'élève se cherche dans
+   toutes les classes du devoir.
 2. **Corriger.** Une tâche reprend les scans déposés : pour chaque copie,
    une instance de Claude lit les pages, l'énoncé, le corrigé et le barème,
    et écrit une source Typst ; la source se compile en PDF corrigé, et une
@@ -96,7 +103,7 @@ incorporées, et garde la copie d'avant quand il refuse.
 
 | lot | |
 | --- | --- |
-| 1 | l'espace de dépôt : un dossier par DS et par correcteur, partagé au correcteur |
+| 1 | l'espace de dépôt : un dossier par devoir chez chaque correcteur — **fait le 22 déc.** |
 | 2 | les polices et le gabarit Typst, d'après l'exemple de Sadik — **fait le 22 déc.** |
 | 3 | le guide de correction et la tâche : un scan → un PDF corrigé et une note proposée, en tmux, reprise sûre |
 | 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu |
