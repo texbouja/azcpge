@@ -70,3 +70,18 @@ de l'élève — la règle 26 le permet déjà.
 correcteur.** Ce qui est à l'enseignant vit dans son compte depuis 0.42
 (lot 10.4), et les lettres de recommandation s'y écrivent déjà à son nom :
 le dossier `Corrections/<devoir>/` y est posé de même, sans partage.
+
+**Essai — la copie d'El Azhari** (déposée sous `EL AZHARI Ilyas.pdf`, copie
+déjà corrigée par Claude sur la machine de Sadik : 39/80). Une instance
+`claude -p` : 3 min 13 s, 44 tours, l'équivalent de 1,79 $ d'API. Élève
+reconnu sans doute possible, tous les contrôles passés, **37/80**. Mêmes
+points sur 17 questions sur 26 ; sur les 9 autres, un demi-point ou un
+point d'écart, dans les deux sens (E1 +0,5, E3 −0,5, P6 −0,5, P8 −0,5,
+P13 +0,5, P14 +0,5, P18 −0,5, P21 −1, P23 −0,5). Deux points signalés à
+vérifier (un passage raturé en P8, une lecture en P3). Commentaires plus
+brefs que dans l'exemple, moins de ✓ et de ✗ posés sur la copie.
+
+**Chemin écarté — `claude --bare`.** Le mode minimal ne lit que
+`ANTHROPIC_API_KEY` : l'abonnement (OAuth) n'y passe pas. L'instance tourne
+donc en mode ordinaire, mais dans un dossier à elle, hors du dépôt, avec les
+seuls outils de la correction et aucun serveur MCP.
