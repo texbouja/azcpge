@@ -1,0 +1,73 @@
+# 0.99 — La correction confiée
+
+Sadik, 22 déc. 2026, une fonction **expérimentale** : confier à Claude la
+correction des copies du DS de maths de la semaine (21 déc., MP et MPSI).
+
+> Les profs correcteurs récupèrent comme d'habitude leurs paquets de copies
+> mais cette fois ils se contenteront de les scanner. […] Après traitement,
+> chaque prof devrait vérifier les copies de son paquet et le moment venu
+> les livrer en son nom aux élèves.
+
+## 1. Arbitré (22 déc.)
+
+1. **Le traitement se fait sur le VPS**, par Claude Code sans interface
+   (`claude -p`), une instance par copie, lancée en tmux. L'extension Chrome
+   est écartée pour cet essai.
+2. **L'élève se reconnaît à son nom** : il figure sur la copie, et le scan
+   porte le nom de l'élève (`NOM Prénom.pdf`). Les deux se recoupent ; un
+   désaccord arrête la copie.
+3. **La forme de l'annotation** suit l'exemple que Sadik a fait traiter par
+   Claude sur sa machine (à fournir) : Typst, un PDF corrigé par scan, le
+   texte en **Fontin**, les formules en **Euler Math**.
+4. **Copie et note partent par le DS** : Claude propose une note selon le
+   barème ; le correcteur la valide ou la change ; la copie corrigée
+   s'attache à la note et part à l'élève avec le rendu du DS, au nom du
+   correcteur.
+
+## 2. Le parcours
+
+1. **Déposer.** Le correcteur scanne son paquet (le *Scanner* de 0.27, ou
+   son propre scanner) et dépose les PDF dans l'espace du DS, un fichier par
+   copie, nommé par l'élève.
+2. **Corriger.** Une tâche reprend les scans déposés : pour chaque copie,
+   une instance de Claude lit les pages, l'énoncé, le corrigé et le barème,
+   et écrit une source Typst ; la source se compile en PDF corrigé, et une
+   note proposée (points par question, total) l'accompagne. Une copie qui
+   ne compile pas, ou dont le nom ne se recoupe pas, reste à reprendre.
+3. **Vérifier.** Le correcteur lit chaque copie corrigée de son paquet, et
+   valide la note proposée ou la change.
+4. **Livrer.** Le moment venu, le correcteur livre son paquet : les notes
+   s'écrivent comme une saisie à son nom (`correcteurId`), et chaque élève
+   trouve sa copie corrigée avec le rendu du DS.
+
+## 3. Ce qu'il faut à la correction
+
+- **L'énoncé, le corrigé et le barème** du DS, de la main des professeurs :
+  Claude corrige contre eux, et ne les invente pas.
+- **L'exemple** de Sadik, qui fixe la forme du PDF.
+- **Les polices.** Euler Math est sous licence OFL : elle entre au dépôt,
+  dans `typst/polices`. **Fontin** vient de la copie de Sadik ; sa licence
+  (exljbris) est à lire avant de la poser : si elle ne permet pas de la
+  redistribuer, elle ne va pas dans le dépôt public mais reste propre à az,
+  hors de GitHub.
+
+## 4. Lots
+
+| lot | |
+| --- | --- |
+| 1 | l'espace de dépôt : un dossier par DS et par correcteur, partagé au correcteur |
+| 2 | les polices et le gabarit Typst, d'après l'exemple de Sadik |
+| 3 | le guide de correction et la tâche : un scan → un PDF corrigé et une note proposée, en tmux, reprise sûre |
+| 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu |
+
+Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
+(la copie attachée à la note) : sa migration passe seule, avant le
+déploiement qui s'en sert.
+
+## 5. À savoir
+
+- **Les copies sortent de la machine** : Claude Code envoie les pages à
+  Anthropic pour les lire. C'est le choix de Sadik pour cet essai ; il est
+  dit ici parce que la plateforme n'appelle aucun tiers par ailleurs.
+- **Rien ne part à un élève sans le correcteur** : la correction de Claude
+  est une proposition, la livraison est un geste du professeur.
