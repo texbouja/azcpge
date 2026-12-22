@@ -27,3 +27,4 @@ export * from './medias';
 export * from './notifications';
 export * from './formulaires';
 export * from './recommandations';
+export * from './corrections';
