@@ -106,11 +106,30 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 1 | l'espace de dépôt : un dossier par devoir chez chaque correcteur — **fait le 22 déc.** |
 | 2 | les polices et le gabarit Typst, d'après l'exemple de Sadik — **fait le 22 déc.** |
 | 3 | le guide de correction et la tâche : un scan → un PDF corrigé et une note proposée, en tmux, reprise sûre — **fait le 22 déc.** |
-| 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu |
+| 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu — **en ligne le 22 déc.** (migration 0214) ; reste l'essai sur téléphone, sur les premières copies |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
 déploiement qui s'en sert.
+
+### Le lot 4, tel que posé (22 déc.)
+
+- **La table `copies_corrigees`** (migration 0214) : une ligne par copie
+  et par élève — le PDF corrigé dans les Files du correcteur, les points
+  proposés question par question, la note validée, l'instant de la
+  livraison. `tache.ts --epreuve=<devoir>` l'écrit.
+- **L'écran *Corrections*** (Scolarité) : l'enseignant y voit son paquet —
+  l'élève et sa classe, ce qui est à vérifier, le PDF, la note proposée ;
+  il valide la proposée ou en saisit une autre (au quart de point, dans le
+  barème), puis **Livrer** (confirmé). La direction et l'administration y
+  voient tous les paquets, sans plume.
+- **Livrer** écrit dans `notes`, au nom du correcteur (`correcteurId` et
+  `saisiePar`) : jamais par-dessus une note déjà posée, jamais après le
+  rendu. Le barème et la fourchette du DS restent à la scolarité.
+- **L'élève** ouvre sa copie depuis la puce de sa note, une fois la copie
+  livrée **et** le DS rendu ; le PDF se lit dans les Files du correcteur, à
+  son nom. Personne d'autre que l'élève, son correcteur et la direction ne
+  l'ouvre.
 
 ## 6. À savoir
 

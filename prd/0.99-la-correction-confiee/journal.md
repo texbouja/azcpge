@@ -98,3 +98,17 @@ copie, puis cherché parmi les élèves du devoir.
 renvoie à l'envoi un identifiant (`e…`) et range le fichier sous un autre
 (`c…`, même suite). Un scan se reconnaît donc par le blob que porte son
 nœud, jamais par celui de l'envoi.
+
+## 22 déc. 2026 — vérifier et livrer
+
+**Contradiction — l'enseignant n'a pas la plume des notes (règle 1).**
+Seuls `staff`, `superStaff` et `admin` saisissent (`notes › saisir`) ; le
+plan arbitré veut que le correcteur livre en son nom. La livraison est donc
+une saisie à part, bornée : les copies de son paquet seulement, avant le
+rendu, et jamais par-dessus une note déjà posée — la scolarité garde la
+main sur tout le reste (barème, fourchette, rendu, rectifications).
+
+**Chemin écarté — la copie montrée sur la fiche à tous ceux qui la
+lisent.** Le lien de la copie n'apparaît que dans la vue de l'élève (les
+seuls rendus) : un professeur qui ouvre la fiche d'un élève dont il n'a pas
+corrigé la copie se verrait refuser le PDF.
