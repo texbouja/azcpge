@@ -4,7 +4,7 @@ import type { SectionTipe } from "@/lib/sis/tipe-suivi";
 import { useState } from "react";
 import { BoutonVoirCommeLaPersonne } from "@/components/identite/voir-comme";
 import { useTranslations } from "next-intl";
-import { Check, Copy, Mail, Phone } from "lucide-react";
+import { Check, Copy, FileText, Mail, Phone } from "lucide-react";
 import { toast } from "@/stores/toast-store";
 import { cn } from "@/lib/utils";
 import type { RangsDeLEleve } from "@/lib/sis/rangs-des-moyennes";
@@ -47,6 +47,8 @@ export interface DevoirDeSuivi {
   note: number | null;
   /** La dernière correction après le rendu (0.04.4) : son jour, et le motif écrit pour l'élève. */
   correction?: { le: string; motif: string } | null;
+  /** Sa copie corrigée (0.99), livrée et le DS rendu. */
+  copie?: string | null;
 }
 
 /**
@@ -172,7 +174,20 @@ export function NotesDuSuivi({
                     "rounded border px-2 py-0.5 text-xs tabular-nums",
                     d.note === null ? "border-dashed border-border text-muted-foreground" : "border-border bg-background"
                   );
-                  return reclamer ? (
+                  // **La copie corrigée** (0.99) s'ouvre à côté de sa note.
+                  const copie = d.copie ? (
+                    <a
+                      key={`copie-${d.id}`}
+                      href={`/api/sis/corrections/${d.copie}/pdf`}
+                      target="_blank"
+                      rel="noopener"
+                      title={t("fiche_copie_corrigee", { libelle: titre(d) })}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:text-primary"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                    </a>
+                  ) : null;
+                  const puce = reclamer ? (
                     <button
                       key={d.id}
                       type="button"
@@ -187,6 +202,7 @@ export function NotesDuSuivi({
                       {d.note ?? "—"}
                     </span>
                   );
+                  return copie ? [puce, copie] : puce;
                 })}
               </div>
 

@@ -28,6 +28,7 @@ import { collesDesEleves, type MatiereDeColles } from '@/lib/sis/colles-suivi';
 import type { RangsDeLEleve } from '@/lib/sis/rangs-des-moyennes';
 import { lesDispenses, lesReprises } from '@/lib/sis/dispenses';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { copiesLivrees } from '@/lib/sis/corrections';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -42,6 +43,8 @@ export interface DevoirDeSuivi {
    * et le motif écrit pour l'élève. Celle de la copie, ou celle de l'épreuve entière.
    */
   correction: { le: string; motif: string } | null;
+  /** **Sa copie corrigée** (0.99), livrée et le DS rendu : l'élève l'ouvre depuis sa note. */
+  copie?: string | null;
 }
 
 export interface MatiereDeSuivi {
@@ -161,6 +164,9 @@ export async function suiviDesEleves(
   const { reprisesDeDispense } = await lireLaConfiguration(base);
   const dispenses = Object.keys(reprisesDeDispense).length ? await lesDispenses(base, annee, [...inscrits]) : new Set<string>();
 
+  // **La copie corrigée ne se montre qu'à l'élève** (0.99) : c'est la vue des seuls rendus.
+  const lesCopies = rendusSeuls ? await copiesLivrees(base, grilles.flatMap((g) => g.devoirs.map((d) => d.id)), [...inscrits]) : new Map<string, string>();
+
   for (const personneId of [...inscrits, ...comptes.keys()]) {
     if (suivis.has(personneId)) continue;
 
@@ -175,7 +181,8 @@ export async function suiviDesEleves(
             libelle: d.libelle,
             jour: d.jour,
             note: sienne?.notes[d.id] ?? null,
-            correction: lesCorrections.get(`${d.id}:${personneId}`) ?? lesCorrections.get(`${d.id}:`) ?? null
+            correction: lesCorrections.get(`${d.id}:${personneId}`) ?? lesCorrections.get(`${d.id}:`) ?? null,
+            ...(lesCopies.has(`${d.id}:${personneId}`) ? { copie: lesCopies.get(`${d.id}:${personneId}`) } : {})
           })),
           moyenne: parEleve.get(personneId)?.valeur ?? null
         };

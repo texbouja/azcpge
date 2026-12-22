@@ -6,6 +6,7 @@ import {
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
+  FileCheck2,
   FileStack,
   FileSignature,
   Crown,
@@ -255,6 +256,17 @@ const SAISIE: EcranSis = {
 };
 
 /**
+ * **Les corrections** (chantier 0.99) — les copies corrigées par Claude : le
+ * correcteur valide et livre son paquet ; la direction les voit toutes.
+ */
+const CORRECTIONS: EcranSis = {
+  id: "corrections",
+  href: "/sis/corrections",
+  icone: FileCheck2,
+  vide: "corrections_vide",
+};
+
+/**
  * **Les colles — leurs moyennes, comme *Moyennes* pour les DS** (0.22, lot 9).
  *
  * Son droit à lui (0081) : l'écran est celui de la classe, et l'élève, qui
@@ -465,6 +477,7 @@ export const ECRANS: EcranSis[] = [
   COHORTES,
   ABSENCES,
   SAISIE,
+  CORRECTIONS,
   RELEVES_ECRIT,
   COLLES,
   RAPPORTS_COLLES,
@@ -500,7 +513,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [ABSENCES, SAISIE, RELEVES_ECRIT, COLLES, MES_COLLES, RAPPORTS_COLLES, APPRECIATIONS, CONSEILS, RECOMMANDATIONS] },
+  { id: "scolarite", ecrans: [ABSENCES, SAISIE, RELEVES_ECRIT, COLLES, MES_COLLES, RAPPORTS_COLLES, APPRECIATIONS, CONSEILS, RECOMMANDATIONS, CORRECTIONS] },
   /**
    * **La gestion de la plateforme** (0.80) : ce qu'on traite et ce qu'on
    * observe, hors de la vie des classes.
