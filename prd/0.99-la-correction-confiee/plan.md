@@ -105,7 +105,7 @@ incorporées, et garde la copie d'avant quand il refuse.
 | --- | --- |
 | 1 | l'espace de dépôt : un dossier par devoir chez chaque correcteur — **fait le 22 déc.** |
 | 2 | les polices et le gabarit Typst, d'après l'exemple de Sadik — **fait le 22 déc.** |
-| 3 | le guide de correction et la tâche : un scan → un PDF corrigé et une note proposée, en tmux, reprise sûre |
+| 3 | le guide de correction et la tâche : un scan → un PDF corrigé et une note proposée, en tmux, reprise sûre — **fait le 22 déc.** |
 | 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base

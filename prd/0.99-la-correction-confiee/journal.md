@@ -85,3 +85,16 @@ brefs que dans l'exemple, moins de ✓ et de ✗ posés sur la copie.
 `ANTHROPIC_API_KEY` : l'abonnement (OAuth) n'y passe pas. L'instance tourne
 donc en mode ordinaire, mais dans un dossier à elle, hors du dépôt, avec les
 seuls outils de la correction et aucun serveur MCP.
+
+## 22 déc. 2026 — la tâche
+
+**Contradiction — un nom de scan n'est pas toujours « NOM Prénom ».** Les
+deux scans déposés par Sadik s'appellent `elazhari_illyas_ds6.pdf` et
+`telhawi_ds6.pdf`. La tâche ne s'appuie pas sur le nom du fichier : la
+copie corrigée en garde le nom (`…_corrige.pdf`), et l'élève est lu sur la
+copie, puis cherché parmi les élèves du devoir.
+
+**Contradiction — l'identifiant d'un blob change au dépôt.** Stalwart
+renvoie à l'envoi un identifiant (`e…`) et range le fichier sous un autre
+(`c…`, même suite). Un scan se reconnaît donc par le blob que porte son
+nœud, jamais par celui de l'envoi.
