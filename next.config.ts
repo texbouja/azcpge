@@ -78,6 +78,15 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_BASE_PATH: basePath,
     NEXT_PUBLIC_DEV_MOCK_JMAP: process.env.DEV_MOCK_JMAP ?? "",
   },
+  experimental: {
+    // **Un envoi passe entier jusqu'à 50 Mo** (incident du 22 déc.) : tout
+    // `/jmap/upload/…` traverse `proxy.ts`, qui garde le corps en mémoire ;
+    // au-delà de cette borne (10 Mo par défaut), Next ne transmet que le
+    // début, sans erreur, et Stalwart enregistre un fichier tronqué. La borne
+    // est celle de nginx (`client_max_body_size 50m`) et de Stalwart
+    // (`maxSizeUpload`) : plus gros, nginx refuse (413) avant d'arriver ici.
+    proxyClientMaxBodySize: "50mb",
+  },
 };
 
 const withNextIntl = createNextIntlPlugin();
