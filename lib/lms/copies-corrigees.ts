@@ -36,7 +36,7 @@ export async function personneDe(base: Base, adresse: string): Promise<{ id: str
 /** Le paquet d'un correcteur sur une publication, rangé par nom. */
 export async function sesCopies(base: Base, publicationId: string, correcteurId: string): Promise<CopieDuReleve[]> {
   const lignes = await base
-    .select({ c: copiesCorrigees, nom: personnes.nom, prenom: personnes.prenom })
+    .select({ c: copiesCorrigees, identifiant: personnes.codeInscription, nom: personnes.nom, prenom: personnes.prenom })
     .from(copiesCorrigees)
     .innerJoin(personnes, eq(personnes.id, copiesCorrigees.personneId))
     .where(and(eq(copiesCorrigees.publicationId, publicationId), eq(copiesCorrigees.correcteurId, correcteurId)))
@@ -48,8 +48,8 @@ export async function sesCopies(base: Base, publicationId: string, correcteurId:
     .innerJoin(classes, eq(classes.id, inscriptions.classeId))
     .where(inArray(inscriptions.personneId, lignes.map((l) => l.c.personneId)));
   const classeDe = new Map(lesClasses.map((c) => [c.personneId, c.classe]));
-  return lignes.map(({ c, nom, prenom }) =>
-    copieDuReleve({ id: c.id, nom, prenom, classe: classeDe.get(c.personneId) ?? null, points: c.points, rectifications: c.rectifications, aVerifier: c.aVerifier })
+  return lignes.map(({ c, identifiant, nom, prenom }) =>
+    copieDuReleve({ id: c.id, identifiant, nom, prenom, classe: classeDe.get(c.personneId) ?? null, points: c.points, rectifications: c.rectifications, aVerifier: c.aVerifier })
   );
 }
 

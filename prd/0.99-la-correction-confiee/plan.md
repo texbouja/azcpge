@@ -152,8 +152,10 @@ déploiement qui s'en sert.
   questions, où il saisit ses points (au quart de point, dans le barème de
   la question ; vide, la proposition revient). Espaces communs ne se lit
   qu'entre professeurs du niveau : la règle de lecture du LMS suffit.
-- **Relevé** exporte un xlsx : nom, prénom, classe, note, barème — rangé
-  par classe puis par nom, `ds-6_<correcteur>.xlsx`.
+- **Relevé** exporte un xlsx : `ID` (code d'inscription), `NOM`,
+  `PRÉNOM` — les en-têtes des autres relevés du centre —, classe, devoir,
+  note, barème ; rangé par classe puis par nom, `ds-6_<correcteur>.xlsx`
+  (Sadik, 23 déc. : l'ID des élèves et la référence au devoir).
 - **Retirés** : l'écran *Corrections* du SIS, la livraison dans `notes`, le
   lien de la copie sur la fiche de l'élève ; leurs colonnes et leurs droits
   tombent avec 0216, après la bascule.

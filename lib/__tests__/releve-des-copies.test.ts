@@ -4,6 +4,7 @@ import { copieDuReleve, feuilleDuReleve, nomDuReleve, pointsSaisis } from '@/lib
 const copie = (id: string, nom: string, classe: string | null, rectifications: Record<string, number> = {}) =>
   copieDuReleve({
     id,
+    identifiant: `I${id}`,
     nom,
     prenom: 'A',
     classe,
@@ -34,14 +35,14 @@ describe('le relevé des copies corrigées', () => {
     expect(pointsSaisis('x', 3)).toBeUndefined();
   });
 
-  it('livre la note seule, rangée par classe puis par nom', () => {
+  it('livre l’ID, le devoir et la note, rangés par classe puis par nom', () => {
     const f = feuilleDuReleve('DS 6', [copie('1', 'Z', 'MP1'), copie('2', 'Y', 'MP*', { E1: 2 }), copie('3', 'A', 'MP1')]);
     expect(f.sheet).toBe('DS 6');
-    expect(f.data[0].map((c) => c.value)).toEqual(['Nom', 'Prénom', 'Classe', 'Note', 'Barème']);
+    expect(f.data[0].map((c) => c.value)).toEqual(['ID', 'NOM', 'PRÉNOM', 'Classe', 'Devoir', 'Note', 'Barème']);
     expect(f.data.slice(1).map((l) => l.map((c) => c.value))).toEqual([
-      ['Y', 'A', 'MP*', 2, 5],
-      ['A', 'A', 'MP1', 1.5, 5],
-      ['Z', 'A', 'MP1', 1.5, 5]
+      ['I2', 'Y', 'A', 'MP*', 'DS 6', 2, 5],
+      ['I3', 'A', 'A', 'MP1', 'DS 6', 1.5, 5],
+      ['I1', 'Z', 'A', 'MP1', 'DS 6', 1.5, 5]
     ]);
   });
 

@@ -22,6 +22,8 @@ export interface QuestionDuReleve {
 
 export interface CopieDuReleve {
   id: string;
+  /** Le code d'inscription de l'élève : l'`ID` des relevés du centre. */
+  identifiant: string | null;
   nom: string;
   prenom: string;
   classe: string | null;
@@ -37,6 +39,7 @@ const somme = (l: number[]) => Math.round(l.reduce((s, n) => s + n, 0) * 100) / 
 /** Les questions d'une copie, ce que le correcteur en a changé, et la note retenue. */
 export function copieDuReleve(c: {
   id: string;
+  identifiant: string | null;
   nom: string;
   prenom: string;
   classe: string | null;
@@ -52,6 +55,7 @@ export function copieDuReleve(c: {
   }));
   return {
     id: c.id,
+    identifiant: c.identifiant,
     nom: c.nom,
     prenom: c.prenom,
     classe: c.classe,
@@ -75,9 +79,10 @@ export function pointsSaisis(brute: unknown, bareme: number): number | null | un
   return n;
 }
 
-const ENTETES = ['Nom', 'Prénom', 'Classe', 'Note', 'Barème'];
+/** Les en-têtes que lisent les imports du centre (`ID | NOM | PRÉNOM`, comme les autres relevés), puis le devoir. */
+const ENTETES = ['ID', 'NOM', 'PRÉNOM', 'Classe', 'Devoir', 'Note', 'Barème'];
 
-/** La feuille du relevé : une ligne par copie, rangée par classe puis par nom. */
+/** La feuille du relevé : une ligne par copie, rangée par classe puis par nom ; chacune nomme le devoir. */
 export function feuilleDuReleve(titre: string, copies: CopieDuReleve[]): { sheet: string; data: Cellule[][]; columns: Array<{ width: number }>; stickyRowsCount: number } {
   const rangees = [...copies].sort(
     (a, b) => (a.classe ?? '').localeCompare(b.classe ?? '', 'fr') || a.nom.localeCompare(b.nom, 'fr') || a.prenom.localeCompare(b.prenom, 'fr')
@@ -85,15 +90,17 @@ export function feuilleDuReleve(titre: string, copies: CopieDuReleve[]): { sheet
   const data: Cellule[][] = [
     ENTETES.map((value) => ({ value, fontWeight: 'bold' as const })),
     ...rangees.map((c) => [
+      { value: c.identifiant ?? '', type: String },
       { value: c.nom, type: String },
       { value: c.prenom, type: String },
       { value: c.classe ?? '', type: String },
+      { value: titre, type: String },
       { value: c.retenue, type: Number },
       { value: c.bareme, type: Number }
     ])
   ];
   // Un nom de feuille : 31 caractères, sans `[]:*?/\`.
-  return { sheet: titre.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31) || 'Relevé', data, columns: [24, 22, 9, 8, 8].map((width) => ({ width })), stickyRowsCount: 1 };
+  return { sheet: titre.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31) || 'Relevé', data, columns: [12, 22, 20, 9, 12, 8, 8].map((width) => ({ width })), stickyRowsCount: 1 };
 }
 
 /** `ds-6_boujaida.xlsx` : le devoir, puis le correcteur. */
