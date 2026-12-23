@@ -32,7 +32,7 @@ import { copieDuReleve, pointsSaisis, type CopieDuReleve } from '@/lib/lms/relev
 type Base = ReturnType<typeof baseSis>;
 
 export class CopieRefusee extends Error {
-  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque') {
+  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque' | 'trop_d_envois') {
     super(code);
   }
 }
@@ -195,7 +195,10 @@ export async function deposer(
   const enBase = await base.select({ nom: copiesDeposees.nom }).from(copiesDeposees).where(eq(copiesDeposees.publicationId, pub.id));
   const nom = nomLibre([...noeuds, ...enBase.map((d, i) => ({ id: `base-${i}`, name: d.nom, parentId: dossier }))], dossier, voulu);
 
-  const blob = await uploadFileBlob(creds, pub.compte, octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength) as ArrayBuffer, 'application/pdf');
+  // Stalwart borne les envois d'un compte par heure (`Jmap.uploadQuota`) : tous les dépôts passent par celui des tâches.
+  const blob = await uploadFileBlob(creds, pub.compte, octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength) as ArrayBuffer, 'application/pdf').catch((e: unknown) => {
+    throw (e as { status?: number }).status === 429 ? new CopieRefusee('trop_d_envois') : e;
+  });
   if (blob.size !== octets.length) throw new CopieRefusee('envoi_tronque');
   const [noeud] = await creer(creds, pub.compte, [{ name: nom, parentId: dossier, blobId: blob.blobId, type: 'application/pdf' }]);
 

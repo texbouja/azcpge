@@ -4564,6 +4564,7 @@
     "copies_importer": "Importer des copies",
     "copies_indisponible": "Le fichier n’est plus disponible",
     "copies_erreur_budget_epuise": "budget des copies épuisé",
+    "copies_erreur_trop_d_envois": "trop d'envois en une heure",
     "copies_ajouter": "Ajouter des PDF",
     "copies_glisser": "ou les glisser ici",
     "copies_nom": "Nom du fichier",

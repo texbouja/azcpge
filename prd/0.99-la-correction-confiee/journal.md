@@ -198,3 +198,20 @@ par devoir.
 
 **Question — à qui l'avis d'un DS ajouté ?** Sadik : à lui. Le socle se déploie ailleurs : l'adresse est un
 paramètre du centre (`avis_des_devoirs`), jamais dans le code.
+
+## 23 déc. 2026 — la limite d'envois de Stalwart
+
+**Contradiction — les envois d'un compte sont bornés à 50 Mo par heure.**
+Le parcours suppose que les scans passent librement ; Stalwart borne
+pourtant le total des envois d'un compte sur l'heure (`Jmap.uploadQuota`,
+50 Mo ; `uploadTtl`, 1 h), et répond 429 au-delà. Le 22 déc., HRITINE a
+déposé trois scans dans ses Files (37 Mo), puis le quatrième et tous ceux
+qui suivaient ont été refusés — même après un changement de réseau, la
+limite suivant le compte. Dans la publication, tous les dépôts et les
+copies corrigées passent par le compte des tâches : une dizaine de copies
+par heure, pour tout le centre, aurait suffi.
+
+**Question — relever la limite ?** Sadik : oui, à 2 Go par heure ; la
+taille d'un fichier reste à 50 Mo, celle de l'import. Posé par le CLI
+(`update Jmap`, puis l'action `ReloadSettings`). Un refus de Stalwart se
+dit désormais à l'import : « trop d'envois en une heure ».

@@ -177,7 +177,8 @@ export async function uploadFileBlob(
     body,
   }, ctx.trusted);
   if (!response.ok) {
-    throw new Error(`Blob upload failed (${response.status})`);
+    // Le statut reste lisible : un 429 dit une limite d'envois, pas une panne.
+    throw Object.assign(new Error(`Blob upload failed (${response.status})`), { status: response.status });
   }
   const json = (await response.json()) as { blobId?: string; size?: number; type?: string };
   if (!json.blobId) throw new Error('Blob upload returned no blobId');

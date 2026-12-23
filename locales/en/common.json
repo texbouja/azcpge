@@ -4564,6 +4564,7 @@
     "copies_importer": "Import scripts",
     "copies_indisponible": "The file is no longer available",
     "copies_erreur_budget_epuise": "script storage budget exhausted",
+    "copies_erreur_trop_d_envois": "too many uploads in an hour",
     "copies_ajouter": "Add PDFs",
     "copies_glisser": "or drop them here",
     "copies_nom": "File name",

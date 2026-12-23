@@ -22,3 +22,17 @@ describe('le DS ajouté (0.99, lot 8)', () => {
     expect(a.corps.split('\n')).toEqual(['DS 7', 'Espace : maths-mp', 'Auteur : A B', 'Publication : p1', 'https://x/lms/espace/maths-mp/p/p1']);
   });
 });
+
+describe('trop d’envois en une heure (0.99, lot 8)', () => {
+  it('un 429 de Stalwart se dit, en 429, avec son message', async () => {
+    const { CopieRefusee } = await import('@/lib/lms/copies-corrigees');
+    const { echec } = await import('@/lib/lms/reponses');
+    const r = echec(new CopieRefusee('trop_d_envois'));
+    expect(r.status).toBe(429);
+    expect(await r.json()).toMatchObject({ error: 'trop_d_envois' });
+    const fr = (await import('@/locales/fr/common.json')).default as unknown as Record<string, Record<string, string>>;
+    const en = (await import('@/locales/en/common.json')).default as unknown as Record<string, Record<string, string>>;
+    expect(fr.lms.copies_erreur_trop_d_envois).toBeTruthy();
+    expect(en.lms.copies_erreur_trop_d_envois).toBeTruthy();
+  });
+});
