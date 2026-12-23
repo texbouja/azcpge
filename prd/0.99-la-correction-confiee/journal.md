@@ -152,3 +152,22 @@ du DS 6 restent chez les correcteurs, sans usage.
 applications de scan nomment leurs fichiers pareil (`Scan.pdf`) : un second
 dépôt aurait écrasé une autre copie. Un nom pris reçoit un numéro ; un scan
 à refaire se retire, puis se redépose.
+
+## 23 déc. 2026 — le budget des copies
+
+**Contradiction — le dossier `Copies` ne comptait dans aucun quota.**
+Le plan du budget partait de copies qui épuiseraient le quota de leur
+correcteur ; `lib/sis/quota.ts` ne mesure, d'une publication d'espace,
+que ses pièces. Les copies échappaient à toute limite : d'où le budget
+du centre, plutôt qu'un quota relevé.
+
+**Chemin écarté — alléger aussi le PDF corrigé par Ghostscript.** Essayé
+sur la copie corrigée du DS 6 : 7,52 → 7,47 Mo, avec des avertissements
+ICC. `corriger.sh` rend déjà les pages à 150 ppi en JPEG qualité 75 —
+ce que Ghostscript referait. Le seul levier restant serait le gris ou une
+qualité JPEG plus basse : une décision sur la lisibilité, pas un
+réglage.
+
+**Chemin écarté — supprimer les lignes avec les copies.** Le relevé
+perdait alors ses notes et le professeur sa trace ; les lignes restent,
+marquées, et seuls les fichiers partent.

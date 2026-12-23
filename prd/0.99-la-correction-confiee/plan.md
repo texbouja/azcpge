@@ -122,7 +122,8 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 3 | le guide de correction et la tâche : un scan → un PDF corrigé et une note proposée, en tmux, reprise sûre — **fait le 22 déc.** |
 | 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu — **en ligne le 22 déc.** (migration 0214), **remplacé par le lot 5** |
 | 5 | le relevé dans la publication : le paquet du correcteur, ses rectifications par question, l'export xlsx ; l'écran du SIS et la livraison retirés (migrations 0215, 0216) — **en ligne le 23 déc.** |
-| 6 | le dépôt dans la publication : *Importer des copies*, le dossier `Copies` commun, l'allègement des scans, la liseuse ; la tâche lit les dépôts (migration 0217) |
+| 6 | le dépôt dans la publication : *Importer des copies*, le dossier `Copies` commun, l'allègement des scans, la liseuse ; la tâche lit les dépôts (migration 0217) — **en ligne le 23 déc.** |
+| 7 | le budget des copies : hors des quotas personnels, un budget du centre ; un fichier par copie ; la suppression par sisadmin@ depuis la console, les liens qui se disent morts (migration 0218) |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -196,6 +197,28 @@ déploiement qui s'en sert.
   deux copies du DS 6 d'avant y ont été rangées
   (`vers-la-publication.ts`) : 17,3 → 5,6 Mo et 16,0 → 4,9 Mo ; leurs
   originaux restent dans `Corrections/DS 6/` chez Sadik.
+
+### Le lot 7, tel que posé (23 déc.)
+
+- **Les copies ne pèsent sur personne** : le quota d'un professeur ne les
+  a jamais comptées (le dossier `Copies` vit dans `lms`, hors des pièces
+  mesurées). Elles ont leur propre **budget, celui du centre** —
+  `quota_copies_octets`, 20 Go à la pose (0218) — que vérifie chaque
+  dépôt : un scan qui le dépasserait est refusé (409).
+- **Un fichier par copie** : la copie corrigée acceptée, la tâche supprime
+  le scan et marque le dépôt. L'original d'un scan, lui, ne survit pas à
+  l'allègement (rien ne le range). Les deux copies d'avant y ont été
+  ramenées (`un-fichier-par-copie.ts`).
+- **La suppression se fait par intention, et par sisadmin@** (Sadik,
+  23 déc.) : console *Limits › Marked scripts*, un devoir par ligne, son
+  poids, sa corbeille confirmée. Le dossier `Copies` part ; les lignes
+  restent, marquées `supprime_le` — le relevé garde ses notes. La console
+  n'ouvre pas Espaces communs : elle écrit par le compte des tâches.
+- **Un lien mort se dit** : une copie supprimée, ou dont le fichier a
+  disparu, montre « Le fichier n'est plus disponible » au lieu de l'œil
+  et du téléchargement.
+- **Le PDF corrigé ne s'allège pas** : Ghostscript n'en tire rien (voir
+  le journal) ; il reste tel que `corriger.sh` le rend.
 
 ## 6. À savoir
 
