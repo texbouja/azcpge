@@ -7,6 +7,7 @@ import { PublicationRefusee } from '@/lib/lms/publications';
 import { FichiersRefuses } from '@/lib/lms/fichiers';
 import { QuotaDepasse } from '@/lib/sis/quota';
 import { FichierRefuse } from '@/lib/lms/mur-fichiers';
+import { CopieRefusee } from '@/lib/lms/copies-corrigees';
 import { logger } from '@/lib/logger';
 
 /** Assure la clé de l'auteur jusqu'à la plus lointaine de ses échéances. */
@@ -24,6 +25,10 @@ export function echec(error: unknown): NextResponse {
   }
   if (error instanceof PublicationRefusee) {
     return NextResponse.json({ error: error.code, ...(error.max !== undefined ? { max: error.max } : {}) }, { status: 409 });
+  }
+  if (error instanceof CopieRefusee) {
+    const statut = error.code === 'copie_inconnue' ? 404 : error.code === 'copie_perdue' ? 502 : 400;
+    return NextResponse.json({ error: error.code }, { status: statut });
   }
   if (error instanceof QuotaDepasse) return NextResponse.json(error.detail, { status: 413 });
   if (error instanceof FichiersRefuses) return NextResponse.json({ error: 'fichiers_refuses', code: error.code }, { status: 409 });

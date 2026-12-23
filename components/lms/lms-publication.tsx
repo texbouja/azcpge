@@ -27,6 +27,7 @@ import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 import { TexteMarkdown } from "@/components/lms/texte-markdown";
 import { cn } from "@/lib/utils";
 import { QuizDeLaPage } from "@/components/lms/quiz-de-la-page";
+import { CopiesCorrigees } from "@/components/lms/copies-corrigees";
 
 /**
  * **La page d'une publication** : ce que l'auteur a écrit, puis les pièces.
@@ -358,6 +359,8 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
           );
         })}
       </ul>
+
+      {pub.espace && <CopiesCorrigees publicationId={id} />}
 
       {pub.publieeLe && (
         <section className="space-y-3 border-t border-border pt-4">

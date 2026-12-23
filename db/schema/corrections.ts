@@ -3,15 +3,15 @@
  *
  * Une copie d'un devoir, corrigée par Claude : le PDF corrigé vit dans les
  * Files du correcteur (`compte`, `noeud`), à côté du scan qu'il y a déposé.
- * `points` et `proposee` sont la proposition ; `valeur` est ce que le
- * correcteur a validé. **Livrer** écrit la note dans `notes`, à son nom :
- * jusque-là, rien n'a quitté son paquet.
+ * `points` et `proposee` sont la proposition ; `rectifications`, ce que le
+ * correcteur en a changé (lot 5, migration 0215). Le relevé se tient dans la
+ * publication du devoir, et le correcteur le livre lui-même (xlsx).
  */
 import { index, jsonb, numeric, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { instant } from './colonnes';
 import { personnes } from './personnes';
-import { devoirs } from './temps';
+import { lmsPublications } from './lms';
 
 /** Une question de la proposition : ses points, sur son barème. */
 export interface PointsDUneQuestion {
@@ -24,9 +24,10 @@ export const copiesCorrigees = pgTable(
   'copies_corrigees',
   {
     id: text('id').primaryKey(),
-    devoirId: text('devoir_id')
+    /** La publication du devoir, en Espaces communs : son sujet, son barème, et le relevé (lot 5). */
+    publicationId: text('publication_id')
       .notNull()
-      .references(() => devoirs.id, { onDelete: 'cascade' }),
+      .references(() => lmsPublications.id, { onDelete: 'cascade' }),
     /** L'élève, lu sur la copie. */
     personneId: text('personne_id')
       .notNull()
@@ -47,9 +48,11 @@ export const copiesCorrigees = pgTable(
     proposeeLe: instant('proposee_le')
       .notNull()
       .default(sql`now()`),
-    valeur: numeric('valeur', { precision: 6, scale: 2 }),
-    valideeLe: instant('validee_le'),
-    livreeLe: instant('livree_le')
+    /** Ce que le correcteur a reporté, question par question : les points qu'il retient là où il s'écarte de la proposition. */
+    rectifications: jsonb('rectifications').$type<Record<string, number>>().notNull().default(sql`'{}'::jsonb`)
   },
-  (table) => [uniqueIndex('copies_corrigees_unique').on(table.devoirId, table.personneId), index('copies_corrigees_correcteur').on(table.correcteurId)]
+  (table) => [
+    uniqueIndex('copies_corrigees_publication_eleve').on(table.publicationId, table.personneId),
+    index('copies_corrigees_correcteur').on(table.correcteurId)
+  ]
 );

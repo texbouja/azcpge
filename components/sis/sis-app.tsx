@@ -31,7 +31,6 @@ import { TipeEncadrement } from "@/components/sis/tipe-encadrement";
 import { TipeSuivi } from "@/components/sis/tipe-suivi";
 import { MonTipe } from "@/components/sis/mon-tipe";
 import { Recommandations } from "@/components/sis/recommandations";
-import { Corrections } from "@/components/sis/corrections";
 import { Colles } from "@/components/sis/colles";
 import { MesColles } from "@/components/sis/mes-colles";
 import { RapportsDeColle } from "@/components/sis/rapports-de-colle";
@@ -396,8 +395,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               // Rien ne s'y crée : un devoir naît dans l'agenda, et cet écran
               // le lit pour le faire noter.
               <Devoirs />
-            ) : actif.id === "corrections" ? (
-              <Corrections />
+
             ) : actif.id === "colles" ? (
               <Colles />
             ) : actif.id === "mes_colles" ? (
