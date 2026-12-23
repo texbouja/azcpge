@@ -123,7 +123,8 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu — **en ligne le 22 déc.** (migration 0214), **remplacé par le lot 5** |
 | 5 | le relevé dans la publication : le paquet du correcteur, ses rectifications par question, l'export xlsx ; l'écran du SIS et la livraison retirés (migrations 0215, 0216) — **en ligne le 23 déc.** |
 | 6 | le dépôt dans la publication : *Importer des copies*, le dossier `Copies` commun, l'allègement des scans, la liseuse ; la tâche lit les dépôts (migration 0217) — **en ligne le 23 déc.** |
-| 7 | le budget des copies : hors des quotas personnels, un budget du centre ; un fichier par copie ; la suppression par sisadmin@ depuis la console, les liens qui se disent morts (migration 0218) |
+| 7 | le budget des copies : hors des quotas personnels, un budget du centre ; un fichier par copie ; la suppression par sisadmin@ depuis la console, les liens qui se disent morts (migration 0218) — **en ligne le 23 déc.** |
+| 8 | le DS ajouté : son dossier `Copies` à sa création, un avis au centre ; la correction lancée sur demande, sans rien poser à la main |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -220,10 +221,30 @@ déploiement qui s'en sert.
 - **Le PDF corrigé ne s'allège pas** : Ghostscript n'en tire rien (voir
   le journal) ; il reste tel que `corriger.sh` le rend.
 
+### Le lot 8, tel que posé (23 déc.)
+
+- **Tout s'active par la catégorie** (Sadik, 23 déc.) : une publication
+  d'espace commun créée en *DS*, ou qui le devient, reçoit son dossier
+  `Copies` (`preparerLesCopies`). Le bouton *Importer des copies* y était
+  déjà lié.
+- **Un avis part du centre** (Sadik, 23 déc.) : le compte des tâches écrit
+  aux adresses du paramètre `avis_des_devoirs` (console *Limits › Marked
+  scripts*, *New test notice*) — le titre, l'espace, l'auteur, l'identifiant
+  et le lien. Un seul par publication (trace `devoir_avis`).
+- **La correction se lance sur demande** : Sadik, prévenu, la demande ;
+  elle part de `lancer.sh --publication=<id>`, en tmux. Ce qui se posait à
+  la main se déduit : les élèves, des classes de l'espace (sa matière à
+  son niveau) ; le dossier de travail, `~/corrections/<espace>/<titre>/` ;
+  `devoir.json`, du barème.
+- **Sans barème dans les solutions, rien ne se corrige** : les scans
+  attendent que les solutions le portent.
+- La correction reste à la machine (`scripts/az/`) : elle emploie Claude
+  Code, propre à ce centre. Le socle n'en porte que le dossier.
+
 ## 6. À savoir
 
 - **Les copies sortent de la machine** : Claude Code envoie les pages à
-  Anthropic pour les lire. C'est le choix de Sadik pour cet essai ; il est
+  Anthropic pour les lire. C'est le choix de Sadik pour cet essai, chaque correction lancée à sa demande (lot 8) ; il est
   dit ici parce que la plateforme n'appelle aucun tiers par ailleurs.
 - **Rien ne part à un élève sans le correcteur** : la correction de Claude
   est une proposition ; le relevé et les copies, le professeur les remet

@@ -171,3 +171,30 @@ réglage.
 **Chemin écarté — supprimer les lignes avec les copies.** Le relevé
 perdait alors ses notes et le professeur sa trace ; les lignes restent,
 marquées, et seuls les fichiers partent.
+
+## 23 déc. 2026 — la correction sans pose à la main
+
+**Question — comment activer depuis le navigateur ce qu'il faut à une
+correction ?** Réponse de Sadik : par la catégorie, à la création de la
+publication — un DS d'espace commun reçoit tout.
+
+**Chemin écarté — lire l'environnement du socle par `.` depuis un
+script.** Le fichier est écrit pour Docker : une valeur y porte des espaces
+sans guillemets, et `sh` s'y arrête — l'ancien environnement de la session
+le cachait en jetant ses erreurs. `lancer.sh` le lit ligne à ligne, comme
+Docker.
+
+**Chemin écarté — figer l'adresse des conteneurs dans l'environnement de
+la correction.** Elle change avec un conteneur recréé ; `lancer.sh` la
+relit à chaque lancement (`docker inspect`, sous `deploy`), comme les
+scripts de Stalwart.
+
+**Chemin écarté — une minuterie qui corrige d'elle-même tout DS dont un
+scan attend.** Écrite et éprouvée (une publication jetable, arrêtée sur
+« aucun barème »), jamais activée : Sadik préfère un avis du centre à
+chaque DS ajouté, et lancer la correction à sa demande (23 déc.). Elle
+aurait envoyé chez Anthropic les copies de toute matière, sans décision
+par devoir.
+
+**Question — à qui l'avis d'un DS ajouté ?** Sadik : à lui. Le socle se déploie ailleurs : l'adresse est un
+paramètre du centre (`avis_des_devoirs`), jamais dans le code.
