@@ -172,8 +172,12 @@ déploiement qui s'en sert.
 ### Le lot 6, tel que posé (23 déc.)
 
 - **Importer des copies**, dans la publication d'un DS d'espace commun
-  (catégorie `ds`) : un fichier par requête (50 Mo au plus), l'un après
-  l'autre. Le serveur l'allège par Ghostscript — images à 150 ppi, la
+  (catégorie `ds`), ouvre une modale à la manière de l'envoi de Files
+  (Sadik, 23 déc.) : des PDF s'y ajoutent en plusieurs fois, choisis ou
+  glissés ; chacun garde son nom d'origine, modifiable. Rien ne part avant
+  **Importer** ; chaque fichier montre alors son envoi (en %), puis son
+  allègement ; un refus reste dans la liste et se renvoie. Un fichier par
+  requête (50 Mo au plus), l'un après l'autre. Le serveur l'allège par Ghostscript — images à 150 ppi, la
   résolution où la correction lit les pages —, refuse un PDF que
   Ghostscript ne lit pas entier (tronqué : il écrit `**** Error`), et garde
   l'original si l'allègement n'allège pas. Un nom déjà pris reçoit un

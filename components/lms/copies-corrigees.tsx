@@ -1,11 +1,12 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, ChevronDown, Clock, Download, Eye, FileDown, Loader2, Search, Upload, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { LecturePdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
+import { ImportDeCopies } from "@/components/lms/import-de-copies";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { tailleAffichee } from "@/lib/lms/affichage";
@@ -22,8 +23,6 @@ import type { CopieDuReleve, QuestionDuReleve } from "@/lib/lms/releve-des-copie
  * copie à lui ni droit d'en déposer, rien ne se montre.
  */
 const nombre = (n: number) => String(n).replace(".", ",");
-/** Ce qu'accepte le socle par requête. */
-const MAX_OCTETS = 50 * 1024 * 1024;
 
 interface Etat {
   copies: CopieDuReleve[];
@@ -36,9 +35,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   const locale = useLocale();
   const [etat, setEtat] = useState<Etat | null>(null);
   const [lue, setLue] = useState<CopieDuReleve | null>(null);
-  const [envoi, setEnvoi] = useState<{ fait: number; total: number } | null>(null);
-  const [refus, setRefus] = useState<string[]>([]);
-  const fichiers = useRef<HTMLInputElement>(null);
+  const [importOuvert, setImport] = useState(false);
   const { dialogProps, confirm } = useConfirmDialog();
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -94,33 +91,6 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
     enregistrerLeBlob(b, nomDuPdf(c));
   };
 
-  // Un fichier par requête, l'un après l'autre : chacun s'allège sur le serveur avant d'être rangé.
-  const importer = async (liste: File[]) => {
-    if (!liste.length) return;
-    setErreur(null);
-    const refuses: string[] = [];
-    setEnvoi({ fait: 0, total: liste.length });
-    for (const [i, f] of liste.entries()) {
-      if (f.size > MAX_OCTETS) refuses.push(`${f.name} — ${t("copies_erreur_trop_lourd")}`);
-      else {
-        const r = await apiFetch(base, {
-          method: "POST",
-          headers: { "Content-Type": "application/pdf", "X-Nom-Fichier": encodeURIComponent(f.name), ...getActiveAccountSlotHeaders() },
-          body: f
-        }).catch(() => null);
-        if (!r?.ok) {
-          const e = r ? ((await r.json().catch(() => ({}))) as { error?: string }) : {};
-          const code = e.error ?? "indisponible";
-          refuses.push(`${f.name} — ${t.has(`copies_erreur_${code}`) ? t(`copies_erreur_${code}`) : t("copies_erreur_indisponible")}`);
-        }
-      }
-      setEnvoi({ fait: i + 1, total: liste.length });
-    }
-    setEnvoi(null);
-    setRefus(refuses);
-    await charger();
-  };
-
   const retirer = async (d: Depot) => {
     if (!(await confirm({ title: t("copies_retirer"), message: d.nom, confirmText: t("copies_retirer"), variant: "destructive" }))) return;
     const r = await apiFetch(`${base}/depots/${encodeURIComponent(d.id)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -162,30 +132,14 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
           />
         </div>
         {etat.deposer && (
-          <>
-            <input
-              ref={fichiers}
-              type="file"
-              accept="application/pdf,.pdf"
-              multiple
-              hidden
-              onChange={(e) => {
-                const liste = Array.from(e.target.files ?? []);
-                e.target.value = "";
-                void importer(liste);
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => fichiers.current?.click()}
-              disabled={envoi !== null}
-              title={t("copies_importer_aide")}
-              className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 text-sm hover:bg-muted disabled:opacity-50 sm:ml-0"
-            >
-              {envoi ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              {envoi ? `${envoi.fait}/${envoi.total}` : t("copies_importer")}
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => setImport(true)}
+            className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 text-sm hover:bg-muted sm:ml-0"
+          >
+            <Upload className="h-4 w-4" />
+            {t("copies_importer")}
+          </button>
         )}
         {copies.length > 0 && (
         <button
@@ -213,17 +167,14 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
           parDessus
         />
       )}
-      {refus.length > 0 && (
-        <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
-          <ul className="min-w-0 flex-1 space-y-0.5">
-            {refus.map((r) => (
-              <li key={r} className="break-words">{r}</li>
-            ))}
-          </ul>
-          <button type="button" onClick={() => setRefus([])} aria-label={t("fermer")} className="flex-none rounded p-0.5 hover:bg-destructive/10">
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
+      {importOuvert && (
+        <ImportDeCopies
+          adresse={base}
+          onFermer={(importees) => {
+            setImport(false);
+            if (importees) void charger();
+          }}
+        />
       )}
       {erreur && (
         <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
