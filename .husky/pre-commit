@@ -1,1 +1,1 @@
-npx tsc --noEmit && npx eslint . --ext .ts,.tsx
+node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit && npx eslint . --ext .ts,.tsx
