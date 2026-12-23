@@ -16,6 +16,7 @@ import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { MAX_DOCUMENTS, documentsDeLActeur, documentsDesPublications, lierDesDocuments } from '@/lib/lms/documents-publies';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
+import { preparerLesCopies } from '@/lib/lms/preparer-les-copies';
 import { convertirLaPublication } from '@/lib/lms/conversion-bureautique';
 
 /**
@@ -318,6 +319,8 @@ export async function POST(request: NextRequest) {
     if (documentsVoulus.length) await lierDesDocuments(acteur.base, id, documentsVoulus);
     // Ses documents bureautiques se convertissent en PDF tout de suite, la réponse sans les attendre (0.50.2).
     convertirLaPublication(id);
+    // Un DS d'espace commun reçoit son dossier `Copies`, et l'avis part (0.99, lot 8).
+    await preparerLesCopies(acteur.base, id);
 
     // **Au journal, ce qui paraît pour des élèves** (0.18) : jamais un espace
     // entre professeurs, que la direction ne lit pas (0.02.7).

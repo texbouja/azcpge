@@ -21,6 +21,8 @@ import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { MAX_DOCUMENTS, delierUnDocument, documentsDeLActeur, documentsDesPublications, lierDesDocuments, nomsDesDocuments } from '@/lib/lms/documents-publies';
 import { logger } from '@/lib/logger';
 import { convertirLaPublication } from '@/lib/lms/conversion-bureautique';
+import { preparerLesCopies } from '@/lib/lms/preparer-les-copies';
+import { CATEGORIE_DS } from '@/lib/lms/releve-des-copies';
 
 type Contexte = { params: Promise<{ id: string }> };
 
@@ -191,6 +193,8 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     // Une pièce ajoutée, ou la publication rendue visible : ses documents bureautiques se convertissent (0.50.2).
     convertirLaPublication(id);
     if (aLier.length) await lierDesDocuments(acteur.base, id, aLier);
+    // Devenu DS d'espace commun : son dossier `Copies`, et l'avis (0.99, lot 8).
+    if (modification.categorieId === CATEGORIE_DS && pub.categorieId !== CATEGORIE_DS) await preparerLesCopies(acteur.base, id);
     const aDelier = Array.isArray(corps.delier) ? corps.delier.filter((x): x is string => typeof x === 'string') : [];
     for (const lien of aDelier) await delierUnDocument(acteur.base, id, lien);
 

@@ -9,7 +9,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 
 /**
- * **Marked scripts** (0.99, lot 7) — the centre's storage budget for the
+ * **Marked scripts** (0.99, lots 7 and 8) — who is notified of a new test,
+ * the centre's storage budget for the
  * scans and marked scripts of every test, and the tests that hold some. The
  * administrator deletes a test's files on purpose, without access to its
  * shared space; its mark sheet stays, and its links say the file is gone.
@@ -20,6 +21,7 @@ const bouton = 'inline-flex items-center gap-2 h-9 px-3 rounded-md bg-primary te
 
 interface Etat {
   budget: number | null;
+  avis: string[];
   poids: number;
   devoirs: DevoirAvecCopies[];
 }
@@ -27,6 +29,7 @@ interface Etat {
 export function CopiesDesDevoirs({ onErreur }: { onErreur: (e: string | null) => void }) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [saisie, setSaisie] = useState('');
+  const [avis, setAvis] = useState('');
   const [enCours, setEnCours] = useState<string | null>(null);
   const { dialogProps, confirm } = useConfirmDialog();
 
@@ -36,17 +39,20 @@ export function CopiesDesDevoirs({ onErreur }: { onErreur: (e: string | null) =>
     if (!res.ok) return onErreur((data as { error?: string }).error ?? 'indisponible');
     setEtat(data as Etat);
     setSaisie((data as Etat).budget === null ? '' : String(Math.round((data as Etat).budget! / MO)));
+    setAvis((data as Etat).avis.join(', '));
   }, [onErreur]);
   useEffect(() => { void charger(); }, [charger]);
 
   if (!etat) return <div className="px-4 py-3"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>;
   const change = saisie !== (etat.budget === null ? '' : String(Math.round(etat.budget / MO)));
+  const avisChange = avis !== etat.avis.join(', ');
   const part = etat.budget ? Math.min(1, etat.poids / etat.budget) : 0;
 
-  const poser = async () => {
-    setEnCours('budget');
+  const poser = async (quoi: 'budget' | 'avis') => {
+    setEnCours(quoi);
     onErreur(null);
-    const res = await apiFetch('/api/admin/copies', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ budget: Math.round(Number(saisie) * MO) }) });
+    const corps = quoi === 'budget' ? { budget: Math.round(Number(saisie) * MO) } : { avis };
+    const res = await apiFetch('/api/admin/copies', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
     setEnCours(null);
     if (!res.ok) return onErreur(((await res.json().catch(() => ({}))) as { error?: string }).error ?? 'indisponible');
     await charger();
@@ -83,8 +89,26 @@ export function CopiesDesDevoirs({ onErreur }: { onErreur: (e: string | null) =>
           <input type="number" min={1} value={saisie} onChange={(e) => setSaisie(e.target.value)} className={champ} /> MB
         </label>
         {change && (
-          <button className={bouton} disabled={enCours !== null} onClick={() => void poser()}>
+          <button className={bouton} disabled={enCours !== null} onClick={() => void poser('budget')}>
             {enCours === 'budget' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            Save
+          </button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <span className="me-auto text-sm font-medium">New test notice</span>
+        <input
+          type="text"
+          value={avis}
+          onChange={(e) => setAvis(e.target.value)}
+          placeholder="—"
+          title="Addresses notified when a test is added to a shared space"
+          aria-label="New test notice"
+          className="h-9 w-full sm:w-72 rounded-md border border-input bg-background px-2 text-sm"
+        />
+        {avisChange && (
+          <button className={bouton} disabled={enCours !== null} onClick={() => void poser('avis')}>
+            {enCours === 'avis' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save
           </button>
         )}
