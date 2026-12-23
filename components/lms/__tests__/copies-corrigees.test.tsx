@@ -1,0 +1,31 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { copieDuReleve } from '@/lib/lms/releve-des-copies';
+
+/** **Le relevé du correcteur** (0.99, lot 5) : le filtre par nom, sans accents et dans n'importe quel ordre. */
+vi.mock('next-intl', () => ({ useTranslations: () => Object.assign((k: string) => k, { has: () => false }) }));
+vi.mock('@/lib/auth/active-account-slot', () => ({ getActiveAccountSlotHeaders: () => ({}) }));
+const copie = (id: string, nom: string, prenom: string) =>
+  copieDuReleve({ id, identifiant: null, nom, prenom, classe: 'MP1', points: [{ question: 'P1', points: 1, bareme: 2 }], rectifications: {}, aVerifier: [] });
+vi.mock('@/lib/browser-navigation', () => ({
+  apiFetch: vi.fn(async () => new Response(JSON.stringify({ copies: [copie('1', 'ÉLÈVE', 'Amine'), copie('2', 'AUTRE', 'Chahd'), copie('3', 'TROISIÈME', 'Ilyas')] })))
+}));
+
+import { CopiesCorrigees } from '../copies-corrigees';
+
+describe('le relevé du correcteur', () => {
+  it('filtre les copies par nom ou prénom, sans accents, dans tout ordre', async () => {
+    render(<CopiesCorrigees publicationId="p" />);
+    await screen.findByText('ÉLÈVE Amine');
+    const champ = screen.getByLabelText('rechercher');
+    fireEvent.change(champ, { target: { value: 'amine eleve' } });
+    expect(screen.queryByText('ÉLÈVE Amine')).not.toBeNull();
+    expect(screen.queryByText('AUTRE Chahd')).toBeNull();
+    expect(screen.getByText('1/3')).not.toBeNull();
+    fireEvent.change(champ, { target: { value: 'troisieme' } });
+    expect(screen.queryByText('TROISIÈME Ilyas')).not.toBeNull();
+    expect(screen.queryByText('ÉLÈVE Amine')).toBeNull();
+    fireEvent.change(champ, { target: { value: '' } });
+    expect(screen.getByText('3')).not.toBeNull();
+  });
+});

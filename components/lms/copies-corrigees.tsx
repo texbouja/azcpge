@@ -2,11 +2,12 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, ChevronDown, Download, FileText, Loader2 } from "lucide-react";
+import { AlertTriangle, ChevronDown, Download, FileText, Loader2, Search } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { cn } from "@/lib/utils";
+import { normaliser } from "@/lib/lms/recherche-programme";
 import type { CopieDuReleve, QuestionDuReleve } from "@/lib/lms/releve-des-copies";
 
 /**
@@ -23,6 +24,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
+  const [frappe, setFrappe] = useState("");
   const base = `/api/lms/publications/${encodeURIComponent(publicationId)}/copies`;
 
   const charger = useCallback(async () => {
@@ -35,6 +37,10 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   }, [charger]);
 
   if (!copies?.length) return null;
+
+  // Chaque mot tapé dans le nom ou le prénom, sans accents, dans n'importe quel ordre ; le relevé exporté reste entier.
+  const mots = normaliser(frappe).split(/\s+/).filter(Boolean);
+  const montrees = mots.length ? copies.filter((c) => mots.every((m) => normaliser(`${c.nom} ${c.prenom}`).includes(m))) : copies;
 
   const rectifier = async (c: CopieDuReleve, q: QuestionDuReleve, brute: string) => {
     const avant = q.rectifiee ?? q.proposee;
@@ -83,14 +89,25 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">
           {t("copies_corrigees")}
-          <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{copies.length}</span>
+          <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{mots.length ? `${montrees.length}/${copies.length}` : copies.length}</span>
         </h3>
+        <div className="relative order-last w-full sm:order-none sm:ml-auto sm:w-56">
+          <Search className="absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={frappe}
+            onChange={(e) => setFrappe(e.target.value)}
+            placeholder={t("rechercher")}
+            aria-label={t("rechercher")}
+            className="h-8 w-full rounded-md border border-input bg-background pe-2 ps-8 text-base sm:text-sm"
+          />
+        </div>
         <button
           type="button"
           onClick={() => void exporter()}
           disabled={occupe}
           title={t("copies_exporter_aide")}
-          className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 text-sm hover:bg-muted disabled:opacity-50"
+          className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 sm:ml-0 text-sm hover:bg-muted disabled:opacity-50"
         >
           {occupe ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {t("copies_exporter")}
@@ -104,7 +121,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
       )}
 
       <ul className="divide-y divide-border rounded-md border border-border">
-        {copies.map((c) => {
+        {montrees.map((c) => {
           const rectifiee = c.retenue !== c.proposee || c.questions.some((q) => q.rectifiee !== null);
           return (
             <Fragment key={c.id}>
