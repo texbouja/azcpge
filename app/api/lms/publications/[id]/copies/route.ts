@@ -1,16 +1,51 @@
-/** GET — **le relevé du correcteur** : ses copies corrigées de la publication (chantier 0.99, lot 5). */
+/**
+ * **Le relevé du correcteur** (chantier 0.99, lots 5 et 6).
+ *
+ * - GET — ses copies corrigées de la publication, ses scans qui attendent
+ *   leur correction, et s'il peut en déposer.
+ * - POST — déposer un scan : le PDF en corps, son nom dans `X-Nom-Fichier`
+ *   (encodé). Il est allégé, puis rangé dans le dossier `Copies` de la
+ *   publication. Un fichier par requête.
+ */
 import { NextRequest, NextResponse } from 'next/server';
-import { sesCopies } from '@/lib/lms/copies-corrigees';
+import { deposer, sesCopies, sesDepots } from '@/lib/lms/copies-corrigees';
 import { ouvrirLeReleve } from '@/lib/lms/copies-route';
+import { PdfRefuse } from '@/lib/lms/optimiser-pdf';
 import { echec } from '@/lib/lms/reponses';
+import { tracer } from '@/lib/sis/trace';
+
+export const runtime = 'nodejs';
+/** Ce qu'accepte le socle par requête (`proxyClientMaxBodySize`). */
+const MAX_OCTETS = 50 * 1024 * 1024;
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
     const r = await ouvrirLeReleve(request, id);
     if ('reponse' in r) return r.reponse;
-    return NextResponse.json({ copies: await sesCopies(r.acteur.base, id, r.correcteur.id) });
+    const [copies, depots] = await Promise.all([sesCopies(r.acteur.base, id, r.correcteur.id), sesDepots(r.acteur.base, id, r.correcteur.id)]);
+    return NextResponse.json({ copies, depots, deposer: r.depot !== null });
   } catch (error) {
+    return echec(error);
+  }
+}
+
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  try {
+    const r = await ouvrirLeReleve(request, id);
+    if ('reponse' in r) return r.reponse;
+    if (!r.depot) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const longueur = Number(request.headers.get('content-length') ?? 0);
+    if (longueur > MAX_OCTETS) return NextResponse.json({ error: 'trop_lourd' }, { status: 413 });
+    const recus = new Uint8Array(await request.arrayBuffer());
+    if (recus.length > MAX_OCTETS) return NextResponse.json({ error: 'trop_lourd' }, { status: 413 });
+    const nom = decodeURIComponent(request.headers.get('x-nom-fichier') ?? '');
+    const depot = await deposer(r.acteur.base, r.depot, r.correcteur.id, nom, recus);
+    await tracer({ sujet: r.acteur.adresse, role: r.role, genre: 'ecriture', objet: 'copie_deposee', objetId: depot.id, detail: `${depot.nom} : ${depot.octetsRecus} → ${depot.octets} octets` });
+    return NextResponse.json({ depot });
+  } catch (error) {
+    if (error instanceof PdfRefuse) return NextResponse.json({ error: error.code }, { status: error.code === 'optimisation_indisponible' ? 503 : 400 });
     return echec(error);
   }
 }

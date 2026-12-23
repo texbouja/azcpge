@@ -7,7 +7,7 @@
  * correcteur en a changé (lot 5, migration 0215). Le relevé se tient dans la
  * publication du devoir, et le correcteur le livre lui-même (xlsx).
  */
-import { index, jsonb, numeric, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, numeric, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { instant } from './colonnes';
 import { personnes } from './personnes';
@@ -55,4 +55,31 @@ export const copiesCorrigees = pgTable(
     uniqueIndex('copies_corrigees_publication_eleve').on(table.publicationId, table.personneId),
     index('copies_corrigees_correcteur').on(table.correcteurId)
   ]
+);
+
+/**
+ * **Un scan déposé** (lot 6, migration 0217) : importé dans la publication du
+ * devoir, allégé, rangé dans son dossier `Copies`. Qui le dépose en est le
+ * correcteur. La tâche de correction lit ici ce qu'elle a à faire.
+ */
+export const copiesDeposees = pgTable(
+  'copies_deposees',
+  {
+    id: text('id').primaryKey(),
+    publicationId: text('publication_id')
+      .notNull()
+      .references(() => lmsPublications.id, { onDelete: 'cascade' }),
+    correcteurId: text('correcteur_id')
+      .notNull()
+      .references(() => personnes.id),
+    compte: text('compte').notNull(),
+    noeud: text('noeud').notNull(),
+    nom: text('nom').notNull(),
+    octetsRecus: integer('octets_recus').notNull(),
+    octets: integer('octets').notNull(),
+    deposeeLe: instant('deposee_le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [uniqueIndex('copies_deposees_nom').on(table.publicationId, table.nom), index('copies_deposees_correcteur').on(table.correcteurId)]
 );

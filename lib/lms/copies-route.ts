@@ -8,10 +8,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { lmsPublications } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { acteurDe, peutLire, relationsDe, type Acteur } from '@/lib/lms/acces';
-import { personneDe } from '@/lib/lms/copies-corrigees';
+import { acteurDe, peutEcrire, peutLire, relationsDe, type Acteur } from '@/lib/lms/acces';
+import { personneDe, type PublicationDuDepot } from '@/lib/lms/copies-corrigees';
+import { CATEGORIE_DS } from '@/lib/lms/releve-des-copies';
+import { droitsDesTaches } from '@/lib/mur/droits-des-taches';
 
-export type ReleveOuvert = { acteur: Acteur; publication: { id: string; titre: string }; correcteur: { id: string; nom: string } };
+export type ReleveOuvert = {
+  acteur: Acteur;
+  /** Le rôle sous lequel il agit, pour la trace. */
+  role: string;
+  publication: { id: string; titre: string };
+  correcteur: { id: string; nom: string };
+  /** Où déposer des scans : un DS d'un espace commun, que le professeur écrit (lot 6) ; sinon `null`. */
+  depot: PublicationDuDepot | null;
+};
 
 export async function ouvrirLeReleve(request: NextRequest, id: string): Promise<{ reponse: NextResponse } | ReleveOuvert> {
   const verdict = await exigerEcran(request, 'lms', 'consulter');
@@ -20,8 +30,13 @@ export async function ouvrirLeReleve(request: NextRequest, id: string): Promise<
   if (!acteur) return { reponse: NextResponse.json({ error: 'Non authentifié' }, { status: 401 }) };
   const introuvable = { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) };
   const [pub] = await acteur.base.select().from(lmsPublications).where(eq(lmsPublications.id, id)).limit(1);
-  if (!pub || !peutLire(acteur, pub, await relationsDe(acteur.base, [id]))) return introuvable;
+  const relations = await relationsDe(acteur.base, [id]);
+  if (!pub || !peutLire(acteur, pub, relations)) return introuvable;
   const correcteur = await personneDe(acteur.base, acteur.adresse);
   if (!correcteur) return introuvable;
-  return { acteur, publication: { id: pub.id, titre: pub.titre }, correcteur };
+  // Un DS d'espace commun vit dans `lms` (0.42, lot 10.4) ; le compte des tâches y écrit.
+  const peutDeposer = !!pub.espace && pub.categorieId === CATEGORIE_DS && !pub.compte && !!acteur.lmsId && peutEcrire(acteur, pub, relations);
+  const ecrire = peutDeposer ? await droitsDesTaches('lms:copies') : null;
+  const depot = peutDeposer && ecrire ? { id: pub.id, dossier: pub.dossier, compte: acteur.lmsId!, ecrire } : null;
+  return { acteur, role: verdict.garde.session.roles[0] ?? 'inconnu', publication: { id: pub.id, titre: pub.titre }, correcteur, depot };
 }

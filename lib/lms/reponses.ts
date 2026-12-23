@@ -27,7 +27,7 @@ export function echec(error: unknown): NextResponse {
     return NextResponse.json({ error: error.code, ...(error.max !== undefined ? { max: error.max } : {}) }, { status: 409 });
   }
   if (error instanceof CopieRefusee) {
-    const statut = error.code === 'copie_inconnue' ? 404 : error.code === 'copie_perdue' ? 502 : 400;
+    const statut = error.code === 'copie_inconnue' ? 404 : error.code === 'copie_perdue' || error.code === 'envoi_tronque' ? 502 : error.code === 'deja_corrigee' ? 409 : 400;
     return NextResponse.json({ error: error.code }, { status: statut });
   }
   if (error instanceof QuotaDepasse) return NextResponse.json(error.detail, { status: 413 });

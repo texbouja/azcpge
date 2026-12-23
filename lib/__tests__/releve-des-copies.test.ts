@@ -50,3 +50,13 @@ describe('le relevé des copies corrigées', () => {
     expect(nomDuReleve('DS 6', 'BOUJAIDA')).toBe('ds-6_boujaida.xlsx');
   });
 });
+
+describe('le nom d’un scan déposé', async () => {
+  const { nomDuScan } = await import('@/lib/lms/copies-corrigees');
+  it('garde un PDF, refuse le reste et ce qui se confondrait avec une copie corrigée', () => {
+    expect(nomDuScan(' Scan 23 déc.pdf ')).toBe('Scan 23 déc.pdf');
+    expect(nomDuScan('dossier/elazhari.PDF')).toBe('dossier elazhari.PDF');
+    expect(nomDuScan('copie.jpg')).toBeNull();
+    expect(nomDuScan('elazhari_corrige.pdf')).toBeNull();
+  });
+});

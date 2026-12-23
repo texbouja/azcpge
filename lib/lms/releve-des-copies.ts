@@ -12,6 +12,9 @@ import type { PointsDUneQuestion } from '@/db/schema/corrections';
 import type { Cellule } from '@/lib/sis/export-releves';
 import { segment } from '@/lib/sis/nom-d-export';
 
+/** La catégorie des devoirs surveillés (migration 0047) : la publication où l'on dépose des copies. */
+export const CATEGORIE_DS = 'ds';
+
 export interface QuestionDuReleve {
   question: string;
   bareme: number;

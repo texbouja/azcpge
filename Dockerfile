@@ -85,6 +85,13 @@ COPY --chown=nextjs:nodejs data/programmes/ /app/data/programmes/
 # ne recopie pas ses fichiers, on ajoute son dossier au chemin de recherche.
 RUN apk add --no-cache font-liberation
 
+# **Ghostscript, qui allège les copies scannées** (chantier 0.99, lot 6 ;
+# Sadik, 23 déc. 2026). Une application de scan rend ses pages à 300 ppi ; la
+# correction les lit à 150. Ramenée à 150 ppi avant d'être rangée, une copie
+# pèse trois fois moins, sans rien perdre de ce que la correction lit. Il
+# tourne hors ligne, sur le fichier qu'on lui donne, et n'appelle personne.
+RUN apk add --no-cache ghostscript
+
 # **Ce que Typst cherche, et où.** Ces variables sont les siennes — `typst
 # info` les rend, ce qui permet de vérifier la pose sans deviner.
 ENV TYPST_FONT_PATHS="/app/typst/polices:/usr/share/fonts/liberation"

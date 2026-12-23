@@ -1,26 +1,45 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
-import { AlertTriangle, ChevronDown, Download, FileText, Loader2, Search } from "lucide-react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { AlertTriangle, ChevronDown, Clock, Download, Eye, FileDown, Loader2, Search, Upload, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { enregistrerLeBlob } from "@/components/lms/lecture-pdf";
+import { LecturePdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { tailleAffichee } from "@/lib/lms/affichage";
+import type { Depot } from "@/lib/lms/copies-corrigees";
 import { cn } from "@/lib/utils";
 import { normaliser } from "@/lib/lms/recherche-programme";
 import type { CopieDuReleve, QuestionDuReleve } from "@/lib/lms/releve-des-copies";
 
 /**
- * **Le relevé du correcteur** (chantier 0.99, lot 5) — dans la publication
- * du devoir, les copies corrigées dont il a la charge : il ouvre chaque PDF,
- * reporte ses rectifications question par question, et exporte son relevé.
- * Sans copie à lui, rien ne se montre.
+ * **Le relevé du correcteur** (chantier 0.99, lots 5 et 6) — dans la
+ * publication du devoir : il y importe ses scans, qui attendent la
+ * correction ; puis il lit chaque copie corrigée dans la liseuse, reporte
+ * ses rectifications question par question, et exporte son relevé. Sans
+ * copie à lui ni droit d'en déposer, rien ne se montre.
  */
 const nombre = (n: number) => String(n).replace(".", ",");
+/** Ce qu'accepte le socle par requête. */
+const MAX_OCTETS = 50 * 1024 * 1024;
+
+interface Etat {
+  copies: CopieDuReleve[];
+  depots: Depot[];
+  deposer: boolean;
+}
 
 export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   const t = useTranslations("lms");
-  const [copies, setCopies] = useState<CopieDuReleve[] | null>(null);
+  const locale = useLocale();
+  const [etat, setEtat] = useState<Etat | null>(null);
+  const [lue, setLue] = useState<CopieDuReleve | null>(null);
+  const [envoi, setEnvoi] = useState<{ fait: number; total: number } | null>(null);
+  const [refus, setRefus] = useState<string[]>([]);
+  const fichiers = useRef<HTMLInputElement>(null);
+  const { dialogProps, confirm } = useConfirmDialog();
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
@@ -29,14 +48,16 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
 
   const charger = useCallback(async () => {
     const r = await apiFetch(base, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
-    setCopies(r?.ok ? ((await r.json()) as { copies: CopieDuReleve[] }).copies : []);
+    setEtat(r?.ok ? ((await r.json()) as Etat) : { copies: [], depots: [], deposer: false });
   }, [base]);
 
   useEffect(() => {
     void charger();
   }, [charger]);
 
-  if (!copies?.length) return null;
+  if (!etat || (!etat.copies.length && !etat.depots.length && !etat.deposer)) return null;
+  const { copies, depots } = etat;
+  const setCopies = (f: (l: CopieDuReleve[]) => CopieDuReleve[]) => setEtat((e) => (e ? { ...e, copies: f(e.copies) } : e));
 
   // Chaque mot tapé dans le nom ou le prénom, sans accents, dans n'importe quel ordre ; le relevé exporté reste entier.
   const mots = normaliser(frappe).split(/\s+/).filter(Boolean);
@@ -61,18 +82,53 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
     if (copie) setCopies((l) => (l ?? []).map((x) => (x.id === copie.id ? copie : x)));
   };
 
-  const ouvrirLePdf = async (c: CopieDuReleve) => {
-    // La fenêtre s'ouvre au geste : ouverte après l'attente, un bloqueur la refuserait.
-    const fenetre = window.open("", "_blank");
-    const r = await apiFetch(`${base}/${encodeURIComponent(c.id)}/pdf`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
-    if (!r?.ok) {
-      fenetre?.close();
-      setErreur("copie_perdue");
-      return;
+  const pdfDe = async (c: CopieDuReleve): Promise<Blob> => {
+    const r = await apiFetch(`${base}/${encodeURIComponent(c.id)}/pdf`, { headers: getActiveAccountSlotHeaders() });
+    if (!r.ok) throw new Error("copie_perdue");
+    return r.blob();
+  };
+  const nomDuPdf = (c: CopieDuReleve) => `${c.nom} ${c.prenom}_corrige.pdf`;
+  const telecharger = async (c: CopieDuReleve) => {
+    const b = await pdfDe(c).catch(() => null);
+    if (!b) return setErreur("copie_perdue");
+    enregistrerLeBlob(b, nomDuPdf(c));
+  };
+
+  // Un fichier par requête, l'un après l'autre : chacun s'allège sur le serveur avant d'être rangé.
+  const importer = async (liste: File[]) => {
+    if (!liste.length) return;
+    setErreur(null);
+    const refuses: string[] = [];
+    setEnvoi({ fait: 0, total: liste.length });
+    for (const [i, f] of liste.entries()) {
+      if (f.size > MAX_OCTETS) refuses.push(`${f.name} — ${t("copies_erreur_trop_lourd")}`);
+      else {
+        const r = await apiFetch(base, {
+          method: "POST",
+          headers: { "Content-Type": "application/pdf", "X-Nom-Fichier": encodeURIComponent(f.name), ...getActiveAccountSlotHeaders() },
+          body: f
+        }).catch(() => null);
+        if (!r?.ok) {
+          const e = r ? ((await r.json().catch(() => ({}))) as { error?: string }) : {};
+          const code = e.error ?? "indisponible";
+          refuses.push(`${f.name} — ${t.has(`copies_erreur_${code}`) ? t(`copies_erreur_${code}`) : t("copies_erreur_indisponible")}`);
+        }
+      }
+      setEnvoi({ fait: i + 1, total: liste.length });
     }
-    const url = URL.createObjectURL(await r.blob());
-    if (fenetre) fenetre.location.href = url;
-    else window.location.href = url;
+    setEnvoi(null);
+    setRefus(refuses);
+    await charger();
+  };
+
+  const retirer = async (d: Depot) => {
+    if (!(await confirm({ title: t("copies_retirer"), message: d.nom, confirmText: t("copies_retirer"), variant: "destructive" }))) return;
+    const r = await apiFetch(`${base}/depots/${encodeURIComponent(d.id)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (!r?.ok) {
+      const e = r ? ((await r.json().catch(() => ({}))) as { error?: string }) : {};
+      setErreur(e.error ?? "indisponible");
+    }
+    await charger();
   };
 
   const exporter = async () => {
@@ -89,7 +145,10 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">
           {t("copies_corrigees")}
-          <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{mots.length ? `${montrees.length}/${copies.length}` : copies.length}</span>
+          <span className="ml-1.5 font-normal tabular-nums text-muted-foreground" title={depots.length ? t("copies_compte_aide") : undefined}>
+            {mots.length ? `${montrees.length}/${copies.length}` : copies.length}
+            {depots.length > 0 && ` · ${depots.length}`}
+          </span>
         </h3>
         <div className="relative order-last w-full sm:order-none sm:ml-auto sm:w-56">
           <Search className="absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -102,6 +161,33 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
             className="h-8 w-full rounded-md border border-input bg-background pe-2 ps-8 text-base sm:text-sm"
           />
         </div>
+        {etat.deposer && (
+          <>
+            <input
+              ref={fichiers}
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple
+              hidden
+              onChange={(e) => {
+                const liste = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                void importer(liste);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fichiers.current?.click()}
+              disabled={envoi !== null}
+              title={t("copies_importer_aide")}
+              className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 text-sm hover:bg-muted disabled:opacity-50 sm:ml-0"
+            >
+              {envoi ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+              {envoi ? `${envoi.fait}/${envoi.total}` : t("copies_importer")}
+            </button>
+          </>
+        )}
+        {copies.length > 0 && (
         <button
           type="button"
           onClick={() => void exporter()}
@@ -112,15 +198,40 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
           {occupe ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {t("copies_exporter")}
         </button>
+        )}
       </div>
 
+      <ConfirmDialog {...dialogProps} />
+      {lue && (
+        <LecturePdf
+          key={lue.id}
+          titre={`${lue.nom} ${lue.prenom}`}
+          cle={`copie:${lue.id}`}
+          charger={() => pdfDe(lue)}
+          telecharger={() => telecharger(lue)}
+          onRetour={() => setLue(null)}
+          parDessus
+        />
+      )}
+      {refus.length > 0 && (
+        <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
+          <ul className="min-w-0 flex-1 space-y-0.5">
+            {refus.map((r) => (
+              <li key={r} className="break-words">{r}</li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setRefus([])} aria-label={t("fermer")} className="flex-none rounded p-0.5 hover:bg-destructive/10">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
       {erreur && (
         <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
           {t.has(`copies_erreur_${erreur}`) ? t(`copies_erreur_${erreur}`) : t("copies_erreur_indisponible")}
         </p>
       )}
 
-      <ul className="divide-y divide-border rounded-md border border-border">
+      <ul className={cn("divide-y divide-border rounded-md border border-border", !copies.length && !depots.length && "hidden")}>
         {montrees.map((c) => {
           const rectifiee = c.retenue !== c.proposee || c.questions.some((q) => q.rectifiee !== null);
           return (
@@ -145,11 +256,21 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                 )}
                 <button
                   type="button"
-                  onClick={() => void ouvrirLePdf(c)}
+                  onClick={() => setLue(c)}
                   title={t("copies_ouvrir")}
+                  aria-label={t("copies_ouvrir")}
                   className="inline-flex h-8 w-8 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <FileText className="h-4 w-4" />
+                  <Eye className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void telecharger(c)}
+                  title={t("telecharger")}
+                  aria-label={t("telecharger")}
+                  className="hidden h-8 w-8 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"
+                >
+                  <FileDown className="h-4 w-4" />
                 </button>
                 <span
                   className={cn("w-[4.5rem] flex-none text-right text-sm tabular-nums", rectifiee && "font-semibold text-primary")}
@@ -168,6 +289,26 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
             </Fragment>
           );
         })}
+        {(mots.length ? depots.filter((d) => mots.every((m) => normaliser(d.nom).includes(m))) : depots).map((d) => (
+          <li key={d.id} className="flex items-center gap-2 px-2 py-1.5 text-muted-foreground sm:px-3">
+            <Clock className="h-4 w-4 flex-none" aria-label={t("copies_a_corriger")} />
+            <span className="min-w-0 flex-1 truncate text-sm" title={t("copies_a_corriger")}>
+              {d.nom}
+            </span>
+            <span className="flex-none text-xs tabular-nums" title={t("copies_poids", { recu: tailleAffichee(d.octetsRecus, locale) })}>
+              {tailleAffichee(d.octets, locale)}
+            </span>
+            <button
+              type="button"
+              onClick={() => void retirer(d)}
+              title={t("copies_retirer")}
+              aria-label={t("copies_retirer")}
+              className="inline-flex h-8 w-8 flex-none items-center justify-center rounded-md hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   );
