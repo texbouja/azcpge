@@ -28,19 +28,27 @@ correction des copies du DS de maths de la semaine (21 déc., MP et MPSI).
    correction) et le livre à l'administration, avec les copies où il a
    reporté les notes à la main. La plateforme n'écrit aucune note, et ne
    montre aucune copie à l'élève.
+6. **Toute la gestion dans Espaces communs** (Sadik, 23 déc.) : les
+   correcteurs importent leurs scans depuis la publication du devoir
+   (*Importer des copies*) ; ils se rangent dans un espace propre au
+   devoir, commun à tous les correcteurs, **allégés** avant d'être gardés
+   (les scans pesaient trois fois la copie corrigée). Ne montrer à chacun
+   que son paquet est une commodité, non une garde : un professeur de
+   l'espace peut ouvrir tout le dossier dans Files. La copie corrigée se
+   lit dans la liseuse PDF de la plateforme, et se télécharge à part.
 
 ## 2. Le parcours
 
 1. **Déposer.** Le correcteur scanne son paquet (le *Scanner* de 0.27, ou
-   son propre scanner) et dépose les PDF dans **ses** Files, dossier
-   `Corrections/<devoir>/` (DS 6 : posé le 22 déc. chez TAIBI, HRITINE et
-   BOUJAIDA, `scripts/az/correction/espace.ts`), un fichier par copie,
-   `NOM Prénom.pdf`. La copie corrigée y vient à côté,
-   `NOM Prénom_corrige.pdf`. Le dossier est à lui : rien n'est partagé.
-   **Les copies sont brassées** entre les classes du devoir (Sadik,
-   22 déc.) : un paquet porte des élèves de MP\*, MP1 et MP2. Le correcteur
-   d'une copie est celui dont le dossier la porte ; l'élève se cherche dans
-   toutes les classes du devoir.
+   son propre scanner) et l'importe depuis la publication du devoir, un
+   PDF par copie (lot 6). Chaque scan est allégé (Ghostscript, 150 ppi) et
+   rangé dans le dossier `Copies` de la publication ; la copie corrigée y
+   vient à côté, `<scan>_corrige.pdf`. **Les copies sont brassées** entre
+   les classes du devoir (Sadik, 22 déc.) : un paquet porte des élèves de
+   MP\*, MP1 et MP2. Le correcteur d'une copie est celui qui l'a déposée ;
+   l'élève se lit sur la copie et se cherche dans toutes les classes du
+   devoir. (Jusqu'au lot 5 : `Corrections/<devoir>/` dans les Files de
+   chaque correcteur.)
 2. **Corriger.** Une tâche reprend les scans déposés : pour chaque copie,
    une instance de Claude lit les pages, l'énoncé, le corrigé et le barème,
    et écrit une source Typst ; la source se compile en PDF corrigé, et une
@@ -113,7 +121,8 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 2 | les polices et le gabarit Typst, d'après l'exemple de Sadik — **fait le 22 déc.** |
 | 3 | le guide de correction et la tâche : un scan → un PDF corrigé et une note proposée, en tmux, reprise sûre — **fait le 22 déc.** |
 | 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu — **en ligne le 22 déc.** (migration 0214), **remplacé par le lot 5** |
-| 5 | le relevé dans la publication : le paquet du correcteur, ses rectifications par question, l'export xlsx ; l'écran du SIS et la livraison retirés (migrations 0215, 0216) |
+| 5 | le relevé dans la publication : le paquet du correcteur, ses rectifications par question, l'export xlsx ; l'écran du SIS et la livraison retirés (migrations 0215, 0216) — **en ligne le 23 déc.** |
+| 6 | le dépôt dans la publication : *Importer des copies*, le dossier `Copies` commun, l'allègement des scans, la liseuse ; la tâche lit les dépôts (migration 0217) |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -159,6 +168,30 @@ déploiement qui s'en sert.
 - **Retirés** : l'écran *Corrections* du SIS, la livraison dans `notes`, le
   lien de la copie sur la fiche de l'élève ; leurs colonnes et leurs droits
   tombent avec 0216, après la bascule.
+
+### Le lot 6, tel que posé (23 déc.)
+
+- **Importer des copies**, dans la publication d'un DS d'espace commun
+  (catégorie `ds`) : un fichier par requête (50 Mo au plus), l'un après
+  l'autre. Le serveur l'allège par Ghostscript — images à 150 ppi, la
+  résolution où la correction lit les pages —, refuse un PDF que
+  Ghostscript ne lit pas entier (tronqué : il écrit `**** Error`), et garde
+  l'original si l'allègement n'allège pas. Un nom déjà pris reçoit un
+  numéro : rien ne s'écrase.
+- **Le dossier `Copies`** vit dans le dossier de la publication (compte
+  `lms`) et hérite de son partage : le groupe de l'espace, tous droits.
+  Le compte des tâches y écrit ; les professeurs y lisent avec leur
+  session. Supprimer la publication supprime le dossier.
+- **`copies_deposees`** (0217) : une ligne par scan — qui l'a déposé, où
+  il vit, son poids reçu et rangé. Un scan pas encore corrigé se retire
+  (confirmé) ; corrigé, il reste.
+- **La liste** montre, sous les copies corrigées, les scans qui attendent
+  (horloge, poids rangé ; le poids reçu au survol). L'œil ouvre la copie
+  corrigée dans la liseuse ; le téléchargement est à côté.
+- **La tâche** lit les dépôts au lieu des dossiers des correcteurs. Les
+  deux copies du DS 6 d'avant y ont été rangées
+  (`vers-la-publication.ts`) : 17,3 → 5,6 Mo et 16,0 → 4,9 Mo ; leurs
+  originaux restent dans `Corrections/DS 6/` chez Sadik.
 
 ## 6. À savoir
 

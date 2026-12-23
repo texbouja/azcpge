@@ -132,3 +132,23 @@ règle 1 (l'enseignant n'a pas la plume des notes) disparaît avec lui.
 **Chemin écarté — lire le PDF corrigé par un jeton au nom du correcteur.**
 Seul le correcteur ouvre désormais ses copies : sa propre session lit ses
 Files, sans jeton tiré à son nom.
+
+## 23 déc. 2026 — le dépôt dans la publication
+
+**Contradiction — un blob envoyé au nom d'une personne ne se range pas
+dans `lms`.** Le transfert des deux copies du DS 6, envoyé avec le jeton de
+leur correcteur, a buté sur « You do not have access to blobId » : le blob
+part dans le compte de la personne, et `lms` ne peut pas le référencer.
+C'était déjà mesuré le 6 nov. (`conversion-bureautique.ts`). Tout ce qui
+s'écrit dans `Copies` passe donc par le compte des tâches.
+
+**Chemin écarté — un dossier `Corrections/<devoir>/` dans les Files de
+chaque correcteur (lot 1).** Il obligeait chaque professeur à déposer hors
+de la publication, et la tâche à ouvrir les Files de chacun par un jeton à
+son nom. Le dossier `Copies` de la publication, commun, le remplace ; ceux
+du DS 6 restent chez les correcteurs, sans usage.
+
+**Chemin écarté — un nom de scan déjà pris qui remplace l'ancien.** Les
+applications de scan nomment leurs fichiers pareil (`Scan.pdf`) : un second
+dépôt aurait écrasé une autre copie. Un nom pris reçoit un numéro ; un scan
+à refaire se retire, puis se redépose.
