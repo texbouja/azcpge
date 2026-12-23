@@ -19,10 +19,15 @@ correction des copies du DS de maths de la semaine (21 déc., MP et MPSI).
 3. **La forme de l'annotation** suit l'exemple que Sadik a fait traiter par
    Claude sur sa machine (à fournir) : Typst, un PDF corrigé par scan, le
    texte en **Fontin**, les formules en **Euler Math**.
-4. **Copie et note partent par le DS** : Claude propose une note selon le
-   barème ; le correcteur la valide ou la change ; la copie corrigée
-   s'attache à la note et part à l'élève avec le rendu du DS, au nom du
-   correcteur.
+4. ~~**Copie et note partent par le DS**~~ — remplacé le 23 déc., voir 5.
+5. **Le correcteur garde la main de bout en bout** (Sadik, 23 déc. :
+   l'écran du SIS « n'arrange pas les profs ») : Claude propose ; le relevé
+   se tient **dans la publication du devoir**, en Espaces communs, où
+   chaque professeur voit les copies de son paquet et y reporte ses
+   rectifications ; il exporte son relevé (xlsx, sans le détail de la
+   correction) et le livre à l'administration, avec les copies où il a
+   reporté les notes à la main. La plateforme n'écrit aucune note, et ne
+   montre aucune copie à l'élève.
 
 ## 2. Le parcours
 
@@ -41,11 +46,12 @@ correction des copies du DS de maths de la semaine (21 déc., MP et MPSI).
    et écrit une source Typst ; la source se compile en PDF corrigé, et une
    note proposée (points par question, total) l'accompagne. Une copie qui
    ne compile pas, ou dont le nom ne se recoupe pas, reste à reprendre.
-3. **Vérifier.** Le correcteur lit chaque copie corrigée de son paquet, et
-   valide la note proposée ou la change.
-4. **Livrer.** Le moment venu, le correcteur livre son paquet : les notes
-   s'écrivent comme une saisie à son nom (`correcteurId`), et chaque élève
-   trouve sa copie corrigée avec le rendu du DS.
+3. **Vérifier.** Dans la publication du devoir, le correcteur lit chaque
+   copie corrigée de son paquet et reporte ses rectifications, question par
+   question.
+4. **Livrer.** Il exporte son relevé (nom, classe, note) et le remet à
+   l'administration, avec les copies ; ses rectifications passent aussi, de
+   sa main, sur la fiche de l'élève.
 
 ## 3. La forme : l'exemple de Sadik (22 déc.)
 
@@ -106,13 +112,14 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 1 | l'espace de dépôt : un dossier par devoir chez chaque correcteur — **fait le 22 déc.** |
 | 2 | les polices et le gabarit Typst, d'après l'exemple de Sadik — **fait le 22 déc.** |
 | 3 | le guide de correction et la tâche : un scan → un PDF corrigé et une note proposée, en tmux, reprise sûre — **fait le 22 déc.** |
-| 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu — **en ligne le 22 déc.** (migration 0214) ; reste l'essai sur téléphone, sur les premières copies |
+| 4 | vérifier et livrer : l'écran du correcteur, la note validée, la copie attachée au rendu — **en ligne le 22 déc.** (migration 0214), **remplacé par le lot 5** |
+| 5 | le relevé dans la publication : le paquet du correcteur, ses rectifications par question, l'export xlsx ; l'écran du SIS et la livraison retirés (migrations 0215, 0216) |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
 déploiement qui s'en sert.
 
-### Le lot 4, tel que posé (22 déc.)
+### Le lot 4, tel que posé (22 déc.) — remplacé par le lot 5
 
 - **La table `copies_corrigees`** (migration 0214) : une ligne par copie
   et par élève — le PDF corrigé dans les Files du correcteur, les points
@@ -131,10 +138,31 @@ déploiement qui s'en sert.
   son nom. Personne d'autre que l'élève, son correcteur et la direction ne
   l'ouvre.
 
+### Le lot 5, tel que posé (23 déc.)
+
+- **La copie se rattache à la publication** qui porte le sujet et le
+  barème (`publication_id`, migration 0215), et non plus à un devoir du
+  SIS. `rectifications` tient ce que le correcteur a reporté, question par
+  question ; la note retenue en est la somme, la proposition reste ce
+  qu'elle est. Une proposition refaite (scan redéposé) efface les
+  rectifications.
+- **Le relevé** vient dans la page de la publication, sous ses pièces :
+  le correcteur y voit ses copies, et elles seules — l'élève, sa classe, ce
+  qui est à vérifier, le PDF, la note retenue ; une ligne s'ouvre sur ses
+  questions, où il saisit ses points (au quart de point, dans le barème de
+  la question ; vide, la proposition revient). Espaces communs ne se lit
+  qu'entre professeurs du niveau : la règle de lecture du LMS suffit.
+- **Relevé** exporte un xlsx : nom, prénom, classe, note, barème — rangé
+  par classe puis par nom, `ds-6_<correcteur>.xlsx`.
+- **Retirés** : l'écran *Corrections* du SIS, la livraison dans `notes`, le
+  lien de la copie sur la fiche de l'élève ; leurs colonnes et leurs droits
+  tombent avec 0216, après la bascule.
+
 ## 6. À savoir
 
 - **Les copies sortent de la machine** : Claude Code envoie les pages à
   Anthropic pour les lire. C'est le choix de Sadik pour cet essai ; il est
   dit ici parce que la plateforme n'appelle aucun tiers par ailleurs.
 - **Rien ne part à un élève sans le correcteur** : la correction de Claude
-  est une proposition, la livraison est un geste du professeur.
+  est une proposition ; le relevé et les copies, le professeur les remet
+  lui-même.

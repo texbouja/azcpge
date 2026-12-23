@@ -112,3 +112,23 @@ main sur tout le reste (barème, fourchette, rendu, rectifications).
 lisent.** Le lien de la copie n'apparaît que dans la vue de l'élève (les
 seuls rendus) : un professeur qui ouvre la fiche d'un élève dont il n'a pas
 corrigé la copie se verrait refuser le PDF.
+
+## 23 déc. 2026 — le relevé dans la publication
+
+**Question — qui livre les notes validées : le correcteur, par une saisie
+bornée, ou la scolarité ?** (posée le 22 déc.) Réponse de Sadik, 23 déc. :
+ni l'un ni l'autre par la plateforme. Les professeurs gardent la main de
+bout en bout : le relevé se tient dans la publication du devoir, en
+Espaces communs, chacun y reporte ses rectifications, puis remet à
+l'administration un relevé exporté (xlsx, sans le détail) et les copies où
+il a reporté les notes à la main.
+
+**Chemin écarté — l'écran *Corrections* du SIS et la livraison dans
+`notes` (lot 4).** Livré le 22 déc., retiré le 23 avant tout usage : il
+faisait de la plateforme l'auteur de la note, quand les professeurs
+veulent arrêter eux-mêmes ce qu'ils remettent. La contradiction avec la
+règle 1 (l'enseignant n'a pas la plume des notes) disparaît avec lui.
+
+**Chemin écarté — lire le PDF corrigé par un jeton au nom du correcteur.**
+Seul le correcteur ouvre désormais ses copies : sa propre session lit ses
+Files, sans jeton tiré à son nom.
