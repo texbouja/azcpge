@@ -49,7 +49,11 @@ export const copiesCorrigees = pgTable(
       .notNull()
       .default(sql`now()`),
     /** Ce que le correcteur a reporté, question par question : les points qu'il retient là où il s'écarte de la proposition. */
-    rectifications: jsonb('rectifications').$type<Record<string, number>>().notNull().default(sql`'{}'::jsonb`)
+    rectifications: jsonb('rectifications').$type<Record<string, number>>().notNull().default(sql`'{}'::jsonb`),
+    /** Le poids du PDF corrigé (lot 7, migration 0218) : ce qu'il prend au budget des copies. */
+    octets: integer('octets'),
+    /** Le PDF corrigé supprimé (lot 7) : la ligne reste, le relevé avec elle. */
+    supprimeLe: instant('supprime_le')
   },
   (table) => [
     uniqueIndex('copies_corrigees_publication_eleve').on(table.publicationId, table.personneId),
@@ -79,7 +83,9 @@ export const copiesDeposees = pgTable(
     octets: integer('octets').notNull(),
     deposeeLe: instant('deposee_le')
       .notNull()
-      .default(sql`now()`)
+      .default(sql`now()`),
+    /** Le scan supprimé (lot 7) : une fois la copie acceptée, ou avec les copies du devoir. */
+    supprimeLe: instant('supprime_le')
   },
   (table) => [uniqueIndex('copies_deposees_nom').on(table.publicationId, table.nom), index('copies_deposees_correcteur').on(table.correcteurId)]
 );

@@ -19,19 +19,20 @@
  * va dans *son* compte, et `lms` ne peut pas le référencer (« You do not
  * have access to blobId », 6 nov. et 23 déc.).
  */
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { classes, copiesCorrigees, copiesDeposees, inscriptions, personnes } from '@/db/schema';
 import { creer, dossierEnfant, lireNoeuds, nomLibre, nomPourLeDrive, sousArbre, supprimer } from '@/lib/lms/fichiers';
 import { downloadFileBlob, uploadFileBlob } from '@/lib/wopi/files';
 import { optimiserLePdf } from '@/lib/lms/optimiser-pdf';
+import { exigerLeBudget } from '@/lib/lms/budget-des-copies';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { copieDuReleve, pointsSaisis, type CopieDuReleve } from '@/lib/lms/releve-des-copies';
 
 type Base = ReturnType<typeof baseSis>;
 
 export class CopieRefusee extends Error {
-  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'sans_dossier' | 'envoi_tronque') {
+  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque') {
     super(code);
   }
 }
@@ -43,7 +44,12 @@ export async function personneDe(base: Base, adresse: string): Promise<{ id: str
 }
 
 /** Le paquet d'un correcteur sur une publication, rangé par nom. */
-export async function sesCopies(base: Base, publicationId: string, correcteurId: string): Promise<CopieDuReleve[]> {
+/**
+ * Le paquet d'un correcteur sur une publication, rangé par nom. Avec `lire`
+ * (sa session), chaque PDF se vérifie dans le Drive : un fichier supprimé —
+ * par l'administrateur, ou à la main dans Files — se dit indisponible.
+ */
+export async function sesCopies(base: Base, publicationId: string, correcteurId: string, lire?: StalwartCredentials): Promise<CopieDuReleve[]> {
   const lignes = await base
     .select({ c: copiesCorrigees, identifiant: personnes.codeInscription, nom: personnes.nom, prenom: personnes.prenom })
     .from(copiesCorrigees)
@@ -57,9 +63,32 @@ export async function sesCopies(base: Base, publicationId: string, correcteurId:
     .innerJoin(classes, eq(classes.id, inscriptions.classeId))
     .where(inArray(inscriptions.personneId, lignes.map((l) => l.c.personneId)));
   const classeDe = new Map(lesClasses.map((c) => [c.personneId, c.classe]));
+  const presents = lire ? await noeudsPresents(lire, lignes.filter((l) => !l.c.supprimeLe).map((l) => ({ compte: l.c.compte, noeud: l.c.noeud }))) : null;
   return lignes.map(({ c, identifiant, nom, prenom }) =>
-    copieDuReleve({ id: c.id, identifiant, nom, prenom, classe: classeDe.get(c.personneId) ?? null, points: c.points, rectifications: c.rectifications, aVerifier: c.aVerifier })
+    copieDuReleve({
+      id: c.id,
+      identifiant,
+      nom,
+      prenom,
+      classe: classeDe.get(c.personneId) ?? null,
+      points: c.points,
+      rectifications: c.rectifications,
+      aVerifier: c.aVerifier,
+      disponible: !c.supprimeLe && (presents?.has(c.noeud) ?? true)
+    })
   );
+}
+
+/** Les nœuds encore là, compte par compte ; une lecture qui échoue ne dit rien d'absent. */
+async function noeudsPresents(creds: StalwartCredentials, liste: Array<{ compte: string; noeud: string }>): Promise<Set<string> | null> {
+  const parCompte = new Map<string, string[]>();
+  for (const l of liste) parCompte.set(l.compte, [...(parCompte.get(l.compte) ?? []), l.noeud]);
+  try {
+    const lus = await Promise.all([...parCompte].map(([compte, ids]) => lireNoeuds(creds, compte, ids)));
+    return new Set(lus.flat().filter((n) => n.blobId).map((n) => n.id));
+  } catch {
+    return null;
+  }
 }
 
 async function saCopie(base: Base, publicationId: string, correcteurId: string, id: string) {
@@ -86,6 +115,7 @@ export async function rectifier(base: Base, publicationId: string, correcteurId:
 /** Le PDF corrigé d'une copie du paquet, lu dans les Files du correcteur, avec sa session. */
 export async function lireLaCopie(base: Base, publicationId: string, correcteurId: string, creds: StalwartCredentials, id: string): Promise<{ nom: string; octets: Uint8Array }> {
   const c = await saCopie(base, publicationId, correcteurId, id);
+  if (c.supprimeLe) throw new CopieRefusee('copie_perdue');
   const [n] = await lireNoeuds(creds, c.compte, [c.noeud]);
   if (!n?.blobId) throw new CopieRefusee('copie_perdue');
   const r = await downloadFileBlob(creds, c.compte, n.blobId, n.name, 'application/pdf');
@@ -113,20 +143,24 @@ export interface Depot {
   nom: string;
   octetsRecus: number;
   octets: number;
+  /** Le scan est encore dans `Copies`. */
+  disponible: boolean;
 }
 
-/** Les scans d'un correcteur qui attendent encore leur correction. */
-export async function sesDepots(base: Base, publicationId: string, correcteurId: string): Promise<Depot[]> {
+/** Les scans d'un correcteur qui attendent encore leur correction ; ceux que l'administrateur a supprimés n'y sont plus. */
+export async function sesDepots(base: Base, publicationId: string, correcteurId: string, lire?: StalwartCredentials): Promise<Depot[]> {
   const [deposes, corriges] = await Promise.all([
     base
-      .select({ id: copiesDeposees.id, nom: copiesDeposees.nom, octetsRecus: copiesDeposees.octetsRecus, octets: copiesDeposees.octets, noeud: copiesDeposees.noeud })
+      .select({ id: copiesDeposees.id, nom: copiesDeposees.nom, octetsRecus: copiesDeposees.octetsRecus, octets: copiesDeposees.octets, noeud: copiesDeposees.noeud, compte: copiesDeposees.compte })
       .from(copiesDeposees)
-      .where(and(eq(copiesDeposees.publicationId, publicationId), eq(copiesDeposees.correcteurId, correcteurId)))
+      .where(and(eq(copiesDeposees.publicationId, publicationId), eq(copiesDeposees.correcteurId, correcteurId), isNull(copiesDeposees.supprimeLe)))
       .orderBy(asc(copiesDeposees.nom)),
     base.select({ scan: copiesCorrigees.scan }).from(copiesCorrigees).where(eq(copiesCorrigees.publicationId, publicationId))
   ]);
   const faits = new Set(corriges.map((c) => c.scan));
-  return deposes.filter((d) => !faits.has(d.noeud)).map(({ noeud: _, ...d }) => d);
+  const attente = deposes.filter((d) => !faits.has(d.noeud));
+  const presents = lire && attente.length ? await noeudsPresents(lire, attente) : null;
+  return attente.map(({ noeud, compte: _, ...d }) => ({ ...d, disponible: presents?.has(noeud) ?? true }));
 }
 
 /** Un nom de scan : un PDF, qui ne se confond pas avec une copie corrigée. */
@@ -155,6 +189,7 @@ export async function deposer(
 
   const creds = pub.ecrire;
   const octets = await optimiserLePdf(recus);
+  await exigerLeBudget(base, octets.length);
   const noeuds = await sousArbre(creds, pub.compte, pub.dossier);
   const dossier = await dossierEnfant(creds, pub.compte, noeuds, pub.dossier, DOSSIER_DES_COPIES);
   const enBase = await base.select({ nom: copiesDeposees.nom }).from(copiesDeposees).where(eq(copiesDeposees.publicationId, pub.id));
@@ -166,7 +201,7 @@ export async function deposer(
 
   const id = crypto.randomUUID();
   await base.insert(copiesDeposees).values({ id, publicationId: pub.id, correcteurId, compte: pub.compte, noeud, nom, octetsRecus: recus.length, octets: octets.length });
-  return { id, nom, octetsRecus: recus.length, octets: octets.length };
+  return { id, nom, octetsRecus: recus.length, octets: octets.length, disponible: true };
 }
 
 /** **Retirer un scan** qui n'est pas encore corrigé : de `Copies`, et de la liste. */

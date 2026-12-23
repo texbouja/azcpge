@@ -81,7 +81,11 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
 
   const pdfDe = async (c: CopieDuReleve): Promise<Blob> => {
     const r = await apiFetch(`${base}/${encodeURIComponent(c.id)}/pdf`, { headers: getActiveAccountSlotHeaders() });
-    if (!r.ok) throw new Error("copie_perdue");
+    // Un fichier disparu entre-temps : la liste se relit, et le lien le dit.
+    if (!r.ok) {
+      void charger();
+      throw new Error("copie_perdue");
+    }
     return r.blob();
   };
   const nomDuPdf = (c: CopieDuReleve) => `${c.nom} ${c.prenom}_corrige.pdf`;
@@ -205,24 +209,32 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                     <AlertTriangle className="h-4 w-4" />
                   </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setLue(c)}
-                  title={t("copies_ouvrir")}
-                  aria-label={t("copies_ouvrir")}
-                  className="inline-flex h-8 w-8 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <Eye className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void telecharger(c)}
-                  title={t("telecharger")}
-                  aria-label={t("telecharger")}
-                  className="hidden h-8 w-8 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"
-                >
-                  <FileDown className="h-4 w-4" />
-                </button>
+                {c.disponible ? (
+                  <>
+                  <button
+                    type="button"
+                    onClick={() => setLue(c)}
+                    title={t("copies_ouvrir")}
+                    aria-label={t("copies_ouvrir")}
+                    className="inline-flex h-8 w-8 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <Eye className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void telecharger(c)}
+                    title={t("telecharger")}
+                    aria-label={t("telecharger")}
+                    className="hidden h-8 w-8 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"
+                  >
+                    <FileDown className="h-4 w-4" />
+                  </button>
+                  </>
+                ) : (
+                  <span className="max-w-[9rem] flex-none truncate text-xs text-muted-foreground sm:max-w-none" title={t("copies_indisponible")}>
+                    {t("copies_indisponible")}
+                  </span>
+                )}
                 <span
                   className={cn("w-[4.5rem] flex-none text-right text-sm tabular-nums", rectifiee && "font-semibold text-primary")}
                   title={rectifiee ? t("copies_proposee", { note: nombre(c.proposee) }) : undefined}
@@ -246,9 +258,15 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
             <span className="min-w-0 flex-1 truncate text-sm" title={t("copies_a_corriger")}>
               {d.nom}
             </span>
-            <span className="flex-none text-xs tabular-nums" title={t("copies_poids", { recu: tailleAffichee(d.octetsRecus, locale) })}>
-              {tailleAffichee(d.octets, locale)}
-            </span>
+            {d.disponible ? (
+              <span className="flex-none text-xs tabular-nums" title={t("copies_poids", { recu: tailleAffichee(d.octetsRecus, locale) })}>
+                {tailleAffichee(d.octets, locale)}
+              </span>
+            ) : (
+              <span className="max-w-[9rem] flex-none truncate text-xs sm:max-w-none" title={t("copies_indisponible")}>
+                {t("copies_indisponible")}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => void retirer(d)}

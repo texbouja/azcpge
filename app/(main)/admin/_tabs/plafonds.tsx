@@ -7,6 +7,7 @@ import { formatFileSize } from '@/lib/utils';
 import type { Module } from '@/lib/sis/module-plafonds';
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { CopiesDesDevoirs } from './_copies-section';
 
 /**
  * **Limits** — the pages of a scan, and the storage ceilings (0.10.4, lot 5),
@@ -167,6 +168,10 @@ export function PlafondsTab() {
         {(['eleve', 'enseignant'] as const).map((s) => (
           <Statut key={s} statut={s} valeurs={module.parStatut[s]} onSave={(quota, plafond) => poser({ statut: s, quota, plafond })} />
         ))}
+      </Section>
+
+      <Section title="Marked scripts">
+        <CopiesDesDevoirs onErreur={setErreur} />
       </Section>
 
       <Section title="Storage per person">

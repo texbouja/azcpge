@@ -35,6 +35,8 @@ export interface CopieDuReleve {
   retenue: number;
   bareme: number;
   aVerifier: string[];
+  /** Le PDF corrigé est encore là ; sinon « Le fichier n'est plus disponible » (lot 7). */
+  disponible: boolean;
 }
 
 const somme = (l: number[]) => Math.round(l.reduce((s, n) => s + n, 0) * 100) / 100;
@@ -49,6 +51,7 @@ export function copieDuReleve(c: {
   points: PointsDUneQuestion[];
   rectifications: Record<string, number>;
   aVerifier: string[];
+  disponible?: boolean;
 }): CopieDuReleve {
   const questions = c.points.map((q) => ({
     question: q.question,
@@ -66,7 +69,8 @@ export function copieDuReleve(c: {
     proposee: somme(questions.map((q) => q.proposee)),
     retenue: somme(questions.map((q) => q.rectifiee ?? q.proposee)),
     bareme: somme(questions.map((q) => q.bareme)),
-    aVerifier: c.aVerifier
+    aVerifier: c.aVerifier,
+    disponible: c.disponible ?? true
   };
 }
 

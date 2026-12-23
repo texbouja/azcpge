@@ -11,7 +11,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if ('reponse' in r) return r.reponse;
     const corps = (await request.json().catch(() => ({}))) as { question?: unknown; points?: unknown };
     await rectifier(r.acteur.base, id, r.correcteur.id, copie, corps.question, corps.points ?? null);
-    const copies = await sesCopies(r.acteur.base, id, r.correcteur.id);
+    const copies = await sesCopies(r.acteur.base, id, r.correcteur.id, r.acteur.creds);
     return NextResponse.json({ copie: copies.find((c) => c.id === copie) ?? null });
   } catch (error) {
     return echec(error);

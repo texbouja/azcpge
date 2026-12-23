@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const r = await ouvrirLeReleve(request, id);
     if ('reponse' in r) return r.reponse;
-    const [copies, depots] = await Promise.all([sesCopies(r.acteur.base, id, r.correcteur.id), sesDepots(r.acteur.base, id, r.correcteur.id)]);
+    const [copies, depots] = await Promise.all([sesCopies(r.acteur.base, id, r.correcteur.id, r.acteur.creds), sesDepots(r.acteur.base, id, r.correcteur.id, r.acteur.creds)]);
     return NextResponse.json({ copies, depots, deposer: r.depot !== null });
   } catch (error) {
     return echec(error);
