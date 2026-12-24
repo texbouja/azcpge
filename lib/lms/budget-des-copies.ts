@@ -20,6 +20,7 @@ import { copiesCorrigees, copiesDeposees, lmsPublications, parametres } from '@/
 import { sousArbre, supprimer } from '@/lib/lms/fichiers';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { CopieRefusee, DOSSIER_DES_COPIES } from '@/lib/lms/copies-corrigees';
+import { supprimerLesOriginaux } from '@/lib/lms/originaux';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -61,6 +62,9 @@ export interface DevoirAvecCopies {
   corrigees: number;
   enAttente: number;
   octets: number;
+  /** Les scans des copies acceptées, gardés dans `Originaux` (lot 9) ; leur poids est compris dans `octets`. */
+  originaux: number;
+  octetsOriginaux: number;
   /** Le dernier dépôt, en instant ISO. */
   dernierDepot: string | null;
   /** Ses fichiers supprimés : il ne reste que le relevé. */
@@ -87,7 +91,7 @@ export async function lesDevoirsAvecCopies(base: Base): Promise<DevoirAvecCopies
       .groupBy(copiesCorrigees.publicationId)
   ]);
   const scansAttente = await base
-    .select({ publicationId: copiesDeposees.publicationId, noeud: copiesDeposees.noeud })
+    .select({ publicationId: copiesDeposees.publicationId, noeud: copiesDeposees.noeud, octets: copiesDeposees.octets })
     .from(copiesDeposees)
     .where(isNull(copiesDeposees.supprimeLe));
   const corrigeesDe = new Set((await base.select({ scan: copiesCorrigees.scan }).from(copiesCorrigees)).map((c) => c.scan));
@@ -102,6 +106,7 @@ export async function lesDevoirsAvecCopies(base: Base): Promise<DevoirAvecCopies
     const d = deposes.find((x) => x.publicationId === p.id);
     const c = corriges.find((x) => x.publicationId === p.id);
     const corrigees = Number(c?.n ?? 0);
+    const originaux = scansAttente.filter((s) => s.publicationId === p.id && corrigeesDe.has(s.noeud));
     return {
       id: p.id,
       titre: p.titre,
@@ -109,6 +114,8 @@ export async function lesDevoirsAvecCopies(base: Base): Promise<DevoirAvecCopies
       corrigees,
       enAttente: scansAttente.filter((s) => s.publicationId === p.id && !corrigeesDe.has(s.noeud)).length,
       octets: Number(d?.vivants ?? 0) + Number(c?.vivants ?? 0),
+      originaux: originaux.length,
+      octetsOriginaux: originaux.reduce((t, s) => t + Number(s.octets), 0),
       dernierDepot: d?.dernier ? new Date(d.dernier).toISOString() : null,
       supprimees: corrigees + Number(d?.n ?? 0) > 0 && Number(c?.supprimees ?? 0) === corrigees && !Number(d?.vivantsN ?? 0)
     };
@@ -117,7 +124,8 @@ export async function lesDevoirsAvecCopies(base: Base): Promise<DevoirAvecCopies
 
 /**
  * **Supprimer les copies d'un devoir** : tout le dossier `Copies` de la
- * publication, par le compte des tâches. Les lignes restent, marquées.
+ * publication et ses originaux, par le compte des tâches. Les lignes
+ * restent, marquées.
  */
 export async function supprimerLesCopies(base: Base, ecrire: StalwartCredentials, lmsId: string, publicationId: string): Promise<number> {
   const [pub] = await base.select({ dossier: lmsPublications.dossier, compte: lmsPublications.compte }).from(lmsPublications).where(eq(lmsPublications.id, publicationId));
@@ -130,6 +138,7 @@ export async function supprimerLesCopies(base: Base, ecrire: StalwartCredentials
     supprimes = noeuds.filter((n) => n.blobId && dossiers.includes(n.parentId ?? '')).length;
     await supprimer(ecrire, compte, dossiers);
   }
+  supprimes += await supprimerLesOriginaux(base, ecrire, lmsId, publicationId);
   const le = new Date();
   await base.update(copiesDeposees).set({ supprimeLe: le }).where(and(eq(copiesDeposees.publicationId, publicationId), isNull(copiesDeposees.supprimeLe)));
   await base.update(copiesCorrigees).set({ supprimeLe: le }).where(and(eq(copiesCorrigees.publicationId, publicationId), isNull(copiesCorrigees.supprimeLe)));

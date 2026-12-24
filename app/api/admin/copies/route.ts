@@ -5,6 +5,7 @@ import { gardeAdminDuSocle } from '@/lib/admin/garde-socle';
 import { auditLog } from '@/lib/admin/audit';
 import { lesDevoirsAvecCopies, lireLeBudget, poidsDesCopies, poserLeBudget, supprimerLesCopies } from '@/lib/lms/budget-des-copies';
 import { dossierRacine } from '@/lib/lms/publications';
+import { supprimerLesOriginaux } from '@/lib/lms/originaux';
 import { lireDesOctets } from '@/lib/sis/module-plafonds';
 import { lireLesAdresses, lireLesAvis, poserLesAvis } from '@/lib/lms/preparer-les-copies';
 import { droitsDesTaches } from '@/lib/mur/droits-des-taches';
@@ -62,7 +63,10 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-/** DELETE `?publication=<id>` — les fichiers des copies d'un devoir, tous ; le relevé reste. */
+/**
+ * DELETE `?publication=<id>` — les fichiers des copies d'un devoir, tous ; le relevé reste.
+ * `&originaux=1` — ses seuls originaux (lot 9), une fois sa correction close.
+ */
 export async function DELETE(request: NextRequest) {
   const g = await garde(request);
   if ('reponse' in g) return g.reponse;
@@ -72,8 +76,9 @@ export async function DELETE(request: NextRequest) {
     const base = baseSis();
     const [ecrire, lmsId] = await Promise.all([droitsDesTaches('admin:copies'), dossierRacine(base, 'compte')]);
     if (!ecrire || !lmsId) return NextResponse.json({ error: 'indisponible' }, { status: 503 });
-    const fichiers = await supprimerLesCopies(base, ecrire, lmsId, publication);
-    await auditLog('copies.suppression', { publication, fichiers }, getClientIP(request));
+    const originaux = request.nextUrl.searchParams.get('originaux') === '1';
+    const fichiers = originaux ? await supprimerLesOriginaux(base, ecrire, lmsId, publication) : await supprimerLesCopies(base, ecrire, lmsId, publication);
+    await auditLog(originaux ? 'copies.originaux' : 'copies.suppression', { publication, fichiers }, getClientIP(request));
     return NextResponse.json({ fichiers });
   } catch (error) {
     logger.error('Copies : la suppression a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
