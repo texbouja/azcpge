@@ -124,7 +124,8 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 5 | le relevé dans la publication : le paquet du correcteur, ses rectifications par question, l'export xlsx ; l'écran du SIS et la livraison retirés (migrations 0215, 0216) — **en ligne le 23 déc.** |
 | 6 | le dépôt dans la publication : *Importer des copies*, le dossier `Copies` commun, l'allègement des scans, la liseuse ; la tâche lit les dépôts (migration 0217) — **en ligne le 23 déc.** |
 | 7 | le budget des copies : hors des quotas personnels, un budget du centre ; un fichier par copie ; la suppression par sisadmin@ depuis la console, les liens qui se disent morts (migration 0218) — **en ligne le 23 déc.** |
-| 8 | le DS ajouté : son dossier `Copies` à sa création, un avis au centre ; la correction lancée sur demande, sans rien poser à la main |
+| 8 | le DS ajouté : son dossier `Copies` à sa création, un avis au centre ; la correction lancée sur demande, sans rien poser à la main — **en ligne le 23 déc.** |
+| 9 | les originaux gardés : le scan d'une copie acceptée rangé hors de vue, supprimé par intention depuis la console ; une copie se refait sur lui |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -240,6 +241,28 @@ déploiement qui s'en sert.
   attendent que les solutions le portent.
 - La correction reste à la machine (`scripts/az/`) : elle emploie Claude
   Code, propre à ce centre. Le socle n'en porte que le dossier.
+
+### Le lot 9, tel que posé (24 déc.)
+
+- **Le scan d'une copie acceptée se garde** (Sadik, 24 déc.) : une
+  correction peut avoir à se refaire — la règle du retiré, posée après
+  coup, l'a montré. Le scan, allégé au dépôt, quitte `Copies` pour
+  `Originaux/<devoir>`, à la racine de `lms`, au lieu d'être supprimé.
+  Ce que le lot 7 posait (« un fichier par copie ») vaut pour `Copies`.
+- **Hors de vue** : `Originaux` n'est partagé qu'avec le compte des
+  tâches, comme la racine du Mur. Le scan rangé reçoit le partage de son
+  nouveau dossier — Stalwart ne le lui donne pas (journal).
+- **Il pèse sur le budget** : sa ligne de dépôt reste sans marque tant
+  qu'il est là ; la tâche et le relevé le reconnaissent à sa copie
+  corrigée (`copies_corrigees.scan`). Aucune migration.
+- **Il se supprime par intention, une fois la correction close** : la
+  console *Limits › Marked scripts* porte, par devoir, le nombre
+  d'originaux et leur corbeille confirmée (*Delete originals*) ; supprimer
+  les copies d'un devoir emporte aussi ses originaux. Ou, ici, à la
+  demande de Sadik.
+- **Une copie se refait sur son original** (`scripts/az/correction/refaire.ts`) ;
+  pour une copie acceptée avant ce lot, sur le scan rebâti des pages de
+  la copie corrigée. Une copie déjà rectifiée ne se refait pas.
 
 ## 6. À savoir
 

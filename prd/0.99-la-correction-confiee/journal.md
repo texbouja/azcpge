@@ -215,3 +215,23 @@ par heure, pour tout le centre, aurait suffi.
 taille d'un fichier reste à 50 Mo, celle de l'import. Posé par le CLI
 (`update Jmap`, puis l'action `ReloadSettings`). Un refus de Stalwart se
 dit désormais à l'import : « trop d'envois en une heure ».
+
+## 24 déc. 2026 — les originaux gardés
+
+**Chemin écarté — supprimer le scan d'une copie acceptée** (lot 7, « un
+fichier par copie »). Une règle de correction posée après coup (ce que
+l'élève a barré, couvert d'une croix, passé au blanco ou mis entre
+grandes parenthèses s'ignore) a dû s'appliquer à quatre copies déjà
+rangées : sans leur scan, il a fallu le rebâtir des pages de la copie
+corrigée. Sadik : les originaux se gardent, hors de vue, jusqu'à la
+clôture de la correction.
+
+**Contradiction — un nœud déplacé garde le partage de son ancien
+dossier.** Le rangement supposait qu'un nœud prend le partage de son
+dossier, comme dans un système de fichiers. Stalwart (v0.16.24) recopie
+pourtant le partage du parent sur le nœud **à sa création**, et un
+déplacement n'y touche pas : un jetable déposé dans `Copies` puis rangé
+dans `Originaux` restait partagé avec l'auteur et le groupe de l'espace.
+Le rangement lui pose donc le partage de son nouveau dossier, et le
+vérifie.
+
