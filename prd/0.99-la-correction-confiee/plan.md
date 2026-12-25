@@ -125,7 +125,8 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 6 | le dépôt dans la publication : *Importer des copies*, le dossier `Copies` commun, l'allègement des scans, la liseuse ; la tâche lit les dépôts (migration 0217) — **en ligne le 23 déc.** |
 | 7 | le budget des copies : hors des quotas personnels, un budget du centre ; un fichier par copie ; la suppression par sisadmin@ depuis la console, les liens qui se disent morts (migration 0218) — **en ligne le 23 déc.** |
 | 8 | le DS ajouté : son dossier `Copies` à sa création, un avis au centre ; la correction lancée sur demande, sans rien poser à la main — **en ligne le 23 déc.** |
-| 9 | les originaux gardés : le scan d'une copie acceptée rangé hors de vue, supprimé par intention depuis la console ; une copie se refait sur lui |
+| 9 | les originaux gardés : le scan d'une copie acceptée rangé hors de vue, supprimé par intention depuis la console ; une copie se refait sur lui — **en ligne le 24 déc.** |
+| 10 | le scan remplacé, la copie retirée, les pages dans l'ordre du livret (migration 0219) |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -263,6 +264,29 @@ déploiement qui s'en sert.
 - **Une copie se refait sur son original** (`scripts/az/correction/refaire.ts`) ;
   pour une copie acceptée avant ce lot, sur le scan rebâti des pages de
   la copie corrigée. Une copie déjà rectifiée ne se refait pas.
+
+### Le lot 10, tel que posé (25 déc.)
+
+- **Une copie corrigée reçoit un nouveau scan** (Sadik, 25 déc. : un
+  livret complété de deux pages oubliées) : dans le relevé, la copie
+  dépliée porte *Remplacer le scan* ; le dépôt garde la copie qu'il
+  remplace (`copies_deposees.remplace`, migration 0219, additive). Une
+  horloge le dit sur la ligne tant que le nouveau scan attend, et un
+  second remplacement se refuse jusque-là.
+- **La tâche le recorrige à sa place**, pour le même élève seulement : la
+  copie corrigée est réécrite dans son nœud, sa ligne du relevé reprend la
+  nouvelle proposition — les rectifications s'y perdent, la confirmation
+  le dit avant —, l'ancien original s'en va et son dépôt est marqué.
+- **Une copie corrigée se retire** (*Retirer la copie*, confirmé) : son
+  PDF, son original, un scan qui l'attendait, sa ligne du relevé. Son
+  dépôt reste, marqué, hors du budget. Un scan en attente se retirait
+  déjà (lot 6).
+- **L'ordre des pages est celui du livret** (Sadik, 25 déc.) : les
+  numéros imprimés au bas des pages, jamais les questions. Un second
+  livret suit le premier, ses numéros reprennent à 2 ou 3. L'instance
+  remet le scan en ordre avant toute lecture (`ordonner.sh`, toutes les
+  pages, chacune une fois) ; un numéro qui saute est une page absente du
+  scan, signalée. L'original rangé est le scan remis en ordre.
 
 ## 6. À savoir
 

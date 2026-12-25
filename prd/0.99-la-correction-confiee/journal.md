@@ -235,3 +235,24 @@ dans `Originaux` restait partagé avec l'auteur et le groupe de l'espace.
 Le rangement lui pose donc le partage de son nouveau dossier, et le
 vérifie.
 
+## 25 déc. 2026 — le scan remplacé, l'ordre du livret
+
+**Question — d'où se lit l'ordre des pages ?** Une copie complétée de deux
+pages oubliées est revenue avec ces pages, et des pages rescannées, à la
+fin du PDF ; la correction disait aussi « la numérotation de l'élève »
+pour des numéros qu'elle croyait écrits par lui. Sadik : l'ordre se lit
+sur les **numéros imprimés tout en bas** des pages du livret, jamais sur
+les questions, qu'un élève saute et reprend plus loin.
+
+**Question — et au-delà des 30 pages du livret ?** Sadik : l'élève reçoit
+un second livret entier ; ses pages reprennent à 2 ou 3 (1 est sa page de
+garde), et viennent après celles du premier. Une copie du DS 6 en porte
+un : la correction y avait signalé une page peut-être absente.
+
+**Chemin écarté — un second scan du même élève remplace d'office la
+copie.** La tâche aurait pu tenir un nouveau dépôt, reconnu pour un élève
+déjà corrigé, pour la nouvelle version de sa copie. Une identification
+fautive aurait alors écrasé, sans un mot, la copie d'un autre élève. Le
+remplacement se demande donc sur la copie elle-même (`remplace`), et la
+tâche refuse un élève reconnu qui ne serait pas le sien.
+
