@@ -19,7 +19,7 @@
  * va dans *son* compte, et `lms` ne peut pas le référencer (« You do not
  * have access to blobId », 6 nov. et 23 déc.).
  */
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { classes, copiesCorrigees, copiesDeposees, inscriptions, personnes } from '@/db/schema';
 import { creer, dossierEnfant, lireNoeuds, nomLibre, nomPourLeDrive, sousArbre, supprimer } from '@/lib/lms/fichiers';
@@ -32,7 +32,7 @@ import { copieDuReleve, pointsSaisis, type CopieDuReleve } from '@/lib/lms/relev
 type Base = ReturnType<typeof baseSis>;
 
 export class CopieRefusee extends Error {
-  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque' | 'trop_d_envois') {
+  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque' | 'trop_d_envois' | 'remplacement_en_attente') {
     super(code);
   }
 }
@@ -145,13 +145,15 @@ export interface Depot {
   octets: number;
   /** Le scan est encore dans `Copies`. */
   disponible: boolean;
+  /** La copie corrigée qu'il remplace (lot 10), ou `null`. */
+  remplace: string | null;
 }
 
 /** Les scans d'un correcteur qui attendent encore leur correction ; ceux que l'administrateur a supprimés n'y sont plus. */
 export async function sesDepots(base: Base, publicationId: string, correcteurId: string, lire?: StalwartCredentials): Promise<Depot[]> {
   const [deposes, corriges] = await Promise.all([
     base
-      .select({ id: copiesDeposees.id, nom: copiesDeposees.nom, octetsRecus: copiesDeposees.octetsRecus, octets: copiesDeposees.octets, noeud: copiesDeposees.noeud, compte: copiesDeposees.compte })
+      .select({ id: copiesDeposees.id, nom: copiesDeposees.nom, octetsRecus: copiesDeposees.octetsRecus, octets: copiesDeposees.octets, noeud: copiesDeposees.noeud, compte: copiesDeposees.compte, remplace: copiesDeposees.remplace })
       .from(copiesDeposees)
       .where(and(eq(copiesDeposees.publicationId, publicationId), eq(copiesDeposees.correcteurId, correcteurId), isNull(copiesDeposees.supprimeLe)))
       .orderBy(asc(copiesDeposees.nom)),
@@ -174,18 +176,25 @@ export function nomDuScan(brut: string): string | null {
  * **Déposer un scan** : allégé, rangé dans `Copies`, à son correcteur. Un nom
  * déjà pris reçoit un numéro (`Scan (2).pdf`) : les applications de scan
  * nomment toutes leurs pages pareil, et rien ne s'écrase. Un scan à refaire
- * se retire, puis se redépose.
+ * se retire, puis se redépose ; celui d'une copie déjà corrigée se dépose
+ * sur elle (`remplace`, lot 10), et la tâche la recorrige à sa place.
  */
 export async function deposer(
   base: Base,
   pub: PublicationDuDepot,
   correcteurId: string,
   brut: string,
-  recus: Uint8Array
+  recus: Uint8Array,
+  remplace: string | null = null
 ): Promise<Depot> {
   const voulu = nomDuScan(brut);
   if (!voulu) throw new CopieRefusee('nom_invalide');
   if (!pub.dossier) throw new CopieRefusee('sans_dossier');
+  if (remplace) {
+    const c = await saCopie(base, pub.id, correcteurId, remplace);
+    if (c.supprimeLe) throw new CopieRefusee('copie_perdue');
+    if ((await remplacementsEnAttente(base, pub.id, c)).length) throw new CopieRefusee('remplacement_en_attente');
+  }
 
   const creds = pub.ecrire;
   const octets = await optimiserLePdf(recus);
@@ -203,8 +212,34 @@ export async function deposer(
   const [noeud] = await creer(creds, pub.compte, [{ name: nom, parentId: dossier, blobId: blob.blobId, type: 'application/pdf' }]);
 
   const id = crypto.randomUUID();
-  await base.insert(copiesDeposees).values({ id, publicationId: pub.id, correcteurId, compte: pub.compte, noeud, nom, octetsRecus: recus.length, octets: octets.length });
-  return { id, nom, octetsRecus: recus.length, octets: octets.length, disponible: true };
+  await base.insert(copiesDeposees).values({ id, publicationId: pub.id, correcteurId, compte: pub.compte, noeud, nom, octetsRecus: recus.length, octets: octets.length, remplace });
+  return { id, nom, octetsRecus: recus.length, octets: octets.length, disponible: true, remplace };
+}
+
+/** Les scans déposés sur une copie corrigée, pas encore recorrigés : celui qu'elle porte est déjà fait. */
+async function remplacementsEnAttente(base: Base, publicationId: string, c: { id: string; scan: string }) {
+  return base
+    .select({ id: copiesDeposees.id, noeud: copiesDeposees.noeud, compte: copiesDeposees.compte })
+    .from(copiesDeposees)
+    .where(and(eq(copiesDeposees.publicationId, publicationId), eq(copiesDeposees.remplace, c.id), ne(copiesDeposees.noeud, c.scan), isNull(copiesDeposees.supprimeLe)));
+}
+
+/**
+ * **Retirer une copie corrigée** (lot 10) : son PDF, son scan rangé dans
+ * `Originaux`, un scan qui l'attendait pour la remplacer, et sa ligne du
+ * relevé avec ses rectifications. Le dépôt du scan reste, marqué : le
+ * budget ne le compte plus.
+ */
+export async function retirerLaCopie(base: Base, pub: PublicationDuDepot, correcteurId: string, id: string): Promise<void> {
+  const c = await saCopie(base, pub.id, correcteurId, id);
+  const attente = await remplacementsEnAttente(base, pub.id, c);
+  await supprimer(pub.ecrire, c.compte, [...new Set([c.noeud, c.scan, ...attente.map((d) => d.noeud)])]);
+  if (attente.length) await base.delete(copiesDeposees).where(inArray(copiesDeposees.id, attente.map((d) => d.id)));
+  await base
+    .update(copiesDeposees)
+    .set({ supprimeLe: new Date() })
+    .where(and(eq(copiesDeposees.publicationId, pub.id), eq(copiesDeposees.noeud, c.scan), isNull(copiesDeposees.supprimeLe)));
+  await base.delete(copiesCorrigees).where(eq(copiesCorrigees.id, c.id));
 }
 
 /** **Retirer un scan** qui n'est pas encore corrigé : de `Copies`, et de la liste. */

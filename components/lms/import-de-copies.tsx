@@ -63,7 +63,8 @@ function envoyer(adresse: string, f: File, nom: string, surAvance: (a: number) =
   });
 }
 
-export function ImportDeCopies({ adresse, onFermer }: { adresse: string; onFermer: (importees: number) => void }) {
+/** `unSeul` : un seul scan, celui qui remplace une copie corrigée (lot 10). */
+export function ImportDeCopies({ adresse, onFermer, titre, unSeul = false }: { adresse: string; onFermer: (importees: number) => void; titre?: string; unSeul?: boolean }) {
   const t = useTranslations("lms");
   const locale = useLocale();
   const [lignes, setLignes] = useState<Ligne[]>([]);
@@ -86,8 +87,8 @@ export function ImportDeCopies({ adresse, onFermer }: { adresse: string; onFerme
   const ajouter = (fichiers: File[]) => {
     if (envoiEnCours) return;
     setLignes((l) => [
-      ...l,
-      ...fichiers.map((f): Ligne => {
+      ...(unSeul ? [] : l),
+      ...(unSeul ? fichiers.slice(0, 1) : fichiers).map((f): Ligne => {
         const refus = !estUnPdf(f) ? "pdf_invalide" : f.size > MAX_OCTETS ? "trop_lourd" : null;
         return { cle: crypto.randomUUID(), fichier: f, nom: sansPdf(f.name), etat: refus ? "refuse" : "pret", avance: 0, erreur: refus && message(refus), definitif: !!refus, depot: null };
       })
@@ -115,9 +116,9 @@ export function ImportDeCopies({ adresse, onFermer }: { adresse: string; onFerme
 
   return (
     <Superposition>
-      <div role="dialog" aria-modal="true" aria-label={t("copies_importer")} className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg border border-border bg-background shadow-xl">
+      <div role="dialog" aria-modal="true" aria-label={titre ?? t("copies_importer")} className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg border border-border bg-background shadow-xl">
         <div className="flex flex-none items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-base font-semibold">{t("copies_importer")}</h2>
+          <h2 className="text-base font-semibold">{titre ?? t("copies_importer")}</h2>
           <button type="button" onClick={fermer} disabled={envoiEnCours} aria-label={t("fermer")} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40">
             <X className="h-5 w-5" />
           </button>
@@ -161,7 +162,7 @@ export function ImportDeCopies({ adresse, onFermer }: { adresse: string; onFerme
             ref={choix}
             type="file"
             accept="application/pdf,.pdf"
-            multiple
+            multiple={!unSeul}
             hidden
             onChange={(e) => {
               ajouter(Array.from(e.target.files ?? []));

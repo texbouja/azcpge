@@ -5,7 +5,8 @@
  *   leur correction, et s'il peut en déposer.
  * - POST — déposer un scan : le PDF en corps, son nom dans `X-Nom-Fichier`
  *   (encodé). Il est allégé, puis rangé dans le dossier `Copies` de la
- *   publication. Un fichier par requête.
+ *   publication. Un fichier par requête. Avec `?remplace=<copie>`, le scan
+ *   remplace celui d'une copie corrigée, que la tâche refait (lot 10).
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { deposer, sesCopies, sesDepots } from '@/lib/lms/copies-corrigees';
@@ -41,8 +42,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const recus = new Uint8Array(await request.arrayBuffer());
     if (recus.length > MAX_OCTETS) return NextResponse.json({ error: 'trop_lourd' }, { status: 413 });
     const nom = decodeURIComponent(request.headers.get('x-nom-fichier') ?? '');
-    const depot = await deposer(r.acteur.base, r.depot, r.correcteur.id, nom, recus);
-    await tracer({ sujet: r.acteur.adresse, role: r.role, genre: 'ecriture', objet: 'copie_deposee', objetId: depot.id, detail: `${depot.nom} : ${depot.octetsRecus} → ${depot.octets} octets` });
+    const remplace = request.nextUrl.searchParams.get('remplace') || null;
+    const depot = await deposer(r.acteur.base, r.depot, r.correcteur.id, nom, recus, remplace);
+    await tracer({ sujet: r.acteur.adresse, role: r.role, genre: 'ecriture', objet: 'copie_deposee', objetId: depot.id, detail: `${depot.nom} : ${depot.octetsRecus} → ${depot.octets} octets${remplace ? `, remplace ${remplace}` : ''}` });
     return NextResponse.json({ depot });
   } catch (error) {
     if (error instanceof PdfRefuse) return NextResponse.json({ error: error.code }, { status: error.code === 'optimisation_indisponible' ? 503 : 400 });

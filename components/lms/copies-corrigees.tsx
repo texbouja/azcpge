@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, ChevronDown, Clock, Download, Eye, FileDown, Loader2, Search, Upload, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, Clock, Download, Eye, FileDown, Loader2, RefreshCw, Search, Trash2, Upload, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { LecturePdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
@@ -20,7 +20,8 @@ import type { CopieDuReleve, QuestionDuReleve } from "@/lib/lms/releve-des-copie
  * publication du devoir : il y importe ses scans, qui attendent la
  * correction ; puis il lit chaque copie corrigée dans la liseuse, reporte
  * ses rectifications question par question, et exporte son relevé. Sans
- * copie à lui ni droit d'en déposer, rien ne se montre.
+ * copie à lui ni droit d'en déposer, rien ne se montre. Une copie corrigée
+ * reçoit un nouveau scan, que la tâche recorrige, ou se retire (lot 10).
  */
 const nombre = (n: number) => String(n).replace(".", ",");
 
@@ -36,6 +37,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [lue, setLue] = useState<CopieDuReleve | null>(null);
   const [importOuvert, setImport] = useState(false);
+  const [aRemplacer, setARemplacer] = useState<CopieDuReleve | null>(null);
   const { dialogProps, confirm } = useConfirmDialog();
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
 
   if (!etat || (!etat.copies.length && !etat.depots.length && !etat.deposer)) return null;
   const { copies, depots } = etat;
+  const enRemplacement = new Set(depots.map((d) => d.remplace).filter((id): id is string => !!id));
   const setCopies = (f: (l: CopieDuReleve[]) => CopieDuReleve[]) => setEtat((e) => (e ? { ...e, copies: f(e.copies) } : e));
 
   // Chaque mot tapé dans le nom ou le prénom, sans accents, dans n'importe quel ordre ; le relevé exporté reste entier.
@@ -102,6 +105,24 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
       const e = r ? ((await r.json().catch(() => ({}))) as { error?: string }) : {};
       setErreur(e.error ?? "indisponible");
     }
+    await charger();
+  };
+
+  const remplacer = async (c: CopieDuReleve) => {
+    const n = c.questions.filter((q) => q.rectifiee !== null).length;
+    if (n && !(await confirm({ title: t("copies_remplacer"), message: t("copies_remplacer_rectifiee", { n }), confirmText: t("copies_remplacer"), variant: "destructive" }))) return;
+    setARemplacer(c);
+  };
+
+  const retirerLaCopie = async (c: CopieDuReleve) => {
+    const message = t("copies_retirer_copie_message", { nom: `${c.nom} ${c.prenom}` });
+    if (!(await confirm({ title: t("copies_retirer_copie"), message, confirmText: t("copies_retirer_copie"), variant: "destructive" }))) return;
+    const r = await apiFetch(`${base}/${encodeURIComponent(c.id)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (!r?.ok) {
+      const e = r ? ((await r.json().catch(() => ({}))) as { error?: string }) : {};
+      setErreur(e.error ?? "indisponible");
+    } else setErreur(null);
+    setOuverte(null);
     await charger();
   };
 
@@ -180,6 +201,17 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
           }}
         />
       )}
+      {aRemplacer && (
+        <ImportDeCopies
+          adresse={`${base}?remplace=${encodeURIComponent(aRemplacer.id)}`}
+          titre={`${t("copies_remplacer")} — ${aRemplacer.nom} ${aRemplacer.prenom}`}
+          unSeul
+          onFermer={(importees) => {
+            setARemplacer(null);
+            if (importees) void charger();
+          }}
+        />
+      )}
       {erreur && (
         <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
           {t.has(`copies_erreur_${erreur}`) ? t(`copies_erreur_${erreur}`) : t("copies_erreur_indisponible")}
@@ -204,6 +236,11 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                   </span>
                   {c.classe && <span className="flex-none text-xs text-muted-foreground">{c.classe}</span>}
                 </button>
+                {enRemplacement.has(c.id) && (
+                  <span title={t("copies_remplacement")} className="flex-none text-muted-foreground">
+                    <Clock className="h-4 w-4" />
+                  </span>
+                )}
                 {c.aVerifier.length > 0 && (
                   <span title={c.aVerifier.join("\n")} className="flex-none text-amber-600">
                     <AlertTriangle className="h-4 w-4" />
@@ -247,6 +284,28 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                   {c.questions.map((q) => (
                     <Question key={`${q.question}:${q.rectifiee ?? ""}`} q={q} titre={t("copies_proposee", { note: nombre(q.proposee) })} onRectifier={(brute) => void rectifier(c, q, brute)} />
                   ))}
+                  {etat.deposer && (
+                    <div className="col-span-full flex flex-wrap justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void remplacer(c)}
+                        disabled={enRemplacement.has(c.id)}
+                        title={enRemplacement.has(c.id) ? t("copies_remplacement") : undefined}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 text-sm hover:bg-muted disabled:opacity-50"
+                      >
+                        <RefreshCw className="h-4 w-4" />
+                        {t("copies_remplacer")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void retirerLaCopie(c)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 text-sm text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        {t("copies_retirer_copie")}
+                      </button>
+                    </div>
+                  )}
                 </li>
               )}
             </Fragment>
