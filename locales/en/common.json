@@ -4578,7 +4578,7 @@
     "copies_a_corriger": "To be marked",
     "copies_poids": "Received: {recu}",
     "copies_compte_aide": "Marked · to be marked",
-    "copies_erreur_trop_lourd": "over 50 MB",
+    "copies_erreur_trop_lourd": "over 150 MB",
     "copies_erreur_pdf_illisible": "unreadable PDF (truncated?)",
     "copies_erreur_pdf_invalide": "not a PDF",
     "copies_erreur_nom_invalide": "name refused",

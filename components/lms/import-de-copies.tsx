@@ -18,7 +18,8 @@ import type { Depot } from "@/lib/lms/copies-corrigees";
  * fichier montre alors son envoi, puis son allègement sur le serveur. Un
  * refus reste dans la liste, et se renvoie.
  */
-const MAX_OCTETS = 50 * 1024 * 1024;
+/** Le scan tel que reçu : deux livrets dépassent 50 Mo ; allégé, il en garde moins de 10 (26 déc.). */
+const MAX_OCTETS = 150 * 1024 * 1024;
 
 type Etat = "pret" | "envoi" | "allegement" | "fait" | "refuse";
 

@@ -4578,7 +4578,7 @@
     "copies_a_corriger": "À corriger",
     "copies_poids": "Reçu : {recu}",
     "copies_compte_aide": "Corrigées · à corriger",
-    "copies_erreur_trop_lourd": "plus de 50 Mo",
+    "copies_erreur_trop_lourd": "plus de 150 Mo",
     "copies_erreur_pdf_illisible": "PDF illisible (tronqué ?)",
     "copies_erreur_pdf_invalide": "pas un PDF",
     "copies_erreur_nom_invalide": "nom refusé",

@@ -16,8 +16,12 @@ import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
 
 export const runtime = 'nodejs';
-/** Ce qu'accepte le socle par requête (`proxyClientMaxBodySize`). */
-const MAX_OCTETS = 50 * 1024 * 1024;
+/**
+ * Ce qu'accepte le socle par requête (`proxyClientMaxBodySize`) : un scan
+ * de deux livrets dépasse 50 Mo tel que reçu, il en garde moins de 10 une
+ * fois allégé — Stalwart ne reçoit que lui.
+ */
+const MAX_OCTETS = 150 * 1024 * 1024;
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

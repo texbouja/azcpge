@@ -85,7 +85,11 @@ const nextConfig: NextConfig = {
     // début, sans erreur, et Stalwart enregistre un fichier tronqué. La borne
     // est celle de nginx (`client_max_body_size 50m`) et de Stalwart
     // (`maxSizeUpload`) : plus gros, nginx refuse (413) avant d'arriver ici.
-    proxyClientMaxBodySize: "50mb",
+    // **Sauf le dépôt des copies** (0.99, lot 12) : un scan de deux livrets
+    // dépasse 50 Mo, que le socle allège avant Stalwart ; nginx lui ouvre
+    // 150 Mo sur sa seule route, et le proxy, qui garde en mémoire toute
+    // requête, doit le laisser passer entier.
+    proxyClientMaxBodySize: "150mb",
   },
 };
 
