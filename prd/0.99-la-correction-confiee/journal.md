@@ -256,3 +256,26 @@ fautive aurait alors écrasé, sans un mot, la copie d'un autre élève. Le
 remplacement se demande donc sur la copie elle-même (`remplace`), et la
 tâche refuse un élève reconnu qui ne serait pas le sien.
 
+
+## 26 déc. 2026 — le DS4 de MPSI, le moteur dans le socle
+
+**Contradiction — une fiche de deux pages.** Le dernier contrôle de
+`copie.sh` cherchait la note globale sur la première page de la copie
+corrigée. Le DS4 de MPSI compte 48 questions : sa fiche en tient deux, la
+note tombe sur la seconde, et sous `pipefail` le grep vide arrêtait le
+script sans écrire d'état. Cinq copies, corrigées et contrôlées, sont
+restées « sans état ». Le contrôle lit désormais toute la copie, une note
+introuvable est un refus dit, et une copie prête mais pas posée se pose au
+passage suivant sans être refaite.
+
+**Question — la licence de Fontin.** Sadik : téléchargée il y a des années,
+en version gratuite, chez son éditeur ; son statut actuel, il ne le sait
+plus. La licence que diffuse Font Squirrel (exljbris) permet l'usage, même
+commercial, et l'incorporation dans un document ; elle interdit de la
+redistribuer ou de la rendre accessible. Elle reste donc hors du dépôt,
+chaque installation la pose elle-même.
+
+**Chemin écarté — une archive du moteur pour l'autre centre.** Plus rapide,
+sans toucher au socle ; mais chaque correctif aurait été à recopier des
+deux côtés, à la main, et le moteur ne tient rien d'az qu'on ne puisse
+mettre en configuration. Sadik a choisi le socle.

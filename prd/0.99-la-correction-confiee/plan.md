@@ -126,7 +126,8 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 7 | le budget des copies : hors des quotas personnels, un budget du centre ; un fichier par copie ; la suppression par sisadmin@ depuis la console, les liens qui se disent morts (migration 0218) — **en ligne le 23 déc.** |
 | 8 | le DS ajouté : son dossier `Copies` à sa création, un avis au centre ; la correction lancée sur demande, sans rien poser à la main — **en ligne le 23 déc.** |
 | 9 | les originaux gardés : le scan d'une copie acceptée rangé hors de vue, supprimé par intention depuis la console ; une copie se refait sur lui — **en ligne le 24 déc.** |
-| 10 | le scan remplacé, la copie retirée, les pages dans l'ordre du livret (migration 0219) |
+| 10 | le scan remplacé, la copie retirée, les pages dans l'ordre du livret (migration 0219) — **en ligne le 26 déc.** |
+| 11 | le moteur dans le socle : guide, gabarit, contrôles, tâche et lanceur sous `scripts/correction/`, configurables par centre ; les reprises d'az restent à az |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -287,6 +288,30 @@ déploiement qui s'en sert.
   remet le scan en ordre avant toute lecture (`ordonner.sh`, toutes les
   pages, chacune une fois) ; un numéro qui saute est une page absente du
   scan, signalée. L'original rangé est le scan remis en ordre.
+
+### Le lot 11, tel que posé (26 déc.)
+
+- **Le moteur devient applicatif** (Sadik, 26 déc. : un autre centre le
+  déploie) : `GUIDE_CORRECTION.md`, `consigne.md`, `correction.typ`,
+  `corriger.sh`, `copie.sh`, `ordonner.sh`, `sujet.ts`, `tache.ts`,
+  `refaire.ts` et `lancer.sh` passent de `scripts/az/correction/` à
+  `scripts/correction/`, dans le dépôt du socle. Le guide et la consigne y
+  perdent ce qui tenait à az (les classes, les dates de décision, les
+  chemins), pas une règle.
+- **Ce qui distingue un centre passe par l'environnement** :
+  `CORRECTION_ENV`, le fichier d'environnement du socle (requis) ;
+  `CORRECTION_DOCKER`, la commande docker de qui lance ;
+  `CORRECTION_DOSSIER`, où vivent les dossiers de travail
+  (`~/corrections` par défaut). À az, `scripts/az/correction/lancer.sh`
+  les pose et appelle le lanceur du socle ; ses reprises (`importer.ts`,
+  `espace.ts`, `depuis-les-files.ts`, `vers-la-publication.ts`,
+  `un-fichier-par-copie.ts`) restent dans `scripts/az`.
+- **Euler Math entre dans le dépôt, Fontin non** : sa licence (exljbris)
+  permet l'usage gratuit et l'incorporation dans un document, pas la
+  redistribution. Chaque installation la pose dans `polices/`
+  (`LISEZMOI.md`), que `.gitignore` tient fermé à `Fontin*`.
+- **Par passage, dix scans par correcteur** (`--par-correcteur`, Sadik,
+  26 déc.), dans l'ordre du dépôt, deux à deux.
 
 ## 6. À savoir
 
