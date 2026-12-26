@@ -127,7 +127,8 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 8 | le DS ajouté : son dossier `Copies` à sa création, un avis au centre ; la correction lancée sur demande, sans rien poser à la main — **en ligne le 23 déc.** |
 | 9 | les originaux gardés : le scan d'une copie acceptée rangé hors de vue, supprimé par intention depuis la console ; une copie se refait sur lui — **en ligne le 24 déc.** |
 | 10 | le scan remplacé, la copie retirée, les pages dans l'ordre du livret (migration 0219) — **en ligne le 26 déc.** |
-| 11 | le moteur dans le socle : guide, gabarit, contrôles, tâche et lanceur sous `scripts/correction/`, configurables par centre ; les reprises d'az restent à az |
+| 11 | le moteur dans le socle : guide, gabarit, contrôles, tâche et lanceur sous `scripts/correction/`, configurables par centre ; les reprises d'az restent à az — **fait le 26 déc.** |
+| 12 | deux livrets dans un scan : le dépôt des copies reçoit jusqu'à 150 Mo, sur sa seule route |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -312,6 +313,17 @@ déploiement qui s'en sert.
   (`LISEZMOI.md`), que `.gitignore` tient fermé à `Fontin*`.
 - **Par passage, dix scans par correcteur** (`--par-correcteur`, Sadik,
   26 déc.), dans l'ordre du dépôt, deux à deux.
+
+### Le lot 12, tel que posé (26 déc.)
+
+- **Un scan de deux livrets dépasse 50 Mo** (HAMANI, DS4 de MPSI) : un
+  livret pèse de 12 à 35 Mo tel que reçu, de 2 à 5 Mo une fois allégé.
+  La fenêtre d'import le refusait avant tout envoi.
+- **Le dépôt reçoit jusqu'à 150 Mo** : la fenêtre, la route et le proxy
+  du socle (`proxyClientMaxBodySize`, qui garde en mémoire toute
+  requête) ; nginx l'ouvre sur la seule route des copies, le reste du
+  site garde 50 Mo. Stalwart ne reçoit que le PDF allégé : sa borne ne
+  bouge pas.
 
 ## 6. À savoir
 

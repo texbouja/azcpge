@@ -279,3 +279,10 @@ chaque installation la pose elle-même.
 sans toucher au socle ; mais chaque correctif aurait été à recopier des
 deux côtés, à la main, et le moteur ne tient rien d'az qu'on ne puisse
 mettre en configuration. Sadik a choisi le socle.
+
+**Contradiction — 50 Mo ne tiennent pas deux livrets.** Le lot 6 avait
+borné un dépôt à une requête de 50 Mo, la borne de nginx et de Stalwart.
+Un livret scanné par un correcteur pèse jusqu'à 35 Mo tel que reçu : deux
+livrets la dépassent, et la fenêtre d'import refuse le fichier sans rien
+envoyer — aucune trace côté serveur. Le scan reçu n'est pas celui qu'on
+garde (moins de 10 Mo, allégé) : seule la borne de l'envoi monte.
