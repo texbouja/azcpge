@@ -167,9 +167,10 @@ doit avoir son `|| true` et un refus explicite après lui.
 
 ## 7. Ce qui reste ouvert
 
-- **Le bloc nginx du lot 12** est à poser à az (§ 5), puis l'épreuve à
-  refaire ; tant qu'il manque, un scan entre 50 et 150 Mo reçoit 413 de
-  nginx, et la fenêtre dit « plus de 150 Mo » — un message faux.
+- ~~Le bloc nginx du lot 12~~ : posé à az le 26 déc. ; l'épreuve (§ 5)
+  rend 401 sur la route des copies, 413 ailleurs. Sur un autre
+  déploiement, tant qu'il manque, un scan entre 50 et 150 Mo reçoit 413
+  de nginx et la fenêtre dit « plus de 150 Mo » — un message faux.
 - **L'allègement d'un scan de 150 Mo n'a pas été mesuré** (maillon 6,
   180 s). Un scan de deux livrets (≈ 70 Mo) est l'épreuve à faire en
   premier ; un dépassement se dirait « PDF illisible », ce qui égarerait.
