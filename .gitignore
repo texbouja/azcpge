@@ -68,3 +68,6 @@ infra/sis/db.env
 /.build/
 __pycache__/
 themes/*.zip
+
+# Fontin ne se redistribue pas : chaque installation la pose (scripts/correction/polices/LISEZMOI.md).
+scripts/correction/polices/Fontin*
