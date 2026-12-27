@@ -211,8 +211,20 @@ async function main() {
   }
   if (!existsSync(path.join(devoir, 'devoir.json'))) writeFileSync(path.join(devoir, 'devoir.json'), JSON.stringify(devoirParDefaut(pub.titre, bareme), null, 1) + '\n');
 
+  /**
+   * Le jeton du compte des tâches ne dure qu'un quart d'heure, et un passage
+   * dure des heures (27 déc. : vingt copies tombées en 401) : il se
+   * redemande avant chaque échange — `droitsDesTaches` le garde tant qu'il vaut.
+   */
+  const rafraichir = async (k: Copie) => {
+    const frais = await droitsDesTaches('correction');
+    if (!frais) throw new Error('TACHES_COMPTE requis');
+    k.creds = frais;
+  };
+
   const corriger = async (k: Copie) => {
     mkdirSync(k.travail, { recursive: true });
+    await rafraichir(k);
     const scan = path.join(k.travail, `${k.nom}.pdf`);
     // Corrigée et contrôlée, mais pas encore posée : elle se pose sans être refaite — un doublon aussi, que son correcteur a choisi de poser à la place de la copie (lot 16).
     const etatLu = lire(path.join(k.travail, 'etat'));
@@ -277,6 +289,7 @@ async function main() {
     }
 
     // La copie corrigée, à côté du scan, au nom du correcteur ; un scan redéposé remplace l'ancienne.
+    await rafraichir(k);
     const octets = readFileSync(path.join(k.travail, 'scan_corrige.pdf'));
     const ctx = { serverUrl: k.creds.serverUrl, authHeader: k.creds.authHeader, trusted: true };
     const blob = await uploadFileBlob(ctx, k.compte, octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength) as ArrayBuffer, 'application/pdf');
