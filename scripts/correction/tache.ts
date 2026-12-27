@@ -8,7 +8,7 @@
  *
  *   scripts/correction/lancer.sh \
  *     --publication=<id> | --espace=<espace> --titre="<titre>" \
- *     [--classes="<classe>,<classe>"] [--devoir=…] [--paralleles=2] [--par-correcteur=10] [--reprendre] [--appliquer]
+ *     [--classes="<classe>,<classe>"] [--devoir=…] [--paralleles=2] [--par-correcteur=10] [--correcteur=<nom>] [--reprendre] [--appliquer]
  *
  * **Rien ne se pose à la main** (lot 8) : elle se lance par `lancer.sh`,
  * sur demande, quand l'avis d'un DS ajouté a prévenu. Les élèves
@@ -61,6 +61,8 @@ const REPRENDRE = process.argv.includes('--reprendre');
 const PARALLELES = Math.max(1, Number(arg('paralleles') ?? 2));
 /** Par passage, les N scans suivants de chaque correcteur, dans l'ordre du dépôt (10 par défaut, un nombre pair : deux à deux). */
 const PAR_CORRECTEUR = Math.max(1, Number(arg('par-correcteur') ?? 10));
+/** Les scans d'un seul correcteur, désigné par son nom (sans accents ni casse) ; les autres attendent. */
+const CORRECTEUR = arg('correcteur');
 const ICI = path.dirname(new URL(import.meta.url).pathname);
 const SUFFIXE = '_corrige.pdf';
 /** Ce qu'une copie acceptée garde de son dossier de travail : de quoi ne pas la refaire. */
@@ -144,7 +146,8 @@ async function main() {
   const creds = await droitsDesTaches('correction');
   if (!creds) throw new Error('TACHES_COMPTE requis');
   const arbres = new Map<string, Awaited<ReturnType<typeof sousArbre>>>();
-  for (const { d, nom: correcteur, adresse } of deposes.filter((x) => !faits.has(x.d.noeud))) {
+  const plie = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  for (const { d, nom: correcteur, adresse } of deposes.filter((x) => !faits.has(x.d.noeud) && (!CORRECTEUR || plie(x.nom) === plie(CORRECTEUR)))) {
     const a = adresse.toLowerCase();
     if (!arbres.has(d.compte)) arbres.set(d.compte, await sousArbre(creds, d.compte, pub.dossier));
     const noeuds = arbres.get(d.compte)!;

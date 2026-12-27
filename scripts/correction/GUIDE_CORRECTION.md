@@ -405,6 +405,8 @@ tmux new-session -d -s correction 'scripts/correction/lancer.sh \
 - **Par passage, dix scans par correcteur** (`--par-correcteur`), dans
   l'ordre du dépôt, deux à la fois (`--paralleles`) ; l'aperçu dit combien
   attendent le passage suivant.
+- **Un seul correcteur** (`--correcteur=<nom>`, son nom de famille, sans
+  accents ni casse) : les scans des autres attendent le passage suivant.
 - Sans `--appliquer`, elle dit ce qu'elle ferait.
 
 ## 6. Exemple de compte rendu à l'utilisateur
