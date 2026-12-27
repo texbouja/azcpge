@@ -455,8 +455,8 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                   <th className="px-2 py-1.5 text-start font-medium sm:px-3" aria-sort={sensDe("eleve") === "asc" ? "ascending" : sensDe("eleve") === "desc" ? "descending" : "none"}>
                     <BoutonDeTri libelle={ts("notes_eleve")} sens={sensDe("eleve")} titre={ts("notes_trier_nom")} onClick={() => trier("eleve")} />
                   </th>
-                  <th className="hidden px-2 py-1.5 text-start font-medium sm:table-cell">{ts("notes_classe")}</th>
-                  <th className="hidden px-2 py-1.5 text-start font-medium sm:table-cell">{ts("notes_correcteur")}</th>
+                  <th className="hidden w-px px-2 py-1.5 text-start font-medium sm:table-cell">{ts("notes_classe")}</th>
+                  <th className="hidden w-px px-2 py-1.5 text-start font-medium sm:table-cell">{ts("notes_correcteur")}</th>
                   <th className="w-px" />
                   <th className="w-px px-2 py-1.5 text-end font-medium" aria-sort={sensDe("note") === "asc" ? "ascending" : sensDe("note") === "desc" ? "descending" : "none"}>
                     <BoutonDeTri libelle={ts("notes_note")} sens={sensDe("note")} titre={ts("notes_trier_rang")} onClick={() => trier("note")} />
@@ -482,14 +482,14 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                         </tr>
                       )}
                       <tr className={cn("border-t border-border", ouverteIci && "bg-muted/30")}>
-                        <td className="max-w-0 px-2 py-1 sm:px-3">
+                        <td className="px-2 py-1 sm:px-3">
                           <button type="button" onClick={() => void basculer(c.id)} aria-expanded={ouverteIci} className="flex w-full min-w-0 items-center gap-1.5 text-left">
                             <ChevronDown className={cn("h-4 w-4 flex-none text-muted-foreground transition-transform", !ouverteIci && "-rotate-90")} />
                             <span className="min-w-0">
-                              <span className="block truncate">
+                              <span className="block break-words">
                                 <span className="font-medium">{c.nom}</span> {c.prenom}
                               </span>
-                              <span className="block truncate text-xs text-muted-foreground sm:hidden">
+                              <span className="block break-words text-xs text-muted-foreground sm:hidden">
                                 {[c.classe, c.correcteur].filter(Boolean).join(" · ")}
                               </span>
                             </span>
