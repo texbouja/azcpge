@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copieDuReleve, feuilleDuReleve, nomDuReleve, pointsSaisis } from '@/lib/lms/releve-des-copies';
+import { copieDuReleve, feuilleDuReleve, nomDuReleve, notesDuDevoir, pointsSaisis } from '@/lib/lms/releve-des-copies';
 
 const copie = (id: string, nom: string, classe: string | null, rectifications: Record<string, number> = {}) =>
   copieDuReleve({
@@ -35,19 +35,35 @@ describe('le relevé des copies corrigées', () => {
     expect(pointsSaisis('x', 3)).toBeUndefined();
   });
 
-  it('livre l’ID, le devoir et la note, rangés par classe puis par nom', () => {
-    const f = feuilleDuReleve('DS 6', [copie('1', 'Z', 'MP1'), copie('2', 'Y', 'MP*', { E1: 2 }), copie('3', 'A', 'MP1')]);
+  it('livre la matière en titre, puis code, nom, classe, devoir, correcteur et note sur 20, rangés par nom', () => {
+    const ligne = (nom: string, prenom: string, note: number | null) => ({ identifiant: `I${nom}`, nom, prenom, classe: 'MP1', correcteur: 'HAMANI', note });
+    const f = feuilleDuReleve('Mathématiques', 'DS 6', [ligne('Z', 'A', 12.5), ligne('B', 'C', null), ligne('B', 'A', 8)]);
     expect(f.sheet).toBe('DS 6');
-    expect(f.data[0].map((c) => c.value)).toEqual(['ID', 'NOM', 'PRÉNOM', 'Classe', 'Devoir', 'Note', 'Barème']);
-    expect(f.data.slice(1).map((l) => l.map((c) => c.value))).toEqual([
-      ['I2', 'Y', 'A', 'MP*', 'DS 6', 2, 5],
-      ['I3', 'A', 'A', 'MP1', 'DS 6', 1.5, 5],
-      ['I1', 'Z', 'A', 'MP1', 'DS 6', 1.5, 5]
+    expect(f.data[0][0]?.value).toBe('Mathématiques');
+    expect(f.data[2].map((c) => c?.value)).toEqual(['CODE INSCRIPTION', 'NOM', 'PRENOM', 'Classe', 'DEVOIR', 'CORRECTEUR', 'NOTE']);
+    expect(f.data.slice(3).map((l) => l.map((c) => c?.value ?? null))).toEqual([
+      ['IB', 'B', 'A', 'MP1', 'DS 6', 'HAMANI', 8],
+      ['IB', 'B', 'C', 'MP1', 'DS 6', 'HAMANI', null],
+      ['IZ', 'Z', 'A', 'MP1', 'DS 6', 'HAMANI', 12.5]
     ]);
   });
 
-  it('nomme le fichier du devoir et du correcteur', () => {
-    expect(nomDuReleve('DS 6', 'BOUJAIDA')).toBe('ds-6_boujaida.xlsx');
+  it('nomme le fichier du devoir', () => {
+    expect(nomDuReleve('DS 6')).toBe('ds-6.xlsx');
+  });
+
+  it('ramène au barème posé, ou à celui du document, sauf sous une fourchette entière', () => {
+    const copies = [
+      { id: 'a', retenue: 40, bareme: 100 },
+      { id: 'b', retenue: 80, bareme: 100 }
+    ];
+    const notes = (f: { min: number | null; max: number | null; bareme: number | null }) => {
+      const r = notesDuDevoir(copies, f);
+      return r.ok ? [...r.notes.values()].map((n) => Math.round(n * 100) / 100) : r.refus;
+    };
+    expect(notes({ min: null, max: null, bareme: null })).toEqual([8, 16]);
+    expect(notes({ min: null, max: 18, bareme: 80 })).toEqual([10, 20]);
+    expect(notes({ min: 6, max: 18, bareme: 80 })).toEqual(notes({ min: 6, max: 18, bareme: null }));
   });
 });
 

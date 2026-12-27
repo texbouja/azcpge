@@ -12,10 +12,10 @@ import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { tailleAffichee } from "@/lib/lms/affichage";
 import type { CopieDuDevoir, Depot, Fourchette } from "@/lib/lms/copies-corrigees";
 import { useEtatDeLEcran, useListeDeLEcran } from "@/hooks/use-etat-de-l-ecran";
-import { etendue, notesSur20, pourAfficher, type Copie } from "@/lib/sis/calcul";
+import { etendue, pourAfficher, type Copie } from "@/lib/sis/calcul";
 import { cn } from "@/lib/utils";
 import { normaliser } from "@/lib/lms/recherche-programme";
-import type { QuestionDuReleve } from "@/lib/lms/releve-des-copies";
+import { baremeDuDocument, notesDuDevoir, type QuestionDuReleve } from "@/lib/lms/releve-des-copies";
 
 /**
  * **Le relevé du correcteur** (chantier 0.99, lots 5 et 6) — dans la
@@ -49,6 +49,7 @@ const borne = (s: string) => {
   return s.trim() === "" || !Number.isFinite(n) ? null : n;
 };
 const texteDe = (n: number | null) => (n === null ? "" : nombre(n));
+const reglageDe = (f: Fourchette) => ({ min: texteDe(f.min), max: texteDe(f.max), bareme: texteDe(f.bareme) });
 
 export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   const t = useTranslations("lms");
@@ -68,16 +69,16 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   const [tri, setTri] = useEtatDeLEcran("copies-tri");
   const [parClasseLu, setParClasse] = useEtatDeLEcran("copies-par-classe", "1");
   const parClasse = parClasseLu === "1";
-  const [reglage, setReglage] = useState({ min: "", max: "" });
+  const [reglage, setReglage] = useState({ min: "", max: "", bareme: "" });
   /** Les notes que suit le tri, figées au tri et à chaque relecture. */
   const [lecture, setLecture] = useState(0);
   const base = `/api/lms/publications/${encodeURIComponent(publicationId)}/copies`;
 
   const charger = useCallback(async () => {
     const r = await apiFetch(base, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
-    const lu = r?.ok ? ((await r.json()) as Etat) : { copies: [], depots: [], deposer: false, fourchette: { min: null, max: null }, reglerLaFourchette: false };
+    const lu = r?.ok ? ((await r.json()) as Etat) : { copies: [], depots: [], deposer: false, fourchette: { min: null, max: null, bareme: null }, reglerLaFourchette: false };
     setEtat(lu);
-    setReglage({ min: texteDe(lu.fourchette.min), max: texteDe(lu.fourchette.max) });
+    setReglage(reglageDe(lu.fourchette));
     setLecture((n) => n + 1);
   }, [base]);
 
@@ -86,11 +87,10 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   }, [charger]);
 
   const copies = useMemo(() => etat?.copies ?? [], [etat]);
-  const bareme = useMemo(() => Math.max(0, ...copies.map((c) => c.bareme)), [copies]);
-  const echelle = useMemo(() => ({ bareme: bareme || null, min: borne(reglage.min), max: borne(reglage.max) }), [bareme, reglage]);
-  // **L'harmonisation**, sur toutes les copies du devoir : la règle commune de la saisie des notes.
+  const bareme = useMemo(() => baremeDuDocument(copies), [copies]);
+  // **L'harmonisation**, sur toutes les copies du devoir : la règle commune de la saisie des notes, celle de l'export.
   const lesCopies = useMemo<Copie[]>(() => copies.map((c) => ({ personneId: c.id, valeur: c.retenue, absent: false, sur20Fixee: null })), [copies]);
-  const sur20 = useMemo(() => notesSur20(lesCopies, echelle), [lesCopies, echelle]);
+  const sur20 = useMemo(() => notesDuDevoir(copies, { min: borne(reglage.min), max: borne(reglage.max), bareme: borne(reglage.bareme) }), [copies, reglage]);
   const constatee = useMemo(() => etendue(lesCopies), [lesCopies]);
   const noteDe = (c: CopieDuDevoir) => (sur20.ok ? (sur20.notes.get(c.id) ?? c.retenue) : c.retenue);
   const [notesDuTri, setNotesDuTri] = useState(new Map<string, number>());
@@ -132,12 +132,13 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   const bornes20 = sur20.ok && sur20.notes.size ? { min: pourAfficher(Math.min(...sur20.notes.values())), max: pourAfficher(Math.max(...sur20.notes.values())) } : null;
 
   const reglerLaFourchette = async () => {
-    const voulue = { min: borne(reglage.min), max: borne(reglage.max) };
-    if (voulue.min === etat.fourchette.min && voulue.max === etat.fourchette.max && reglage.min.trim() === texteDe(voulue.min) && reglage.max.trim() === texteDe(voulue.max)) return;
+    const lu = { min: borne(reglage.min), max: borne(reglage.max), bareme: borne(reglage.bareme) };
+    const f = etat.fourchette;
+    if (lu.min === f.min && lu.max === f.max && lu.bareme === f.bareme && reglage.min.trim() === texteDe(lu.min) && reglage.max.trim() === texteDe(lu.max) && reglage.bareme.trim() === texteDe(lu.bareme)) return;
     const r = await apiFetch(`${base}/fourchette`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ min: reglage.min.trim(), max: reglage.max.trim() })
+      body: JSON.stringify({ min: reglage.min.trim(), max: reglage.max.trim(), bareme: reglage.bareme.trim() })
     }).catch(() => null);
     if (!r?.ok) {
       const e = r ? ((await r.json().catch(() => ({}))) as { error?: string }) : {};
@@ -147,7 +148,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
     setErreur(null);
     const { fourchette } = (await r.json()) as { fourchette: Fourchette };
     setEtat((e) => (e ? { ...e, fourchette } : e));
-    setReglage({ min: texteDe(fourchette.min), max: texteDe(fourchette.max) });
+    setReglage(reglageDe(fourchette));
   };
 
   const rectifier = async (c: CopieDuDevoir, q: QuestionDuReleve, brute: string) => {
@@ -215,7 +216,11 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
 
   const exporter = async () => {
     setOccupe(true);
-    const r = await apiFetch(`${base}/export`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    const r = await apiFetch(`${base}/export`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ ids: montrees.map((c) => c.id) })
+    }).catch(() => null);
     setOccupe(false);
     if (!r?.ok) return setErreur("indisponible");
     const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "releve.xlsx";
@@ -257,7 +262,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
         <button
           type="button"
           onClick={() => void exporter()}
-          disabled={occupe}
+          disabled={occupe || !montrees.length}
           title={t("copies_exporter_aide")}
           className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 sm:ml-0 text-sm hover:bg-muted disabled:opacity-50"
         >
@@ -309,20 +314,21 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
         <>
           {/* **L'harmonisation, en tête**, comme à la saisie des notes : la fourchette du devoir, puis ce qu'elle donne. */}
           <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-            {(["min", "max"] as const).map((b) => (
+            {(["bareme", "min", "max"] as const).map((b) => (
               <label key={b} className="space-y-0.5">
-                <span className="block text-xs text-muted-foreground">{ts(b === "min" ? "notes_minimale" : "notes_maximale")}</span>
+                <span className="block text-xs text-muted-foreground">{b === "bareme" ? t("copies_bareme") : ts(b === "min" ? "notes_minimale" : "notes_maximale")}</span>
                 <input
                   inputMode="decimal"
                   value={reglage[b]}
+                  placeholder={b === "bareme" && bareme > 0 ? nombre(bareme) : undefined}
                   disabled={!etat.reglerLaFourchette}
-                  title={ts("feuille_cible_aide")}
+                  title={b === "bareme" ? t("copies_bareme_aide") : ts("feuille_cible_aide")}
                   onChange={(e) => setReglage((r) => ({ ...r, [b]: e.target.value }))}
                   onBlur={() => void reglerLaFourchette()}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.currentTarget.blur();
                   }}
-                  className="h-8 w-20 rounded-md border border-input bg-background px-2 text-right text-base tabular-nums disabled:opacity-60 sm:text-sm"
+                  className="h-8 w-20 rounded-md border border-input bg-background px-2 text-right text-base tabular-nums placeholder:text-foreground/60 disabled:opacity-60 sm:text-sm"
                 />
               </label>
             ))}

@@ -18,7 +18,7 @@ export type ReleveOuvert = {
   acteur: Acteur;
   /** Le rôle sous lequel il agit, pour la trace. */
   role: string;
-  publication: { id: string; titre: string };
+  publication: { id: string; titre: string; matiereId: string };
   correcteur: { id: string; nom: string };
   /** Il écrit la publication : il règle la fourchette du devoir (lot 13). */
   ecrire: boolean;
@@ -42,5 +42,5 @@ export async function ouvrirLeReleve(request: NextRequest, id: string): Promise<
   const peutDeposer = !!pub.espace && pub.categorieId === CATEGORIE_DS && !pub.compte && !!acteur.lmsId && ecrit;
   const ecrire = peutDeposer ? await droitsDesTaches('lms:copies') : null;
   const depot = peutDeposer && ecrire ? { id: pub.id, dossier: pub.dossier, compte: acteur.lmsId!, ecrire } : null;
-  return { acteur, role: verdict.garde.session.roles[0] ?? 'inconnu', publication: { id: pub.id, titre: pub.titre }, correcteur, ecrire: ecrit, depot };
+  return { acteur, role: verdict.garde.session.roles[0] ?? 'inconnu', publication: { id: pub.id, titre: pub.titre, matiereId: pub.matiereId }, correcteur, ecrire: ecrit, depot };
 }

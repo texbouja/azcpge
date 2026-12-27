@@ -130,6 +130,7 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 11 | le moteur dans le socle : guide, gabarit, contrôles, tâche et lanceur sous `scripts/correction/`, configurables par centre ; les reprises d'az restent à az — **fait le 26 déc.** |
 | 12 | deux livrets dans un scan : le dépôt des copies reçoit jusqu'à 150 Mo, sur sa seule route — **en ligne le 26 déc.** |
 | 13 | le relevé commun : toutes les copies du devoir, en tableau trié et filtré, l'harmonisation et sa fourchette enregistrée (migration 0220) ; la carte d'une copie garde ses questions — **en ligne le 27 déc.** |
+| 14 | le barème du devoir, réglable (migration 0221) ; le relevé exporté : les copies montrées, leur correcteur et leur note sur 20, la matière en titre |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -347,7 +348,22 @@ déploiement qui s'en sert.
   27 déc.) : table `fourchettes_des_copies` (migration 0220, additive,
   avant la bascule). Tout professeur qui écrit la publication la règle.
 - **L'export xlsx ne change pas** dans ce lot : il garde le paquet du
-  correcteur. Il se reprendra ensuite.
+  correcteur. Il se reprendra ensuite (lot 14).
+
+### Le lot 14, tel que posé (27 déc.)
+
+- **Un champ *Barème* dans l'harmonisation** (Sadik, 27 déc.) : vide, il
+  montre le total des points du document du devoir, qui tient ; écrit, il
+  le remplace. Il ne sert que sans fourchette entière : avec la note
+  minimale et la note maximale, l'harmonisation l'ignore. Il s'enregistre
+  avec la fourchette, commun au devoir (colonne `bareme`, migration 0221,
+  additive, avant la bascule).
+- **Le relevé exporté** (Sadik, 27 déc.) : la matière en titre, puis
+  `CODE INSCRIPTION | NOM | PRENOM | Classe | DEVOIR | CORRECTEUR | NOTE`,
+  la note harmonisée sur 20 — **jamais la note brute**. Il ne porte que les
+  copies que l'écran montre (ses filtres), rangées par nom d'élève ; la
+  note se calcule sur toutes les copies du devoir, comme à l'écran, par
+  la même fonction (`notesDuDevoir`). Le fichier porte le nom du devoir.
 
 ## 6. À savoir
 

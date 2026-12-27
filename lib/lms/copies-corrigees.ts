@@ -33,7 +33,7 @@ import { copieDuReleve, pointsSaisis, type CopieDuReleve } from '@/lib/lms/relev
 type Base = ReturnType<typeof baseSis>;
 
 export class CopieRefusee extends Error {
-  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque' | 'trop_d_envois' | 'remplacement_en_attente' | 'fourchette_invalide' | 'fourchette_inversee') {
+  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque' | 'trop_d_envois' | 'remplacement_en_attente' | 'fourchette_invalide' | 'fourchette_inversee' | 'bareme_invalide') {
     super(code);
   }
 }
@@ -55,7 +55,7 @@ const correcteurs = alias(personnes, 'correcteur');
 /**
  * **Les copies corrigées d'une publication**, rangées par nom, chacune avec
  * son correcteur (lot 13 : tous correcteurs confondus). Avec `seulement`, le
- * paquet de `moi` seul — ce que l'export livre encore. Avec `lire` (la
+ * paquet de `moi` seul. Avec `lire` (la
  * session du lecteur), chaque PDF se vérifie dans le Drive : un fichier
  * supprimé — par l'administrateur, ou à la main dans Files — se dit
  * indisponible.
@@ -91,11 +91,6 @@ export async function lesCopies(base: Base, publicationId: string, moi: string, 
     correcteur: [cNom, cPrenom].filter(Boolean).join(' '),
     mienne: c.correcteurId === moi
   }));
-}
-
-/** Le paquet d'un correcteur sur une publication : ce que son export livre. */
-export function sesCopies(base: Base, publicationId: string, correcteurId: string, lire?: StalwartCredentials): Promise<CopieDuDevoir[]> {
-  return lesCopies(base, publicationId, correcteurId, lire, true);
 }
 
 /** Les nœuds encore là, compte par compte ; une lecture qui échoue ne dit rien d'absent. */
@@ -151,12 +146,15 @@ export async function lireLaCopie(base: Base, publicationId: string, correcteurI
 export interface Fourchette {
   min: number | null;
   max: number | null;
+  /** Le total des points retenu ; `null`, celui du document du devoir. */
+  bareme: number | null;
 }
 
 /** La fourchette d'un devoir ; sans ligne, aucune borne. */
 export async function laFourchette(base: Base, publicationId: string): Promise<Fourchette> {
   const [f] = await base.select().from(fourchettesDesCopies).where(eq(fourchettesDesCopies.publicationId, publicationId)).limit(1);
-  return { min: f?.noteMin20 == null ? null : Number(f.noteMin20), max: f?.noteMax20 == null ? null : Number(f.noteMax20) };
+  const nombre = (v: string | null | undefined) => (v == null ? null : Number(v));
+  return { min: nombre(f?.noteMin20), max: nombre(f?.noteMax20), bareme: nombre(f?.bareme) };
 }
 
 /** Une borne saisie : vide → `null` ; sinon de 0 à 20, au centième. `undefined` : elle ne se lit pas. Pur. */
@@ -167,18 +165,29 @@ export function borneSaisie(brute: unknown): number | null | undefined {
   return n;
 }
 
-/** **Régler la fourchette** d'un devoir, commune à ses correcteurs. */
-export async function poserLaFourchette(base: Base, publicationId: string, personneId: string, brute: { min?: unknown; max?: unknown }): Promise<Fourchette> {
+/** Un barème saisi : vide → `null` ; sinon un total positif, au centième, jusqu'à 1000. `undefined` : il ne se lit pas. Pur. */
+export function baremeSaisi(brute: unknown): number | null | undefined {
+  if (brute === null || brute === undefined || String(brute).trim() === '') return null;
+  const n = Number(String(brute).trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n <= 0 || n > 1000 || Math.round(n * 100) !== n * 100) return undefined;
+  return n;
+}
+
+/** **Régler la fourchette** d'un devoir, et son barème, communs à ses correcteurs. */
+export async function poserLaFourchette(base: Base, publicationId: string, personneId: string, brute: { min?: unknown; max?: unknown; bareme?: unknown }): Promise<Fourchette> {
   const min = borneSaisie(brute.min);
   const max = borneSaisie(brute.max);
+  const bareme = baremeSaisi(brute.bareme);
   if (min === undefined || max === undefined) throw new CopieRefusee('fourchette_invalide');
+  if (bareme === undefined) throw new CopieRefusee('bareme_invalide');
   if (min !== null && max !== null && min >= max) throw new CopieRefusee('fourchette_inversee');
-  const valeurs = { noteMin20: min === null ? null : String(min), noteMax20: max === null ? null : String(max), modifieePar: personneId, modifieeLe: new Date() };
+  const texte = (n: number | null) => (n === null ? null : String(n));
+  const valeurs = { noteMin20: texte(min), noteMax20: texte(max), bareme: texte(bareme), modifieePar: personneId, modifieeLe: new Date() };
   await base
     .insert(fourchettesDesCopies)
     .values({ publicationId, ...valeurs })
     .onConflictDoUpdate({ target: fourchettesDesCopies.publicationId, set: valeurs });
-  return { min, max };
+  return { min, max, bareme };
 }
 
 // ---------------------------------------------------------------- le dépôt

@@ -32,7 +32,7 @@ vi.mock('@/lib/browser-navigation', () => ({
             { id: 'e', nom: 'Autre (2).pdf', octetsRecus: 3000000, octets: 1000000, remplace: '2' }
           ],
           deposer: true,
-          fourchette: { min: null, max: null },
+          fourchette: { min: null, max: null, bareme: null },
           reglerLaFourchette: true
         })
       )
