@@ -129,7 +129,7 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 10 | le scan remplacé, la copie retirée, les pages dans l'ordre du livret (migration 0219) — **en ligne le 26 déc.** |
 | 11 | le moteur dans le socle : guide, gabarit, contrôles, tâche et lanceur sous `scripts/correction/`, configurables par centre ; les reprises d'az restent à az — **fait le 26 déc.** |
 | 12 | deux livrets dans un scan : le dépôt des copies reçoit jusqu'à 150 Mo, sur sa seule route — **en ligne le 26 déc.** |
-| 13 | le relevé commun : toutes les copies du devoir, en tableau trié et filtré, l'harmonisation et sa fourchette enregistrée (migration 0220) ; la carte d'une copie garde ses questions |
+| 13 | le relevé commun : toutes les copies du devoir, en tableau trié et filtré, l'harmonisation et sa fourchette enregistrée (migration 0220) ; la carte d'une copie garde ses questions — **en ligne le 27 déc.** |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
