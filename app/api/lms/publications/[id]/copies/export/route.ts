@@ -1,9 +1,9 @@
 /**
  * POST `{ ids? }` — **le relevé en classeur** (lot 14 ; Sadik, 27 déc.
  * 2026) : les copies que l'écran montre (`ids`, ses filtres ; sans `ids`,
- * toutes), rangées par nom, avec leur correcteur et leur note harmonisée
- * sur 20 — calculée sur toutes les copies du devoir, comme à l'écran. La
- * note brute n'y est pas ; la matière en titre.
+ * toutes), rangées par nom, avec leur correcteur, leur note brute (lot 15)
+ * et la formule de leur note sur 20, la règle de l'écran — calculée sur
+ * toutes les copies du devoir. La matière en titre.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
@@ -11,8 +11,7 @@ import writeExcelFile from 'write-excel-file/node';
 import { matieres } from '@/db/schema';
 import { laFourchette, lesCopies } from '@/lib/lms/copies-corrigees';
 import { ouvrirLeReleve } from '@/lib/lms/copies-route';
-import { feuilleDuReleve, nomDuReleve, notesDuDevoir } from '@/lib/lms/releve-des-copies';
-import { pourAfficher } from '@/lib/sis/calcul';
+import { baremeDuDocument, feuilleDuReleve, nomDuReleve, notesDuDevoir, regleDuReleve } from '@/lib/lms/releve-des-copies';
 import { echec } from '@/lib/lms/reponses';
 
 export const runtime = 'nodejs';
@@ -29,15 +28,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       laFourchette(r.acteur.base, id),
       r.acteur.base.select({ nom: matieres.nom }).from(matieres).where(eq(matieres.id, r.publication.matiereId)).limit(1)
     ]);
-    const sur20 = notesDuDevoir(copies, fourchette);
+    const regle = regleDuReleve(notesDuDevoir(copies, fourchette), fourchette, baremeDuDocument(copies));
     const lignes = copies
       .filter((c) => !ids || ids.has(c.id))
-      .map((c) => {
-        const note = sur20.ok ? sur20.notes.get(c.id) : undefined;
-        return { identifiant: c.identifiant, nom: c.nom, prenom: c.prenom, classe: c.classe, correcteur: c.correcteur, note: note === undefined ? null : pourAfficher(note) };
-      });
+      .map((c) => ({ identifiant: c.identifiant, nom: c.nom, prenom: c.prenom, classe: c.classe, correcteur: c.correcteur, brute: c.retenue }));
     if (!lignes.length) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
-    const octets = await writeExcelFile([feuilleDuReleve(matiere?.nom ?? '', r.publication.titre, lignes)] as never).toBuffer();
+    const octets = await writeExcelFile([feuilleDuReleve(matiere?.nom ?? '', r.publication.titre, lignes, regle)] as never).toBuffer();
     return new NextResponse(new Uint8Array(octets), {
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

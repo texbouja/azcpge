@@ -69,7 +69,9 @@ async function main() {
     .from(copiesCorrigees)
     .innerJoin(personnes, eq(personnes.id, copiesCorrigees.personneId))
     .where(eq(copiesCorrigees.publicationId, pub.id));
-  const choisies = lignes.filter((l) => voulus.includes(sansAccent(l.nom)));
+  // Une note saisie (lot 15) n'a ni scan ni détail : elle ne se refait pas.
+  const corrigees = lignes.filter((l): l is typeof l & { c: { noeud: string; scan: string } } => !!l.c.noeud && !!l.c.scan);
+  const choisies = corrigees.filter((l) => voulus.includes(sansAccent(l.nom)));
   const manquent = voulus.filter((v) => !choisies.some((l) => sansAccent(l.nom) === v));
   if (manquent.length) throw new Error(`sans copie corrigée : ${manquent.join(', ')}`);
   const correcteurs = new Map(

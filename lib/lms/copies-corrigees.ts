@@ -22,7 +22,9 @@
 import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { baseSis } from '@/db/client';
-import { classes, copiesCorrigees, copiesDeposees, fourchettesDesCopies, inscriptions, personnes } from '@/db/schema';
+import { classes, copiesCorrigees, copiesDeposees, fourchettesDesCopies, inscriptions, modificationsDesCopies, personnes } from '@/db/schema';
+import { tousLesCours } from '@/lib/lms/cours';
+import { groupeMatiereNiveau } from '@/lib/lms/groupes';
 import { creer, dossierEnfant, lireNoeuds, nomLibre, nomPourLeDrive, sousArbre, supprimer } from '@/lib/lms/fichiers';
 import { downloadFileBlob, uploadFileBlob } from '@/lib/wopi/files';
 import { optimiserLePdf } from '@/lib/lms/optimiser-pdf';
@@ -33,7 +35,7 @@ import { copieDuReleve, pointsSaisis, type CopieDuReleve } from '@/lib/lms/relev
 type Base = ReturnType<typeof baseSis>;
 
 export class CopieRefusee extends Error {
-  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque' | 'trop_d_envois' | 'remplacement_en_attente' | 'fourchette_invalide' | 'fourchette_inversee' | 'bareme_invalide') {
+  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque' | 'trop_d_envois' | 'remplacement_en_attente' | 'fourchette_invalide' | 'fourchette_inversee' | 'bareme_invalide' | 'note_invalide' | 'eleve_inconnu' | 'deja_notee' | 'sans_detail') {
     super(code);
   }
 }
@@ -46,6 +48,8 @@ export async function personneDe(base: Base, adresse: string): Promise<{ id: str
 
 /** Une copie du relevé commun (lot 13) : son correcteur, et si c'est celui qui lit. */
 export interface CopieDuDevoir extends CopieDuReleve {
+  /** L'élève (sa fiche) : une note ne se saisit pas deux fois. */
+  eleveId: string;
   correcteur: string;
   mienne: boolean;
 }
@@ -75,7 +79,8 @@ export async function lesCopies(base: Base, publicationId: string, moi: string, 
     .innerJoin(classes, eq(classes.id, inscriptions.classeId))
     .where(inArray(inscriptions.personneId, lignes.map((l) => l.c.personneId)));
   const classeDe = new Map(lesClasses.map((c) => [c.personneId, c.classe]));
-  const presents = lire ? await noeudsPresents(lire, lignes.filter((l) => !l.c.supprimeLe).map((l) => ({ compte: l.c.compte, noeud: l.c.noeud }))) : null;
+  const avecPdf = lignes.flatMap((l) => (!l.c.supprimeLe && l.c.noeud ? [{ compte: l.c.compte, noeud: l.c.noeud }] : []));
+  const presents = lire && avecPdf.length ? await noeudsPresents(lire, avecPdf) : null;
   return lignes.map(({ c, identifiant, nom, prenom, cNom, cPrenom }) => ({
     ...copieDuReleve({
       id: c.id,
@@ -86,8 +91,12 @@ export async function lesCopies(base: Base, publicationId: string, moi: string, 
       points: c.points,
       rectifications: c.rectifications,
       aVerifier: c.aVerifier,
-      disponible: !c.supprimeLe && (presents?.has(c.noeud) ?? true)
+      noteSaisie: c.noteSaisie === null ? null : Number(c.noteSaisie),
+      proposeeSaisie: Number(c.proposee),
+      sansPdf: !c.noeud,
+      disponible: !!c.noeud && !c.supprimeLe && (presents?.has(c.noeud) ?? true)
     }),
+    eleveId: c.personneId,
     correcteur: [cNom, cPrenom].filter(Boolean).join(' '),
     mienne: c.correcteurId === moi
   }));
@@ -115,16 +124,53 @@ async function saCopie(base: Base, publicationId: string, correcteurId: string |
   return c;
 }
 
-/** **Reporter une rectification** sur une question ; vide, la question revient à la proposition. */
-export async function rectifier(base: Base, publicationId: string, correcteurId: string, id: string, question: unknown, brute: unknown): Promise<void> {
-  const c = await saCopie(base, publicationId, correcteurId, id);
-  const q = c.points.find((p) => p.question === question);
-  if (!q) throw new CopieRefusee('question_inconnue');
-  const points = pointsSaisis(brute, q.bareme);
-  if (points === undefined) throw new CopieRefusee('points_invalides');
-  const { [q.question]: _, ...autres } = c.rectifications;
-  const rectifications = points === null || points === q.points ? autres : { ...autres, [q.question]: points };
+/** Une note globale saisie : un nombre au quart de point, de 0 à 1000. `undefined` : elle ne se lit pas. Pur. */
+export function noteSaisie(brute: unknown): number | undefined {
+  if (brute === null || brute === undefined || String(brute).trim() === '') return undefined;
+  const n = Number(String(brute).trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0 || n > 1000 || Math.round(n * 4) !== n * 4) return undefined;
+  return n;
+}
+
+/** Une ligne au journal des modifications (lot 15) : le serveur seul le lit. */
+async function journaliser(base: Base, m: { publicationId: string; copieId: string; eleveId: string; auteurId: string; genre: 'saisie' | 'note' | 'questions'; avant: unknown; apres: unknown }) {
+  await base.insert(modificationsDesCopies).values({ id: crypto.randomUUID(), ...m });
+}
+
+/**
+ * **Modifier une copie** (lot 15 : tout professeur du devoir, Sadik, 27 déc.)
+ * — une copie corrigée par question reçoit ses points (`questions` : une
+ * saisie par question, vide pour rendre la question à la proposition), et
+ * son total se calcule ; une copie sans détail reçoit sa note globale
+ * (`note`). Le changement s'inscrit au journal ; rien ne change, rien ne
+ * s'inscrit.
+ */
+export async function modifierLaCopie(base: Base, publicationId: string, auteurId: string, id: string, corps: { questions?: unknown; note?: unknown }): Promise<void> {
+  const c = await saCopie(base, publicationId, null, id);
+  if (!c.points.length) {
+    const note = noteSaisie(corps.note);
+    if (note === undefined) throw new CopieRefusee('note_invalide');
+    const avant = c.noteSaisie === null ? null : Number(c.noteSaisie);
+    if (note === avant) return;
+    await base.update(copiesCorrigees).set({ noteSaisie: String(note) }).where(eq(copiesCorrigees.id, id));
+    await journaliser(base, { publicationId, copieId: id, eleveId: c.personneId, auteurId, genre: 'note', avant: { note: avant }, apres: { note } });
+    return;
+  }
+  const saisies = corps.questions && typeof corps.questions === 'object' ? (corps.questions as Record<string, unknown>) : null;
+  if (!saisies) throw new CopieRefusee('sans_detail');
+  const rectifications = { ...c.rectifications };
+  for (const [question, brute] of Object.entries(saisies)) {
+    const q = c.points.find((p) => p.question === question);
+    if (!q) throw new CopieRefusee('question_inconnue');
+    const points = pointsSaisis(brute, q.bareme);
+    if (points === undefined) throw new CopieRefusee('points_invalides');
+    if (points === null || points === q.points) delete rectifications[question];
+    else rectifications[question] = points;
+  }
+  const memes = (x: Record<string, number>, y: Record<string, number>) => Object.keys(x).length === Object.keys(y).length && Object.entries(x).every(([k, v]) => y[k] === v);
+  if (memes(rectifications, c.rectifications)) return;
   await base.update(copiesCorrigees).set({ rectifications }).where(eq(copiesCorrigees.id, id));
+  await journaliser(base, { publicationId, copieId: id, eleveId: c.personneId, auteurId, genre: 'questions', avant: c.rectifications, apres: rectifications });
 }
 
 /**
@@ -133,7 +179,7 @@ export async function rectifier(base: Base, publicationId: string, correcteurId:
  */
 export async function lireLaCopie(base: Base, publicationId: string, correcteurId: string | null, creds: StalwartCredentials, id: string): Promise<{ nom: string; octets: Uint8Array }> {
   const c = await saCopie(base, publicationId, correcteurId, id);
-  if (c.supprimeLe) throw new CopieRefusee('copie_perdue');
+  if (c.supprimeLe || !c.noeud) throw new CopieRefusee('copie_perdue');
   const [n] = await lireNoeuds(creds, c.compte, [c.noeud]);
   if (!n?.blobId) throw new CopieRefusee('copie_perdue');
   const r = await downloadFileBlob(creds, c.compte, n.blobId, n.name, 'application/pdf');
@@ -260,11 +306,24 @@ export async function deposer(
   if (remplace) {
     const c = await saCopie(base, pub.id, correcteurId, remplace);
     if (c.supprimeLe) throw new CopieRefusee('copie_perdue');
+    if (!c.scan) throw new CopieRefusee('sans_detail');
     if ((await remplacementsEnAttente(base, pub.id, c)).length) throw new CopieRefusee('remplacement_en_attente');
   }
 
-  const creds = pub.ecrire;
   const octets = await optimiserLePdf(recus);
+  const { noeud, nom } = await rangerDansCopies(base, { ...pub, dossier: pub.dossier }, octets, voulu);
+
+  const id = crypto.randomUUID();
+  await base.insert(copiesDeposees).values({ id, publicationId: pub.id, correcteurId, compte: pub.compte, noeud, nom, octetsRecus: recus.length, octets: octets.length, remplace });
+  return { id, nom, octetsRecus: recus.length, octets: octets.length, disponible: true, remplace };
+}
+
+/**
+ * Un PDF allégé, rangé dans le dossier `Copies` de la publication, sous un
+ * nom libre (`Scan (2).pdf`). Le budget des copies le compte d'abord.
+ */
+async function rangerDansCopies(base: Base, pub: PublicationDuDepot & { dossier: string }, octets: Uint8Array, voulu: string): Promise<{ noeud: string; nom: string }> {
+  const creds = pub.ecrire;
   await exigerLeBudget(base, octets.length);
   const noeuds = await sousArbre(creds, pub.compte, pub.dossier);
   const dossier = await dossierEnfant(creds, pub.compte, noeuds, pub.dossier, DOSSIER_DES_COPIES);
@@ -277,14 +336,72 @@ export async function deposer(
   });
   if (blob.size !== octets.length) throw new CopieRefusee('envoi_tronque');
   const [noeud] = await creer(creds, pub.compte, [{ name: nom, parentId: dossier, blobId: blob.blobId, type: 'application/pdf' }]);
+  return { noeud, nom };
+}
 
+// --------------------------------------------------------- les notes saisies
+
+/** Un élève à qui une note peut se saisir. */
+export interface EleveDuDevoir {
+  id: string;
+  nom: string;
+  prenom: string;
+  classe: string;
+}
+
+/** **Les élèves d'un devoir** : ceux des classes où la matière de l'espace s'enseigne à son niveau, l'année de la publication. */
+export async function elevesDuDevoir(base: Base, pub: { espace: string | null; annee: string }): Promise<EleveDuDevoir[]> {
+  if (!pub.espace) return [];
+  const cours = (await tousLesCours(base)).filter((c) => c.annee === pub.annee && groupeMatiereNiveau(c.matiereCle ?? c.matiere, c.niveau) === pub.espace);
+  const noms = [...new Set(cours.map((c) => c.classe))];
+  if (!noms.length) return [];
+  return base
+    .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, classe: classes.nom })
+    .from(inscriptions)
+    .innerJoin(classes, eq(classes.id, inscriptions.classeId))
+    .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+    .where(and(eq(inscriptions.annee, pub.annee), inArray(classes.nom, noms)))
+    .orderBy(asc(personnes.nom), asc(personnes.prenom));
+}
+
+/**
+ * **Saisir une note** (lot 15 ; Sadik, 27 déc. 2026) — pour une copie
+ * corrigée à la main ou par d'autres moyens : l'élève et sa note globale ;
+ * le scan de la copie corrigée, s'il vient, est allégé et rangé dans
+ * `Copies`, sans autre lecture. Qui saisit en est le correcteur. Un élève
+ * qui a déjà sa copie au relevé se refuse.
+ */
+export async function saisirUneNote(
+  base: Base,
+  pub: PublicationDuDepot & { espace: string | null; annee: string },
+  correcteurId: string,
+  eleveId: string,
+  brute: unknown,
+  recus: Uint8Array | null
+): Promise<string> {
+  const note = noteSaisie(brute);
+  if (note === undefined) throw new CopieRefusee('note_invalide');
+  const eleve = (await elevesDuDevoir(base, pub)).find((e) => e.id === eleveId);
+  if (!eleve) throw new CopieRefusee('eleve_inconnu');
+  const [deja] = await base.select({ id: copiesCorrigees.id }).from(copiesCorrigees).where(and(eq(copiesCorrigees.publicationId, pub.id), eq(copiesCorrigees.personneId, eleveId)));
+  if (deja) throw new CopieRefusee('deja_notee');
+  let noeud: string | null = null;
+  let octets: number | null = null;
+  if (recus?.length) {
+    if (!pub.dossier) throw new CopieRefusee('sans_dossier');
+    const alleges = await optimiserLePdf(recus);
+    noeud = (await rangerDansCopies(base, { ...pub, dossier: pub.dossier }, alleges, nomPourLeDrive(`${eleve.nom} ${eleve.prenom}${SUFFIXE_CORRIGE}`))).noeud;
+    octets = alleges.length;
+  }
   const id = crypto.randomUUID();
-  await base.insert(copiesDeposees).values({ id, publicationId: pub.id, correcteurId, compte: pub.compte, noeud, nom, octetsRecus: recus.length, octets: octets.length, remplace });
-  return { id, nom, octetsRecus: recus.length, octets: octets.length, disponible: true, remplace };
+  await base.insert(copiesCorrigees).values({ id, publicationId: pub.id, personneId: eleveId, correcteurId, compte: pub.compte, noeud, scan: null, points: [], proposee: String(note), noteSaisie: String(note), octets });
+  await journaliser(base, { publicationId: pub.id, copieId: id, eleveId, auteurId: correcteurId, genre: 'saisie', avant: null, apres: { note, pdf: !!noeud } });
+  return id;
 }
 
 /** Les scans déposés sur une copie corrigée, pas encore recorrigés : celui qu'elle porte est déjà fait. */
-async function remplacementsEnAttente(base: Base, publicationId: string, c: { id: string; scan: string }) {
+async function remplacementsEnAttente(base: Base, publicationId: string, c: { id: string; scan: string | null }) {
+  if (!c.scan) return [];
   return base
     .select({ id: copiesDeposees.id, noeud: copiesDeposees.noeud, compte: copiesDeposees.compte })
     .from(copiesDeposees)
@@ -300,12 +417,14 @@ async function remplacementsEnAttente(base: Base, publicationId: string, c: { id
 export async function retirerLaCopie(base: Base, pub: PublicationDuDepot, correcteurId: string, id: string): Promise<void> {
   const c = await saCopie(base, pub.id, correcteurId, id);
   const attente = await remplacementsEnAttente(base, pub.id, c);
-  await supprimer(pub.ecrire, c.compte, [...new Set([c.noeud, c.scan, ...attente.map((d) => d.noeud)])]);
+  const fichiers = [...new Set([c.noeud, c.scan, ...attente.map((d) => d.noeud)])].filter((n): n is string => !!n);
+  if (fichiers.length) await supprimer(pub.ecrire, c.compte, fichiers);
   if (attente.length) await base.delete(copiesDeposees).where(inArray(copiesDeposees.id, attente.map((d) => d.id)));
-  await base
-    .update(copiesDeposees)
-    .set({ supprimeLe: new Date() })
-    .where(and(eq(copiesDeposees.publicationId, pub.id), eq(copiesDeposees.noeud, c.scan), isNull(copiesDeposees.supprimeLe)));
+  if (c.scan)
+    await base
+      .update(copiesDeposees)
+      .set({ supprimeLe: new Date() })
+      .where(and(eq(copiesDeposees.publicationId, pub.id), eq(copiesDeposees.noeud, c.scan), isNull(copiesDeposees.supprimeLe)));
   await base.delete(copiesCorrigees).where(eq(copiesCorrigees.id, c.id));
 }
 

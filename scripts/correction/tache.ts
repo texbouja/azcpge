@@ -251,9 +251,11 @@ async function main() {
         ? 'la copie remplacée a été retirée'
         : remplacee && remplacee.personneId !== verdict.eleve.id
           ? "l'élève reconnu n'est pas celui de la copie remplacée"
-          : deja && deja.scan !== k.scan.id && deja.id !== remplacee?.id
-            ? 'élève déjà corrigé dans un autre scan'
-            : null;
+          : deja && !deja.scan
+            ? 'élève déjà noté, par une note saisie'
+            : deja && deja.scan !== k.scan.id && deja.id !== remplacee?.id
+              ? 'élève déjà corrigé dans un autre scan'
+              : null;
     if (refus) {
       writeFileSync(path.join(k.travail, 'etat'), `a-reprendre : ${refus}\n`);
       console.log(`  ! ${k.correcteur} — ${k.nom} : ${refus}`);
@@ -299,7 +301,7 @@ async function main() {
     }
     await rangerLOriginal(base, k.creds, k.compte, pub.id, k.scan.id);
     // L'original de la copie remplacée s'en va, et son dépôt ne pèse plus.
-    if (remplacee && remplacee.scan !== k.scan.id) {
+    if (remplacee?.scan && remplacee.scan !== k.scan.id) {
       await supprimer(k.creds, k.compte, [remplacee.scan]);
       await base
         .update(copiesDeposees)

@@ -296,3 +296,13 @@ garde (moins de 10 Mo, allégé) : seule la borne de l'envoi monte.
   réglage de l'écran, ou celle du devoir ?
   **Réponse** : celle du devoir, enregistrée, commune à ses correcteurs —
   l'export pourra la reprendre.
+- **Contradiction** (lot 15) : le lot 13 réservait la rectification au
+  correcteur de la copie ; les copies se rendent classe par classe, et
+  le professeur de la classe règle la réclamation. Sadik, 27 déc. : tout
+  professeur du devoir change toute note, en l'enregistrant, sous un
+  journal tenu par le serveur.
+- **Contradiction** (lot 15) : le relevé du lot 14 taisait la note brute ;
+  l'administration le vérifie contre les copies. Sadik, 27 déc. : la note
+  brute y revient, et la note sur 20 y est une formule. Une formule qui
+  lirait l'étendue des seules lignes livrées fausserait un relevé filtré :
+  l'étendue du devoir entier s'écrit en tête, en paramètre.

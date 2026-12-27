@@ -2,15 +2,16 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Clock, Download, Eye, FileDown, Loader2, RefreshCw, Search, Trash2, Upload, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Clock, Download, Eye, FileDown, Loader2, Plus, RefreshCw, Save, Search, Trash2, Upload, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { LecturePdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { ImportDeCopies } from "@/components/lms/import-de-copies";
+import { AjoutDeNotes } from "@/components/lms/ajout-de-notes";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { tailleAffichee } from "@/lib/lms/affichage";
-import type { CopieDuDevoir, Depot, Fourchette } from "@/lib/lms/copies-corrigees";
+import type { CopieDuDevoir, Depot, EleveDuDevoir, Fourchette } from "@/lib/lms/copies-corrigees";
 import { useEtatDeLEcran, useListeDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { etendue, pourAfficher, type Copie } from "@/lib/sis/calcul";
 import { cn } from "@/lib/utils";
@@ -29,9 +30,14 @@ import { baremeDuDocument, notesDuDevoir, type QuestionDuReleve } from "@/lib/lm
  * comme la saisie des notes du SIS — tri par élève ou par note, *Tri par
  * classe*, filtres *Correcteur* et *Classe*, tout dans l'adresse ; la note
  * harmonisée sur 20 a sa colonne, sous la fourchette du devoir. Une ligne
- * s'ouvre sur la carte de la copie : ses questions, que seul son correcteur
- * rectifie. L'ordre se fige au tri et à chaque relecture : une ligne ne
- * s'échappe pas pendant qu'on rectifie.
+ * s'ouvre sur la carte de la copie : ses questions. L'ordre se fige au tri
+ * et à chaque relecture : une ligne ne s'échappe pas pendant qu'on rectifie.
+ *
+ * **Les notes saisies** (lot 15) : *Ajouter des notes* pose l'élève et sa
+ * note globale, avec ou sans le scan de la copie corrigée. Tout professeur
+ * qui écrit la publication change toute note — les points par question, ou
+ * la note globale d'une note saisie — et l'**enregistre** ; le serveur en
+ * tient le journal.
  */
 const nombre = (n: number) => String(n).replace(".", ",");
 
@@ -41,6 +47,10 @@ interface Etat {
   deposer: boolean;
   fourchette: Fourchette;
   reglerLaFourchette: boolean;
+  /** Il change toute note (lot 15). */
+  modifier: boolean;
+  /** Les élèves du devoir, à qui une note se saisit. */
+  eleves: EleveDuDevoir[];
 }
 
 /** Une borne lue d'un champ : vide ou illisible → `null`. */
@@ -58,6 +68,9 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [lue, setLue] = useState<CopieDuDevoir | null>(null);
   const [importOuvert, setImport] = useState(false);
+  const [ajoutOuvert, setAjout] = useState(false);
+  /** La carte ouverte porte des changements non enregistrés. */
+  const [sale, setSale] = useState(false);
   const [aRemplacer, setARemplacer] = useState<CopieDuDevoir | null>(null);
   const { dialogProps, confirm } = useConfirmDialog();
   const [ouverte, setOuverte] = useState<string | null>(null);
@@ -76,7 +89,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
 
   const charger = useCallback(async () => {
     const r = await apiFetch(base, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
-    const lu = r?.ok ? ((await r.json()) as Etat) : { copies: [], depots: [], deposer: false, fourchette: { min: null, max: null, bareme: null }, reglerLaFourchette: false };
+    const lu = r?.ok ? ((await r.json()) as Etat) : { copies: [], depots: [], deposer: false, fourchette: { min: null, max: null, bareme: null }, reglerLaFourchette: false, modifier: false, eleves: [] };
     setEtat(lu);
     setReglage(reglageDe(lu.fourchette));
     setLecture((n) => n + 1);
@@ -88,6 +101,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
 
   const copies = useMemo(() => etat?.copies ?? [], [etat]);
   const bareme = useMemo(() => baremeDuDocument(copies), [copies]);
+  const baremeEffectif = borne(reglage.bareme) ?? bareme;
   // **L'harmonisation**, sur toutes les copies du devoir : la règle commune de la saisie des notes, celle de l'export.
   const lesCopies = useMemo<Copie[]>(() => copies.map((c) => ({ personneId: c.id, valeur: c.retenue, absent: false, sur20Fixee: null })), [copies]);
   const sur20 = useMemo(() => notesDuDevoir(copies, { min: borne(reglage.min), max: borne(reglage.max), bareme: borne(reglage.bareme) }), [copies, reglage]);
@@ -151,23 +165,29 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
     setReglage(reglageDe(fourchette));
   };
 
-  const rectifier = async (c: CopieDuDevoir, q: QuestionDuReleve, brute: string) => {
-    const avant = q.rectifiee ?? q.proposee;
-    const lue = brute.trim() === "" ? null : Number(brute.trim().replace(",", "."));
-    if (lue === avant || (lue === null && q.rectifiee === null)) return;
+  /** **Enregistrer une copie** : ses points par question, ou la note globale d'une note saisie. */
+  const enregistrer = async (c: CopieDuDevoir, corps: { questions: Record<string, string> } | { note: string }): Promise<boolean> => {
     const r = await apiFetch(`${base}/${encodeURIComponent(c.id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ question: q.question, points: brute.trim() })
+      body: JSON.stringify(corps)
     }).catch(() => null);
     if (!r?.ok) {
       const e = r ? ((await r.json().catch(() => ({}))) as { error?: string }) : {};
       setErreur(e.error ?? "indisponible");
-      return;
+      return false;
     }
     setErreur(null);
     const { copie } = (await r.json()) as { copie: CopieDuDevoir | null };
     if (copie) setCopies((l) => (l ?? []).map((x) => (x.id === copie.id ? copie : x)));
+    return true;
+  };
+
+  /** Ouvrir ou fermer une carte ; des changements non enregistrés se confirment avant de partir. */
+  const basculer = async (id: string) => {
+    if (sale && !(await confirm({ title: t("copies_abandonner"), message: t("copies_abandonner_message"), confirmText: t("copies_abandonner"), variant: "destructive" }))) return;
+    setSale(false);
+    setOuverte(ouverte === id ? null : id);
   };
 
   const pdfDe = async (c: CopieDuDevoir): Promise<Blob> => {
@@ -258,6 +278,16 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
             {t("copies_importer")}
           </button>
         )}
+        {etat.deposer && etat.eleves.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setAjout(true)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-2.5 text-sm hover:bg-muted"
+          >
+            <Plus className="h-4 w-4" />
+            {t("copies_ajouter_notes")}
+          </button>
+        )}
         {copies.length > 0 && (
         <button
           type="button"
@@ -290,6 +320,16 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
           onFermer={(importees) => {
             setImport(false);
             if (importees) void charger();
+          }}
+        />
+      )}
+      {ajoutOuvert && (
+        <AjoutDeNotes
+          adresse={base}
+          eleves={etat.eleves.filter((e) => !copies.some((c) => c.eleveId === e.id))}
+          onFermer={(ajoutees: number) => {
+            setAjout(false);
+            if (ajoutees) void charger();
           }}
         />
       )}
@@ -426,7 +466,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                       )}
                       <tr className={cn("border-t border-border", ouverteIci && "bg-muted/30")}>
                         <td className="max-w-0 px-2 py-1 sm:px-3">
-                          <button type="button" onClick={() => setOuverte(ouverteIci ? null : c.id)} aria-expanded={ouverteIci} className="flex w-full min-w-0 items-center gap-1.5 text-left">
+                          <button type="button" onClick={() => void basculer(c.id)} aria-expanded={ouverteIci} className="flex w-full min-w-0 items-center gap-1.5 text-left">
                             <ChevronDown className={cn("h-4 w-4 flex-none text-muted-foreground transition-transform", !ouverteIci && "-rotate-90")} />
                             <span className="min-w-0">
                               <span className="block truncate">
@@ -452,7 +492,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                                 <AlertTriangle className="h-4 w-4" />
                               </span>
                             )}
-                            {c.disponible ? (
+                            {c.sansPdf ? null : c.disponible ? (
                               <>
                                 <button
                                   type="button"
@@ -485,25 +525,24 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                           title={rectifiee ? t("copies_proposee", { note: nombre(c.proposee) }) : undefined}
                         >
                           {nombre(c.retenue)}
-                          <span className="text-xs font-normal text-muted-foreground">/{nombre(c.bareme)}</span>
+                          {(c.saisie ? baremeEffectif : c.bareme) > 0 && <span className="text-xs font-normal text-muted-foreground">/{nombre(c.saisie ? baremeEffectif : c.bareme)}</span>}
                         </td>
                         <td className="whitespace-nowrap px-2 py-1 text-end font-medium tabular-nums sm:px-3">{vingt === undefined ? "" : nombre(pourAfficher(vingt))}</td>
                       </tr>
                       {ouverteIci && (
                         <tr className="bg-muted/30">
                           <td colSpan={6} className="px-2 pb-3 pt-1 sm:px-3">
-                            <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1.5">
-                              {c.questions.map((q) => (
-                                <Question
-                                  key={`${q.question}:${q.rectifiee ?? ""}`}
-                                  q={q}
-                                  titre={t("copies_proposee", { note: nombre(q.proposee) })}
-                                  figee={!c.mienne}
-                                  onRectifier={(brute) => void rectifier(c, q, brute)}
-                                />
-                              ))}
+                            <CarteDeLaCopie
+                              key={`${c.id}:${c.retenue}:${c.questions.map((q) => q.rectifiee ?? "").join(",")}`}
+                              copie={c}
+                              bareme={baremeEffectif}
+                              figee={!etat.modifier}
+                              onSale={setSale}
+                              onEnregistrer={(corps) => enregistrer(c, corps)}
+                            >
                               {etat.deposer && c.mienne && (
-                                <div className="col-span-full flex flex-wrap justify-end gap-2 pt-1">
+                                <>
+                                  {!c.saisie && (
                                   <button
                                     type="button"
                                     onClick={() => void remplacer(c)}
@@ -514,6 +553,7 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                                     <RefreshCw className="h-4 w-4" />
                                     {t("copies_remplacer")}
                                   </button>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => void retirerLaCopie(c)}
@@ -522,9 +562,9 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
                                     <Trash2 className="h-4 w-4" />
                                     {t("copies_retirer_copie")}
                                   </button>
-                                </div>
+                                </>
                               )}
-                            </div>
+                            </CarteDeLaCopie>
                           </td>
                         </tr>
                       )}
@@ -569,15 +609,104 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
   );
 }
 
-function Question({ q, titre, figee, onRectifier }: { q: QuestionDuReleve; titre: string; figee: boolean; onRectifier: (brute: string) => void }) {
-  const [saisie, setSaisie] = useState(q.rectifiee === null ? "" : nombre(q.rectifiee));
-  const points = q.rectifiee ?? q.proposee;
+/**
+ * **La carte d'une copie** : ses questions, ou la note globale d'une note
+ * saisie. Les changements attendent *Enregistrer* ; la carte se refait
+ * à neuf (sa `key`) quand la copie enregistrée revient du serveur.
+ */
+function CarteDeLaCopie({
+  copie: c,
+  bareme,
+  figee,
+  onSale,
+  onEnregistrer,
+  children
+}: {
+  copie: CopieDuDevoir;
+  /** Le barème du devoir, pour une note saisie. */
+  bareme: number;
+  figee: boolean;
+  onSale: (sale: boolean) => void;
+  onEnregistrer: (corps: { questions: Record<string, string> } | { note: string }) => Promise<boolean>;
+  children?: React.ReactNode;
+}) {
+  const t = useTranslations("lms");
+  const depart = (q: QuestionDuReleve) => (q.rectifiee === null ? "" : nombre(q.rectifiee));
+  const [saisies, setSaisies] = useState<Record<string, string>>(() => Object.fromEntries(c.questions.map((q) => [q.question, depart(q)])));
+  const [note, setNote] = useState(nombre(c.retenue));
+  const [occupe, setOccupe] = useState(false);
+  const changees = c.saisie
+    ? note.trim() !== nombre(c.retenue)
+    : c.questions.some((q) => (saisies[q.question] ?? "").trim() !== depart(q));
+  useEffect(() => onSale(changees), [changees, onSale]);
+
+  const envoyer = async () => {
+    setOccupe(true);
+    const corps = c.saisie
+      ? { note: note.trim() }
+      : { questions: Object.fromEntries(c.questions.filter((q) => (saisies[q.question] ?? "").trim() !== depart(q)).map((q) => [q.question, (saisies[q.question] ?? "").trim()])) };
+    const ok = await onEnregistrer(corps);
+    setOccupe(false);
+    if (ok) onSale(false);
+  };
+
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1.5">
+      {c.saisie ? (
+        <label className="col-span-2 flex items-center gap-1.5 rounded border border-primary/40 px-1.5 py-0.5 text-xs tabular-nums" title={t("copies_proposee", { note: nombre(c.proposee) })}>
+          <span className="flex-none font-medium">{t("copies_note_globale")}</span>
+          <input
+            aria-label={t("copies_note_globale")}
+            inputMode="decimal"
+            value={note}
+            readOnly={figee}
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && changees) void envoyer();
+            }}
+            className={cn("h-7 w-16 min-w-0 rounded border border-input bg-background px-1 text-right text-base sm:text-xs", figee && "border-transparent bg-transparent")}
+          />
+          {bareme > 0 && <span className="text-muted-foreground">/{nombre(bareme)}</span>}
+        </label>
+      ) : (
+        c.questions.map((q) => (
+          <Question
+            key={q.question}
+            q={q}
+            saisie={saisies[q.question] ?? ""}
+            titre={t("copies_proposee", { note: nombre(q.proposee) })}
+            figee={figee}
+            onChange={(v) => setSaisies((m) => ({ ...m, [q.question]: v }))}
+          />
+        ))
+      )}
+      <div className="col-span-full flex flex-wrap justify-end gap-2 pt-1">
+        {!figee && (
+          <button
+            type="button"
+            onClick={() => void envoyer()}
+            disabled={!changees || occupe}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-2.5 text-sm text-primary-foreground disabled:opacity-40"
+          >
+            {occupe ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {t("copies_enregistrer")}
+          </button>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Question({ q, saisie, titre, figee, onChange }: { q: QuestionDuReleve; saisie: string; titre: string; figee: boolean; onChange: (brute: string) => void }) {
+  const lue = saisie.trim() === "" ? null : Number(saisie.trim().replace(",", "."));
+  const points = lue ?? q.proposee;
   return (
     <label
       title={titre}
       className={cn(
         "flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs tabular-nums",
-        q.rectifiee !== null ? "border-primary" : points === q.bareme ? "border-emerald-600/40" : points === 0 ? "border-red-600/40" : "border-amber-600/40"
+        saisie.trim() !== "" ? "border-primary" : points === q.bareme ? "border-emerald-600/40" : points === 0 ? "border-red-600/40" : "border-amber-600/40"
       )}
     >
       <span className="w-8 flex-none font-medium">{q.question}</span>
@@ -586,18 +715,13 @@ function Question({ q, titre, figee, onRectifier }: { q: QuestionDuReleve; titre
         value={saisie}
         placeholder={nombre(q.proposee)}
         readOnly={figee}
-        onChange={(e) => setSaisie(e.target.value)}
-        onBlur={() => !figee && onRectifier(saisie)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
+        onChange={(e) => onChange(e.target.value)}
         className={cn("h-7 w-12 min-w-0 rounded border border-input bg-background px-1 text-right text-base sm:w-10 sm:text-xs", figee && "border-transparent bg-transparent")}
       />
       <span className="text-muted-foreground">/{nombre(q.bareme)}</span>
     </label>
   );
 }
-
 
 function BoutonDeTri({ libelle, sens, titre, onClick }: { libelle: string; sens: "asc" | "desc" | null; titre: string; onClick: () => void }) {
   const Icone = sens === "asc" ? ArrowUp : sens === "desc" ? ArrowDown : ArrowUpDown;

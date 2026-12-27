@@ -8,9 +8,12 @@
  *   (encodé). Il est allégé, puis rangé dans le dossier `Copies` de la
  *   publication. Un fichier par requête. Avec `?remplace=<copie>`, le scan
  *   remplace celui d'une copie corrigée, que la tâche refait (lot 10).
+ *   Avec `?eleve=<id>&note=<n>`, une **note saisie** (lot 15) : le corps,
+ *   facultatif, est le scan de la copie corrigée — allégé, sans lecture.
+ *   Ces envois passent par cette route, que nginx ouvre à 150 Mo.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { deposer, laFourchette, lesCopies, sesDepots } from '@/lib/lms/copies-corrigees';
+import { deposer, elevesDuDevoir, laFourchette, lesCopies, saisirUneNote, sesDepots } from '@/lib/lms/copies-corrigees';
 import { ouvrirLeReleve } from '@/lib/lms/copies-route';
 import { PdfRefuse } from '@/lib/lms/optimiser-pdf';
 import { echec } from '@/lib/lms/reponses';
@@ -29,12 +32,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const r = await ouvrirLeReleve(request, id);
     if ('reponse' in r) return r.reponse;
-    const [copies, depots, fourchette] = await Promise.all([
+    const [copies, depots, fourchette, eleves] = await Promise.all([
       lesCopies(r.acteur.base, id, r.correcteur.id, r.acteur.creds),
       sesDepots(r.acteur.base, id, r.correcteur.id, r.acteur.creds),
-      laFourchette(r.acteur.base, id)
+      laFourchette(r.acteur.base, id),
+      r.depot ? elevesDuDevoir(r.acteur.base, r.publication) : Promise.resolve([])
     ]);
-    return NextResponse.json({ copies, depots, deposer: r.depot !== null, fourchette, reglerLaFourchette: r.ecrire });
+    return NextResponse.json({ copies, depots, deposer: r.depot !== null, fourchette, reglerLaFourchette: r.ecrire, modifier: r.ecrire, eleves });
   } catch (error) {
     return echec(error);
   }
@@ -50,6 +54,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (longueur > MAX_OCTETS) return NextResponse.json({ error: 'trop_lourd' }, { status: 413 });
     const recus = new Uint8Array(await request.arrayBuffer());
     if (recus.length > MAX_OCTETS) return NextResponse.json({ error: 'trop_lourd' }, { status: 413 });
+    const eleve = request.nextUrl.searchParams.get('eleve');
+    if (eleve) {
+      const copie = await saisirUneNote(r.acteur.base, { ...r.depot, espace: r.publication.espace, annee: r.publication.annee }, r.correcteur.id, eleve, request.nextUrl.searchParams.get('note'), recus.length ? recus : null);
+      await tracer({ sujet: r.acteur.adresse, role: r.role, genre: 'ecriture', objet: 'copie_corrigee', objetId: copie, detail: `note saisie${recus.length ? ', avec sa copie' : ''}` });
+      return NextResponse.json({ copie });
+    }
     const nom = decodeURIComponent(request.headers.get('x-nom-fichier') ?? '');
     const remplace = request.nextUrl.searchParams.get('remplace') || null;
     const depot = await deposer(r.acteur.base, r.depot, r.correcteur.id, nom, recus, remplace);

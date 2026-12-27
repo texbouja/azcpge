@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copieDuReleve, feuilleDuReleve, nomDuReleve, notesDuDevoir, pointsSaisis } from '@/lib/lms/releve-des-copies';
+import { copieDuReleve, feuilleDuReleve, nomDuReleve, notesDuDevoir, pointsSaisis, regleDuReleve } from '@/lib/lms/releve-des-copies';
 
 const copie = (id: string, nom: string, classe: string | null, rectifications: Record<string, number> = {}) =>
   copieDuReleve({
@@ -25,6 +25,11 @@ describe('le relevé des copies corrigées', () => {
     expect(c.questions.map((q) => q.rectifiee)).toEqual([null, 2.25]);
   });
 
+  it('tient une note saisie : sans question, la note globale fait la note', () => {
+    const c = copieDuReleve({ id: '9', identifiant: null, nom: 'N', prenom: 'P', classe: 'MP1', points: [], rectifications: {}, aVerifier: [], noteSaisie: 14.5, proposeeSaisie: 12, sansPdf: true });
+    expect([c.saisie, c.proposee, c.retenue, c.bareme, c.sansPdf]).toEqual([true, 12, 14.5, 0, true]);
+  });
+
   it('lit une saisie au quart de point, dans le barème de la question', () => {
     expect(pointsSaisis('', 3)).toBeNull();
     expect(pointsSaisis('2,5', 3)).toBe(2.5);
@@ -35,17 +40,34 @@ describe('le relevé des copies corrigées', () => {
     expect(pointsSaisis('x', 3)).toBeUndefined();
   });
 
-  it('livre la matière en titre, puis code, nom, classe, devoir, correcteur et note sur 20, rangés par nom', () => {
-    const ligne = (nom: string, prenom: string, note: number | null) => ({ identifiant: `I${nom}`, nom, prenom, classe: 'MP1', correcteur: 'HAMANI', note });
-    const f = feuilleDuReleve('Mathématiques', 'DS 6', [ligne('Z', 'A', 12.5), ligne('B', 'C', null), ligne('B', 'A', 8)]);
+  it('livre la matière, la règle, puis les copies rangées par nom avec leur note brute et la formule sur 20', () => {
+    const ligne = (nom: string, prenom: string, brute: number) => ({ identifiant: `I${nom}`, nom, prenom, classe: 'MP1', correcteur: 'HAMANI', brute });
+    const f = feuilleDuReleve('Mathématiques', 'DS 6', [ligne('Z', 'A', 60), ligne('B', 'C', 20), ligne('B', 'A', 40)], { mode: 'bareme', bareme: 80 });
     expect(f.sheet).toBe('DS 6');
     expect(f.data[0][0]?.value).toBe('Mathématiques');
-    expect(f.data[2].map((c) => c?.value)).toEqual(['CODE INSCRIPTION', 'NOM', 'PRENOM', 'Classe', 'DEVOIR', 'CORRECTEUR', 'NOTE']);
-    expect(f.data.slice(3).map((l) => l.map((c) => c?.value ?? null))).toEqual([
-      ['IB', 'B', 'A', 'MP1', 'DS 6', 'HAMANI', 8],
-      ['IB', 'B', 'C', 'MP1', 'DS 6', 'HAMANI', null],
-      ['IZ', 'Z', 'A', 'MP1', 'DS 6', 'HAMANI', 12.5]
+    expect([f.data[1][0]?.value, f.data[1][6]?.value]).toEqual(['Barème', 80]);
+    expect(f.data[3].map((c) => c?.value)).toEqual(['CODE INSCRIPTION', 'NOM', 'PRENOM', 'Classe', 'DEVOIR', 'CORRECTEUR', 'NOTE BRUTE', 'NOTE']);
+    expect(f.data.slice(4).map((l) => l.map((c) => c?.value ?? null))).toEqual([
+      ['IB', 'B', 'A', 'MP1', 'DS 6', 'HAMANI', 40, '=ROUND(G5*20/$G$2,2)'],
+      ['IB', 'B', 'C', 'MP1', 'DS 6', 'HAMANI', 20, '=ROUND(G6*20/$G$2,2)'],
+      ['IZ', 'Z', 'A', 'MP1', 'DS 6', 'HAMANI', 60, '=ROUND(G7*20/$G$2,2)']
     ]);
+    expect(f.stickyRowsCount).toBe(4);
+  });
+
+  it("harmonise depuis l'étendue du devoir entier, pas celle des lignes livrées", () => {
+    const copies = [
+      { id: 'a', retenue: 20, bareme: 100 },
+      { id: 'b', retenue: 50, bareme: 100 },
+      { id: 'c', retenue: 80, bareme: 100 }
+    ];
+    const f = { min: 6, max: 18, bareme: null };
+    const regle = regleDuReleve(notesDuDevoir(copies, f), f, 100);
+    expect(regle).toEqual({ mode: 'harmonisation', brutMin: 20, brutMax: 80, min: 6, max: 18 });
+    const feuille = feuilleDuReleve('M', 'DS', [{ identifiant: null, nom: 'B', prenom: 'B', classe: null, correcteur: 'X', brute: 50 }], regle);
+    expect(feuille.data[7][7]?.value).toBe('=ROUND($G$4+(G8-$G$2)*($G$5-$G$4)/($G$3-$G$2),2)');
+    // Ni barème ni fourchette : la note sur 20 ne se calcule pas, la formule non plus.
+    expect(regleDuReleve(notesDuDevoir([{ id: 'a', retenue: 4, bareme: 0 }], { min: null, max: null, bareme: null }), { min: null, max: null, bareme: null }, 0)).toBeNull();
   });
 
   it('nomme le fichier du devoir', () => {

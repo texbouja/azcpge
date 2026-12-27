@@ -131,6 +131,7 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 12 | deux livrets dans un scan : le dépôt des copies reçoit jusqu'à 150 Mo, sur sa seule route — **en ligne le 26 déc.** |
 | 13 | le relevé commun : toutes les copies du devoir, en tableau trié et filtré, l'harmonisation et sa fourchette enregistrée (migration 0220) ; la carte d'une copie garde ses questions — **en ligne le 27 déc.** |
 | 14 | le barème du devoir, réglable (migration 0221) ; le relevé exporté : les copies montrées, leur correcteur et leur note sur 20, la matière en titre — **en ligne le 27 déc.** |
+| 15 | les notes saisies : *Ajouter des notes*, avec ou sans la copie corrigée ; toute note se change par tout professeur du devoir, à l'enregistrement, et s'inscrit au journal ; le relevé porte la note brute et la formule de la note sur 20 (migration 0222) |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -364,6 +365,40 @@ déploiement qui s'en sert.
   copies que l'écran montre (ses filtres), rangées par nom d'élève ; la
   note se calcule sur toutes les copies du devoir, comme à l'écran, par
   la même fonction (`notesDuDevoir`). Le fichier porte le nom du devoir.
+
+### Le lot 15, tel que posé (27 déc.)
+
+- **Des professeurs corrigent à la main**, ou par leurs propres moyens
+  (Sadik, 27 déc.) : *Ajouter des notes*, à côté d'*Importer des
+  copies*, ouvre une fenêtre d'une ligne par élève — son nom trouvé en le
+  tapant, parmi les élèves des classes du devoir qui n'ont pas encore de
+  copie ; sa note globale, **brute, sur le barème du devoir**, comme les
+  autres ; `+` pour une ligne de plus. Le scan de la copie corrigée vient
+  s'il veut : allégé, rangé dans `Copies`, sans aucune lecture.
+- **Une telle copie n'a pas de détail** : sa note globale se change dans
+  sa carte. Une copie corrigée par question garde ses points, éditables,
+  et son total calculé. Une note saisie n'a ni scan d'origine ni
+  remplacement ; elle se retire comme une autre. En base : `scan` et
+  `noeud` deviennent facultatifs, `note_saisie` porte la note (migration
+  0222, additive, avant la bascule).
+- **Tout professeur qui écrit la publication change toute note** (Sadik,
+  27 déc. : les copies se rendent dans chaque classe, et une réclamation
+  se règle là) — ce qui revient sur le choix du lot 13. Remplacer le scan
+  et retirer la copie restent à son correcteur. Un changement attend
+  *Enregistrer* ; quitter une carte qui en porte se confirme.
+- **Le journal des modifications** (`modifications_des_copies`) : une
+  note saisie, une note changée, des points changés — avant, après, qui,
+  quand. Le serveur seul le tient ; sans clé étrangère, il survit à la
+  copie retirée.
+- **Le relevé porte la note brute** (Sadik, 27 déc. : l'administration le
+  vérifie contre les copies), et la colonne `NOTE` **la formule** de la
+  note sur 20, selon la règle de l'écran : `ROUND(brute × 20 / barème ; 2)`,
+  ou l'harmonisation affine, de l'étendue brute vers la fourchette. Ses
+  paramètres sont en tête, chacun dans sa cellule, sous la colonne de la
+  note brute, et l'étendue y est **celle du devoir entier** : un relevé
+  filtré sur un correcteur ou une classe garde les notes de l'écran. Sans
+  règle (ni barème ni fourchette, ou toutes les copies à la même note), la
+  colonne reste vide.
 
 ## 6. À savoir
 

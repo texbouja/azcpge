@@ -66,7 +66,7 @@ export async function rangerLOriginal(base: Base, ecrire: StalwartCredentials, l
 
 /** **Supprimer les originaux** d'un devoir : leur dossier, et leurs lignes de dépôt marquées. Rend leur nombre. */
 export async function supprimerLesOriginaux(base: Base, ecrire: StalwartCredentials, lmsId: string, publicationId: string): Promise<number> {
-  const scans = (await base.select({ scan: copiesCorrigees.scan }).from(copiesCorrigees).where(eq(copiesCorrigees.publicationId, publicationId))).map((c) => c.scan);
+  const scans = (await base.select({ scan: copiesCorrigees.scan }).from(copiesCorrigees).where(eq(copiesCorrigees.publicationId, publicationId))).flatMap((c) => (c.scan ? [c.scan] : []));
   const [l] = await base.select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, cleDuDevoir(publicationId))).limit(1);
   if (l) await supprimer(ecrire, lmsId, [l.noeud]);
   await base.delete(lmsDossiers).where(eq(lmsDossiers.cle, cleDuDevoir(publicationId)));

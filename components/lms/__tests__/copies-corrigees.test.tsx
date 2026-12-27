@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { copieDuReleve } from '@/lib/lms/releve-des-copies';
 
 /**
@@ -16,28 +16,42 @@ vi.mock('@/hooks/use-etat-de-l-ecran', () => ({
   useEtatDeLEcran: (_cle: string, defaut = '') => useState(defaut),
   useListeDeLEcran: () => useState<string[]>([])
 }));
-const copie = (id: string, nom: string, prenom: string, points: number, classe: string, correcteur: string, mienne: boolean) => ({
-  ...copieDuReleve({ id, identifiant: null, nom, prenom, classe, points: [{ question: 'P1', points, bareme: 10 }], rectifications: {}, aVerifier: [] }),
+const copie = (id: string, nom: string, prenom: string, points: number, classe: string, correcteur: string, mienne: boolean, saisie = false) => ({
+  ...copieDuReleve({ id, identifiant: null, nom, prenom, classe, points: saisie ? [] : [{ question: 'P1', points, bareme: 10 }], rectifications: {}, aVerifier: [], noteSaisie: saisie ? points : null, sansPdf: saisie }),
+  eleveId: `e${id}`,
   correcteur,
   mienne
 });
+const appels: Array<{ url: string; init?: RequestInit }> = [];
 vi.mock('@/lib/browser-navigation', () => ({
-  apiFetch: vi.fn(
+  apiFetch: vi.fn(async (url: string, init?: RequestInit) => {
+    appels.push({ url, init });
+    if (init?.method === 'PATCH') return new Response(JSON.stringify({ copie: null }));
+    return lecture();
+  })
+}));
+const lecture = vi.fn(
     async () =>
       new Response(
         JSON.stringify({
-          copies: [copie('1', 'ÉLÈVE', 'Amine', 4, 'MP1', 'MOI Prof', true), copie('2', 'AUTRE', 'Chahd', 8, 'MP1', 'MOI Prof', true), copie('3', 'TROISIÈME', 'Ilyas', 6, 'MP2', 'COLLÈGUE Prof', false)],
+          copies: [
+            copie('1', 'ÉLÈVE', 'Amine', 4, 'MP1', 'MOI Prof', true),
+            copie('2', 'AUTRE', 'Chahd', 8, 'MP1', 'MOI Prof', true),
+            copie('3', 'TROISIÈME', 'Ilyas', 6, 'MP2', 'COLLÈGUE Prof', false),
+            copie('4', 'QUATRIÈME', 'Sara', 5, 'MP2', 'COLLÈGUE Prof', false, true)
+          ],
           depots: [
             { id: 'd', nom: 'Scan 1.pdf', octetsRecus: 3000000, octets: 1000000, remplace: null },
             { id: 'e', nom: 'Autre (2).pdf', octetsRecus: 3000000, octets: 1000000, remplace: '2' }
           ],
           deposer: true,
           fourchette: { min: null, max: null, bareme: null },
-          reglerLaFourchette: true
+          reglerLaFourchette: true,
+          modifier: true,
+          eleves: [{ id: 'e9', nom: 'NEUF', prenom: 'Nora', classe: 'MP1' }]
         })
       )
-  )
-}));
+);
 
 import { CopiesCorrigees } from '../copies-corrigees';
 
@@ -57,7 +71,7 @@ describe('le relevé du devoir', () => {
     fireEvent.change(champ, { target: { value: 'amine eleve' } });
     expect(screen.queryByText('ÉLÈVE')).not.toBeNull();
     expect(screen.queryByText('AUTRE')).toBeNull();
-    expect(screen.getByText(/^1\/3/)).not.toBeNull();
+    expect(screen.getByText(/^1\/4/)).not.toBeNull();
     fireEvent.change(champ, { target: { value: 'troisieme' } });
     expect(screen.queryByText('TROISIÈME')).not.toBeNull();
     expect(screen.queryByText('ÉLÈVE')).toBeNull();
@@ -75,16 +89,32 @@ describe('le relevé du devoir', () => {
     expect(screen.getByText('16')).not.toBeNull();
     fireEvent.click(screen.getByLabelText('conseils_par_classe'));
     fireEvent.click(screen.getByTitle('notes_trier_rang'));
-    expect(lignes()).toEqual(['AUTRE Chahd', 'TROISIÈME Ilyas', 'ÉLÈVE Amine']);
+    expect(lignes()).toEqual(['AUTRE Chahd', 'TROISIÈME Ilyas', 'QUATRIÈME Sara', 'ÉLÈVE Amine']);
     fireEvent.change(screen.getByLabelText('notes_correcteur'), { target: { value: 'COLLÈGUE Prof' } });
-    expect(lignes()).toEqual(['TROISIÈME Ilyas']);
+    expect(lignes()).toEqual(['TROISIÈME Ilyas', 'QUATRIÈME Sara']);
   });
 
-  it("ouvre la copie d'un collègue sans la laisser rectifier", async () => {
+  it("change les points d'une copie d'un collègue, et ne les envoie qu'à Enregistrer", async () => {
     render(<CopiesCorrigees publicationId="p" />);
     fireEvent.click(await screen.findByText('TROISIÈME'));
-    expect((screen.getByPlaceholderText('6') as HTMLInputElement).readOnly).toBe(true);
     expect(screen.queryByText('copies_remplacer')).toBeNull();
+    const enregistrer = screen.getByText('copies_enregistrer').closest('button') as HTMLButtonElement;
+    expect(enregistrer.disabled).toBe(true);
+    fireEvent.change(screen.getByPlaceholderText('6'), { target: { value: '7,5' } });
+    expect(appels.some((a) => a.init?.method === 'PATCH')).toBe(false);
+    fireEvent.click(enregistrer);
+    await waitFor(() => expect(appels.find((a) => a.init?.method === 'PATCH')?.init?.body).toBe(JSON.stringify({ questions: { P1: '7,5' } })));
+  });
+
+  it('change la note globale d’une note saisie', async () => {
+    render(<CopiesCorrigees publicationId="p" />);
+    fireEvent.click(await screen.findByText('QUATRIÈME'));
+    const note = screen.getByLabelText('copies_note_globale', { selector: 'input' }) as HTMLInputElement;
+    expect(note.value).toBe('5');
+    fireEvent.change(note, { target: { value: '6' } });
+    fireEvent.click(screen.getByText('copies_enregistrer'));
+    await waitFor(() => expect(appels.filter((a) => a.init?.method === 'PATCH').at(-1)?.init?.body).toBe(JSON.stringify({ note: '6' })));
+    expect(screen.getByText('copies_ajouter_notes')).not.toBeNull();
   });
 
   it('remplace le scan ou retire la copie, depuis la copie dépliée', async () => {

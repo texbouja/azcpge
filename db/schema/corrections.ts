@@ -37,10 +37,10 @@ export const copiesCorrigees = pgTable(
       .notNull()
       .references(() => personnes.id),
     compte: text('compte').notNull(),
-    /** Le PDF corrigé. */
-    noeud: text('noeud').notNull(),
-    /** Le scan déposé. */
-    scan: text('scan').notNull(),
+    /** Le PDF corrigé ; une note saisie peut n'en avoir aucun (lot 15, migration 0222). */
+    noeud: text('noeud'),
+    /** Le scan déposé ; une note saisie n'en a pas. */
+    scan: text('scan'),
     points: jsonb('points').$type<PointsDUneQuestion[]>().notNull(),
     proposee: numeric('proposee', { precision: 6, scale: 2 }).notNull(),
     /** Ce que la correction a signalé au correcteur. */
@@ -53,7 +53,9 @@ export const copiesCorrigees = pgTable(
     /** Le poids du PDF corrigé (lot 7, migration 0218) : ce qu'il prend au budget des copies. */
     octets: integer('octets'),
     /** Le PDF corrigé supprimé (lot 7) : la ligne reste, le relevé avec elle. */
-    supprimeLe: instant('supprime_le')
+    supprimeLe: instant('supprime_le'),
+    /** **La note saisie** (lot 15, migration 0222) : la note globale d'une copie sans détail par question. */
+    noteSaisie: numeric('note_saisie', { precision: 6, scale: 2 })
   },
   (table) => [
     uniqueIndex('copies_corrigees_publication_eleve').on(table.publicationId, table.personneId),
@@ -111,3 +113,27 @@ export const fourchettesDesCopies = pgTable('fourchettes_des_copies', {
     .notNull()
     .default(sql`now()`)
 });
+
+/**
+ * **Le journal des modifications des copies** (lot 15, migration 0222) : une
+ * note saisie, une note changée, par qui et quand. Le serveur seul le tient ;
+ * l'interface ne le montre pas. Sans clé étrangère : il survit à la copie.
+ */
+export const modificationsDesCopies = pgTable(
+  'modifications_des_copies',
+  {
+    id: text('id').primaryKey(),
+    publicationId: text('publication_id').notNull(),
+    copieId: text('copie_id').notNull(),
+    eleveId: text('eleve_id').notNull(),
+    auteurId: text('auteur_id').notNull(),
+    /** `saisie` (une note ajoutée), `note` (une note globale changée), `questions` (des points changés). */
+    genre: text('genre').notNull(),
+    avant: jsonb('avant'),
+    apres: jsonb('apres').notNull(),
+    le: instant('le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [index('modifications_des_copies_publication').on(table.publicationId, table.le)]
+);

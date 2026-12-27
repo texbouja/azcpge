@@ -1,12 +1,13 @@
 /**
- * - PATCH `{ question, points }` — **reporter une rectification**, sur une
- *   copie dont il est le correcteur ; `points` vide rend la question à la
- *   proposition.
+ * - PATCH `{ questions }` ou `{ note }` — **enregistrer une copie** (lot 15) :
+ *   ses points par question (vide : la proposition revient), ou la note
+ *   globale d'une note saisie. À tout professeur qui écrit la publication ;
+ *   le changement s'inscrit au journal des modifications.
  * - DELETE — **retirer la copie corrigée** (lot 10) : son PDF, son scan, sa
  *   ligne du relevé.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { lesCopies, rectifier, retirerLaCopie } from '@/lib/lms/copies-corrigees';
+import { lesCopies, modifierLaCopie, retirerLaCopie } from '@/lib/lms/copies-corrigees';
 import { ouvrirLeReleve } from '@/lib/lms/copies-route';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
@@ -16,9 +17,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const r = await ouvrirLeReleve(request, id);
     if ('reponse' in r) return r.reponse;
-    const corps = (await request.json().catch(() => ({}))) as { question?: unknown; points?: unknown };
-    await rectifier(r.acteur.base, id, r.correcteur.id, copie, corps.question, corps.points ?? null);
-    const copies = await lesCopies(r.acteur.base, id, r.correcteur.id, r.acteur.creds, true);
+    if (!r.ecrire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const corps = (await request.json().catch(() => ({}))) as { questions?: unknown; note?: unknown };
+    await modifierLaCopie(r.acteur.base, id, r.correcteur.id, copie, corps);
+    const copies = await lesCopies(r.acteur.base, id, r.correcteur.id, r.acteur.creds);
     return NextResponse.json({ copie: copies.find((c) => c.id === copie) ?? null });
   } catch (error) {
     return echec(error);

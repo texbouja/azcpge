@@ -1,7 +1,7 @@
 /**
  * **Qui tient un relevé de copies** (chantier 0.99, lot 5) : un lecteur de
- * la publication. Il voit toutes les copies du devoir (lot 13) ; il ne
- * rectifie que celles dont il est le correcteur. La
+ * la publication. Il voit toutes les copies du devoir (lot 13) ; s'il
+ * l'écrit, il en change toutes les notes (lot 15). La
  * publication vit en Espaces communs, que seuls les professeurs du niveau
  * lisent : la règle de lecture du LMS suffit à en écarter les autres.
  */
@@ -18,9 +18,9 @@ export type ReleveOuvert = {
   acteur: Acteur;
   /** Le rôle sous lequel il agit, pour la trace. */
   role: string;
-  publication: { id: string; titre: string; matiereId: string };
+  publication: { id: string; titre: string; matiereId: string; espace: string | null; annee: string };
   correcteur: { id: string; nom: string };
-  /** Il écrit la publication : il règle la fourchette du devoir (lot 13). */
+  /** Il écrit la publication : il règle la fourchette du devoir (lot 13), et change toute note (lot 15). */
   ecrire: boolean;
   /** Où déposer des scans : un DS d'un espace commun, que le professeur écrit (lot 6) ; sinon `null`. */
   depot: PublicationDuDepot | null;
@@ -42,5 +42,5 @@ export async function ouvrirLeReleve(request: NextRequest, id: string): Promise<
   const peutDeposer = !!pub.espace && pub.categorieId === CATEGORIE_DS && !pub.compte && !!acteur.lmsId && ecrit;
   const ecrire = peutDeposer ? await droitsDesTaches('lms:copies') : null;
   const depot = peutDeposer && ecrire ? { id: pub.id, dossier: pub.dossier, compte: acteur.lmsId!, ecrire } : null;
-  return { acteur, role: verdict.garde.session.roles[0] ?? 'inconnu', publication: { id: pub.id, titre: pub.titre, matiereId: pub.matiereId }, correcteur, ecrire: ecrit, depot };
+  return { acteur, role: verdict.garde.session.roles[0] ?? 'inconnu', publication: { id: pub.id, titre: pub.titre, matiereId: pub.matiereId, espace: pub.espace, annee: pub.annee }, correcteur, ecrire: ecrit, depot };
 }
