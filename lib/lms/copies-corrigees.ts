@@ -260,13 +260,29 @@ export interface Depot {
   disponible: boolean;
   /** La copie corrigée qu'il remplace (lot 10), ou `null`. */
   remplace: string | null;
+  /**
+   * **La copie au relevé qu'il double** (lot 16) : la tâche l'a corrigé et y a
+   * reconnu un élève déjà au relevé. `nouvelle` est la note qu'il donnerait ;
+   * `rectifiee`, si la copie porte des changements à la main.
+   */
+  doublon: { copie: string; nom: string; prenom: string; retenue: number; nouvelle: number | null; rectifiee: boolean; mienne: boolean } | null;
 }
 
 /** Les scans d'un correcteur qui attendent encore leur correction ; ceux que l'administrateur a supprimés n'y sont plus. */
 export async function sesDepots(base: Base, publicationId: string, correcteurId: string, lire?: StalwartCredentials): Promise<Depot[]> {
   const [deposes, corriges] = await Promise.all([
     base
-      .select({ id: copiesDeposees.id, nom: copiesDeposees.nom, octetsRecus: copiesDeposees.octetsRecus, octets: copiesDeposees.octets, noeud: copiesDeposees.noeud, compte: copiesDeposees.compte, remplace: copiesDeposees.remplace })
+      .select({
+        id: copiesDeposees.id,
+        nom: copiesDeposees.nom,
+        octetsRecus: copiesDeposees.octetsRecus,
+        octets: copiesDeposees.octets,
+        noeud: copiesDeposees.noeud,
+        compte: copiesDeposees.compte,
+        remplace: copiesDeposees.remplace,
+        doublonDe: copiesDeposees.doublonDe,
+        doublonNote: copiesDeposees.doublonNote
+      })
       .from(copiesDeposees)
       .where(and(eq(copiesDeposees.publicationId, publicationId), eq(copiesDeposees.correcteurId, correcteurId), isNull(copiesDeposees.supprimeLe)))
       .orderBy(asc(copiesDeposees.nom)),
@@ -275,7 +291,33 @@ export async function sesDepots(base: Base, publicationId: string, correcteurId:
   const faits = new Set(corriges.map((c) => c.scan));
   const attente = deposes.filter((d) => !faits.has(d.noeud));
   const presents = lire && attente.length ? await noeudsPresents(lire, attente) : null;
-  return attente.map(({ noeud, compte: _, ...d }) => ({ ...d, disponible: presents?.has(noeud) ?? true }));
+  const ids = [...new Set(attente.flatMap((d) => (d.doublonDe ? [d.doublonDe] : [])))];
+  const doubles = ids.length ? await lesCopies(base, publicationId, correcteurId).then((l) => new Map(l.filter((c) => ids.includes(c.id)).map((c) => [c.id, c]))) : new Map<string, CopieDuDevoir>();
+  return attente.map(({ noeud, compte: _, doublonDe, doublonNote, ...d }) => {
+    const c = doublonDe ? doubles.get(doublonDe) : undefined;
+    const doublon = c
+      ? { copie: c.id, nom: c.nom, prenom: c.prenom, retenue: c.retenue, nouvelle: doublonNote === null ? null : Number(doublonNote), rectifiee: c.retenue !== c.proposee || c.questions.some((q) => q.rectifiee !== null), mienne: c.mienne }
+      : null;
+    return { ...d, disponible: presents?.has(noeud) ?? true, doublon };
+  });
+}
+
+/**
+ * **Remplacer la copie par son doublon** (lot 16) : le scan reçoit la copie
+ * qu'il remplace, comme par *Remplacer le scan* ; la correction déjà faite
+ * se pose au passage suivant, sans être refaite. Au correcteur de la copie,
+ * qui a déposé le scan ; un autre remplacement en attente l'arrête.
+ */
+export async function remplacerParLeDoublon(base: Base, pub: PublicationDuDepot, correcteurId: string, id: string): Promise<void> {
+  const [d] = await base
+    .select()
+    .from(copiesDeposees)
+    .where(and(eq(copiesDeposees.id, id), eq(copiesDeposees.publicationId, pub.id), eq(copiesDeposees.correcteurId, correcteurId), isNull(copiesDeposees.supprimeLe)));
+  if (!d?.doublonDe) throw new CopieRefusee('copie_inconnue');
+  const c = await saCopie(base, pub.id, correcteurId, d.doublonDe);
+  if (c.supprimeLe) throw new CopieRefusee('copie_perdue');
+  if ((await remplacementsEnAttente(base, pub.id, c)).length) throw new CopieRefusee('remplacement_en_attente');
+  await base.update(copiesDeposees).set({ remplace: c.id }).where(eq(copiesDeposees.id, d.id));
 }
 
 /** Un nom de scan : un PDF, qui ne se confond pas avec une copie corrigée. */
@@ -315,7 +357,7 @@ export async function deposer(
 
   const id = crypto.randomUUID();
   await base.insert(copiesDeposees).values({ id, publicationId: pub.id, correcteurId, compte: pub.compte, noeud, nom, octetsRecus: recus.length, octets: octets.length, remplace });
-  return { id, nom, octetsRecus: recus.length, octets: octets.length, disponible: true, remplace };
+  return { id, nom, octetsRecus: recus.length, octets: octets.length, disponible: true, remplace, doublon: null };
 }
 
 /**

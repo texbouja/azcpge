@@ -26,7 +26,7 @@ const appels: Array<{ url: string; init?: RequestInit }> = [];
 vi.mock('@/lib/browser-navigation', () => ({
   apiFetch: vi.fn(async (url: string, init?: RequestInit) => {
     appels.push({ url, init });
-    if (init?.method === 'PATCH') return new Response(JSON.stringify({ copie: null }));
+    if (init?.method === 'PATCH') return new Response(JSON.stringify({ copie: null, ok: true }));
     return lecture();
   })
 }));
@@ -42,7 +42,8 @@ const lecture = vi.fn(
           ],
           depots: [
             { id: 'd', nom: 'Scan 1.pdf', octetsRecus: 3000000, octets: 1000000, remplace: null },
-            { id: 'e', nom: 'Autre (2).pdf', octetsRecus: 3000000, octets: 1000000, remplace: '2' }
+            { id: 'e', nom: 'Autre (2).pdf', octetsRecus: 3000000, octets: 1000000, remplace: '2' },
+            { id: 'f', nom: 'Élève bis.pdf', octetsRecus: 3000000, octets: 1000000, remplace: null, doublon: { copie: '1', nom: 'ÉLÈVE', prenom: 'Amine', retenue: 4, nouvelle: 5.5, rectifiee: false, mienne: true } }
           ],
           deposer: true,
           fourchette: { min: null, max: null, bareme: null },
@@ -120,8 +121,8 @@ describe('le relevé du devoir', () => {
   it('remplace le scan ou retire la copie, depuis la copie dépliée', async () => {
     render(<CopiesCorrigees publicationId="p" />);
     await screen.findByText('AUTRE');
-    // Un nouveau scan attend pour AUTRE : l'horloge sur sa ligne, le remplacement fermé.
-    expect(screen.getAllByTitle('copies_remplacement').length).toBe(1);
+    // Un nouveau scan attend pour AUTRE : l'horloge sur sa ligne et sur celle du scan, le remplacement fermé.
+    expect(screen.getAllByTitle('copies_remplacement').length).toBe(2);
     fireEvent.click(screen.getByText('AUTRE'));
     expect((screen.getByText('copies_remplacer').closest('button') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByText('ÉLÈVE'));
@@ -129,5 +130,14 @@ describe('le relevé du devoir', () => {
     expect(screen.getByText('copies_retirer_copie')).not.toBeNull();
     fireEvent.click(screen.getByText('copies_remplacer'));
     expect(await screen.findByRole('dialog', { name: 'copies_remplacer — ÉLÈVE Amine' })).not.toBeNull();
+  });
+
+  it('signale un scan en double, et le pose à la place de la copie sur demande', async () => {
+    render(<CopiesCorrigees publicationId="p" />);
+    expect(await screen.findByText('copies_doublon · 4 → 5,5')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'copies_remplacer_la_copie' }));
+    // La confirmation : son bouton, dans la fenêtre.
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'copies_remplacer_la_copie' }));
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith('/depots/f') && a.init?.body === JSON.stringify({ remplacer: true }))).toBe(true));
   });
 });

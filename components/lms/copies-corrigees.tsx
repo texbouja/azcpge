@@ -216,6 +216,23 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
     await charger();
   };
 
+  /** Un doublon remplace la copie qu'il double ; ses changements à la main s'en iraient : ça se confirme. */
+  const remplacerParLeDoublon = async (d: Depot) => {
+    if (!d.doublon) return;
+    const message = d.doublon.rectifiee ? t("copies_remplacer_rectifiee_doublon", { nom: `${d.doublon.nom} ${d.doublon.prenom}` }) : `${d.doublon.nom} ${d.doublon.prenom}`;
+    if (!(await confirm({ title: t("copies_remplacer_la_copie"), message, confirmText: t("copies_remplacer_la_copie"), variant: d.doublon.rectifiee ? "destructive" : "default" }))) return;
+    const r = await apiFetch(`${base}/depots/${encodeURIComponent(d.id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ remplacer: true })
+    }).catch(() => null);
+    if (!r?.ok) {
+      const e = r ? ((await r.json().catch(() => ({}))) as { error?: string }) : {};
+      setErreur(e.error ?? "indisponible");
+    } else setErreur(null);
+    await charger();
+  };
+
   const remplacer = async (c: CopieDuDevoir) => {
     const n = c.questions.filter((q) => q.rectifiee !== null).length;
     if (n && !(await confirm({ title: t("copies_remplacer"), message: t("copies_remplacer_rectifiee", { n }), confirmText: t("copies_remplacer"), variant: "destructive" }))) return;
@@ -580,10 +597,32 @@ export function CopiesCorrigees({ publicationId }: { publicationId: string }) {
       <ul className={cn("divide-y divide-border rounded-md border border-border", !depots.length && "hidden")}>
         {(mots.length ? depots.filter((d) => mots.every((m) => normaliser(d.nom).includes(m))) : depots).map((d) => (
           <li key={d.id} className="flex items-center gap-2 px-2 py-1.5 text-muted-foreground sm:px-3">
-            <Clock className="h-4 w-4 flex-none" aria-label={t("copies_a_corriger")} />
-            <span className="min-w-0 flex-1 truncate text-sm" title={t("copies_a_corriger")}>
-              {d.nom}
+            {d.doublon && !d.remplace ? (
+              <AlertTriangle className="h-4 w-4 flex-none text-amber-600" aria-label={t("copies_doublon_aide")} />
+            ) : (
+              <Clock className="h-4 w-4 flex-none" aria-label={d.remplace ? t("copies_remplacement") : t("copies_a_corriger")} />
+            )}
+            <span className="min-w-0 flex-1" title={d.doublon && !d.remplace ? t("copies_doublon_aide") : d.remplace ? t("copies_remplacement") : t("copies_a_corriger")}>
+              <span className="block truncate text-sm">{d.nom}</span>
+              {d.doublon && (
+                <span className="block truncate text-xs tabular-nums text-amber-700 dark:text-amber-400">
+                  {t("copies_doublon", { nom: `${d.doublon.nom} ${d.doublon.prenom}` })} · {nombre(d.doublon.retenue)}
+                  {d.doublon.nouvelle !== null && ` → ${nombre(d.doublon.nouvelle)}`}
+                </span>
+              )}
             </span>
+            {d.doublon && !d.remplace && d.doublon.mienne && (
+              <button
+                type="button"
+                onClick={() => void remplacerParLeDoublon(d)}
+                title={t("copies_remplacer_la_copie")}
+                aria-label={t("copies_remplacer_la_copie")}
+                className="inline-flex h-8 flex-none items-center gap-1.5 rounded-md border border-input px-2 text-sm text-foreground hover:bg-muted"
+              >
+                <RefreshCw className="h-4 w-4" />
+                <span className="hidden sm:inline">{t("copies_remplacer_la_copie")}</span>
+              </button>
+            )}
             {d.disponible ? (
               <span className="flex-none text-xs tabular-nums" title={t("copies_poids", { recu: tailleAffichee(d.octetsRecus, locale) })}>
                 {tailleAffichee(d.octets, locale)}

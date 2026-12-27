@@ -180,12 +180,14 @@ async function main() {
     const etat = lire(path.join(k.travail, 'etat'));
     if (source === k.scan.blobId && etat === 'corrigee' && k.corrigee) return false;
     if (source === k.scan.blobId && etat?.startsWith('a-reprendre') && !REPRENDRE) return false;
+    // Un doublon (lot 16) attend que son correcteur choisisse : remplacer la copie, ou retirer le scan.
+    if (source === k.scan.blobId && etat?.startsWith('doublon') && !k.remplace) return false;
     // Les suivants attendent le passage d'après, dans l'ordre du dépôt.
     const n = (rang.get(k.correcteurId) ?? 0) + 1;
     rang.set(k.correcteurId, n);
     return n <= PAR_CORRECTEUR;
   });
-  const enAttente = copies.filter((k) => !aFaire.includes(k) && lire(path.join(k.travail, 'etat'))?.startsWith('a-reprendre'));
+  const enAttente = copies.filter((k) => !aFaire.includes(k) && /^(a-reprendre|doublon)/.test(lire(path.join(k.travail, 'etat')) ?? ''));
   console.log(`« ${pub.titre} » : ${copies.length} scan(s), ${aFaire.length} à corriger, ${enAttente.length} à reprendre`);
   for (const k of aFaire) console.log(`  · ${k.correcteur} — ${k.nom}`);
   for (const k of enAttente) console.log(`  ! ${k.correcteur} — ${k.nom} : ${lire(path.join(k.travail, 'etat'))}`);
@@ -212,8 +214,9 @@ async function main() {
   const corriger = async (k: Copie) => {
     mkdirSync(k.travail, { recursive: true });
     const scan = path.join(k.travail, `${k.nom}.pdf`);
-    // Corrigée et contrôlée, mais pas encore posée : elle se pose sans être refaite.
-    const prete = lire(path.join(k.travail, 'etat')) === 'corrigee' && lire(path.join(k.travail, 'source')) === k.scan.blobId && existsSync(path.join(k.travail, 'scan_corrige.pdf'));
+    // Corrigée et contrôlée, mais pas encore posée : elle se pose sans être refaite — un doublon aussi, que son correcteur a choisi de poser à la place de la copie (lot 16).
+    const etatLu = lire(path.join(k.travail, 'etat'));
+    const prete = (etatLu === 'corrigee' || (!!etatLu?.startsWith('doublon') && !!k.remplace)) && lire(path.join(k.travail, 'source')) === k.scan.blobId && existsSync(path.join(k.travail, 'scan_corrige.pdf'));
     if (!prete) {
       const r = await downloadFileBlob({ serverUrl: k.creds.serverUrl, authHeader: k.creds.authHeader, trusted: true }, k.compte, k.scan.blobId, `${k.nom}.pdf`, 'application/pdf');
       if (!r.ok) throw new Error(`${k.nom} : téléchargement ${r.status}`);
@@ -254,11 +257,19 @@ async function main() {
         ? 'la copie remplacée a été retirée'
         : remplacee && remplacee.personneId !== verdict.eleve.id
           ? "l'élève reconnu n'est pas celui de la copie remplacée"
-          : deja && !deja.scan
-            ? 'élève déjà noté, par une note saisie'
-            : deja && deja.scan !== k.scan.id && deja.id !== remplacee?.id
-              ? 'élève déjà corrigé dans un autre scan'
-              : null;
+          : null;
+    // **Un doublon** (lot 16) : l'élève a déjà sa copie au relevé, et ce scan ne la remplace pas. Rien ne se remplace
+    // d'office — des pages manquaient peut-être, peut-être pas : le dépôt note la copie qu'il double et la note qu'il
+    // donnerait, et son correcteur choisit depuis la publication.
+    if (!refus && deja && deja.scan !== k.scan.id && deja.id !== remplacee?.id) {
+      writeFileSync(path.join(k.travail, 'etat'), `doublon : ${deja.id}\n`);
+      await base
+        .update(copiesDeposees)
+        .set({ doublonDe: deja.id, doublonNote: String(verdict.total) })
+        .where(and(eq(copiesDeposees.publicationId, pub.id), eq(copiesDeposees.noeud, k.scan.id)));
+      console.log(`  ! ${k.correcteur} — ${k.nom} : doublon d'une copie au relevé (${verdict.total}), à son correcteur de choisir`);
+      return;
+    }
     if (refus) {
       writeFileSync(path.join(k.travail, 'etat'), `a-reprendre : ${refus}\n`);
       console.log(`  ! ${k.correcteur} — ${k.nom} : ${refus}`);
@@ -286,7 +297,9 @@ async function main() {
       proposeeLe: new Date(),
       rectifications: {},
       octets: octets.length,
-      supprimeLe: null
+      supprimeLe: null,
+      // Une note saisie remplacée par une copie corrigée garde le détail, plus sa note globale.
+      noteSaisie: null
     };
     await base
       .insert(copiesCorrigees)

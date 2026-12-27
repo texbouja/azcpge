@@ -132,6 +132,7 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 13 | le relevé commun : toutes les copies du devoir, en tableau trié et filtré, l'harmonisation et sa fourchette enregistrée (migration 0220) ; la carte d'une copie garde ses questions — **en ligne le 27 déc.** |
 | 14 | le barème du devoir, réglable (migration 0221) ; le relevé exporté : les copies montrées, leur correcteur et leur note sur 20, la matière en titre — **en ligne le 27 déc.** |
 | 15 | les notes saisies : *Ajouter des notes*, avec ou sans la copie corrigée ; toute note se change par tout professeur du devoir, à l'enregistrement, et s'inscrit au journal ; le relevé porte la note brute et la formule de la note sur 20 (migration 0222) |
+| 16 | le scan en double : la tâche le corrige, reconnaît l'élève déjà au relevé et le note sur le dépôt ; son correcteur remplace la copie, sans recorrection, ou retire le scan (migration 0223) |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -399,6 +400,28 @@ déploiement qui s'en sert.
   filtré sur un correcteur ou une classe garde les notes de l'écran. Sans
   règle (ni barème ni fourchette, ou toutes les copies à la même note), la
   colonne reste vide.
+
+### Le lot 16, tel que posé (27 déc.)
+
+- **Un scan redéposé par l'import** (HRITINE et Sadik, 27 déc.) : la tâche
+  le corrigeait, puis le refusait comme « élève déjà corrigé dans un autre
+  scan » ; il restait dans la liste, sans dire pourquoi, et rien ne
+  permettait de le prendre. Or le correcteur a souvent une raison : des
+  pages manquaient à la première copie.
+- **La tâche ne remplace rien d'office** : elle note sur le dépôt la copie
+  qu'il double et la note qu'il donnerait (`doublon_de`, `doublon_note`,
+  migration 0223, additive), et son état devient `doublon : <copie>`. Le
+  dépôt ne se recorrige plus à chaque passage.
+- **La ligne du scan le dit** : *Doublon de NOM Prénom*, la note au relevé
+  et celle du scan. Le correcteur de la copie — qui a déposé le scan —
+  choisit **Remplacer la copie** (le dépôt reçoit `remplace`, comme par
+  *Remplacer le scan* ; au passage suivant, la correction déjà faite se
+  pose sans être refaite ; des changements à la main sur la copie se
+  confirment avant d'être perdus) ou **retirer** le scan.
+- Une note saisie (lot 15) se double et se remplace de même : la copie
+  corrigée y gagne son détail par question.
+- **Les doublons d'avant** se rattrapent d'après leur dossier de travail
+  (`scripts/az/correction/doublons-du-lot-16.ts`).
 
 ## 6. À savoir
 

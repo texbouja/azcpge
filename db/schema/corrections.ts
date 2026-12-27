@@ -89,7 +89,11 @@ export const copiesDeposees = pgTable(
     /** Le scan supprimé (lot 7) : une fois la copie acceptée, ou avec les copies du devoir. */
     supprimeLe: instant('supprime_le'),
     /** La copie corrigée que ce scan remplace (lot 10, migration 0219) : un scan refait, complété, remis en ordre. */
-    remplace: text('remplace')
+    remplace: text('remplace'),
+    /** La copie au relevé que ce scan double (lot 16, migration 0223) : la tâche l'a reconnu, le correcteur choisit. */
+    doublonDe: text('doublon_de'),
+    /** La note que donnerait ce scan, corrigé, s'il remplaçait la copie. */
+    doublonNote: numeric('doublon_note', { precision: 6, scale: 2 })
   },
   (table) => [uniqueIndex('copies_deposees_nom').on(table.publicationId, table.nom), index('copies_deposees_correcteur').on(table.correcteurId)]
 );

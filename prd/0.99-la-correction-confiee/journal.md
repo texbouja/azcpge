@@ -306,3 +306,7 @@ garde (moins de 10 Mo, allégé) : seule la borne de l'envoi monte.
   brute y revient, et la note sur 20 y est une formule. Une formule qui
   lirait l'étendue des seules lignes livrées fausserait un relevé filtré :
   l'étendue du devoir entier s'écrit en tête, en paramètre.
+- **Chemin écarté** (lot 16) : remplacer d'office la copie au relevé par
+  le scan redéposé. Sadik, 27 déc. : un redépôt peut être une erreur aussi
+  bien qu'un complément ; le correcteur choisit, la tâche ne fait que
+  signaler.
