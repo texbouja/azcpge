@@ -1,11 +1,12 @@
 /**
- * - PATCH `{ question, points }` — **reporter une rectification** ; `points`
- *   vide rend la question à la proposition.
+ * - PATCH `{ question, points }` — **reporter une rectification**, sur une
+ *   copie dont il est le correcteur ; `points` vide rend la question à la
+ *   proposition.
  * - DELETE — **retirer la copie corrigée** (lot 10) : son PDF, son scan, sa
  *   ligne du relevé.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { rectifier, retirerLaCopie, sesCopies } from '@/lib/lms/copies-corrigees';
+import { lesCopies, rectifier, retirerLaCopie } from '@/lib/lms/copies-corrigees';
 import { ouvrirLeReleve } from '@/lib/lms/copies-route';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
@@ -17,7 +18,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if ('reponse' in r) return r.reponse;
     const corps = (await request.json().catch(() => ({}))) as { question?: unknown; points?: unknown };
     await rectifier(r.acteur.base, id, r.correcteur.id, copie, corps.question, corps.points ?? null);
-    const copies = await sesCopies(r.acteur.base, id, r.correcteur.id, r.acteur.creds);
+    const copies = await lesCopies(r.acteur.base, id, r.correcteur.id, r.acteur.creds, true);
     return NextResponse.json({ copie: copies.find((c) => c.id === copie) ?? null });
   } catch (error) {
     return echec(error);

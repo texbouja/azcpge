@@ -286,3 +286,13 @@ Un livret scanné par un correcteur pèse jusqu'à 35 Mo tel que reçu : deux
 livrets la dépassent, et la fenêtre d'import refuse le fichier sans rien
 envoyer — aucune trace côté serveur. Le scan reçu n'est pas celui qu'on
 garde (moins de 10 Mo, allégé) : seule la borne de l'envoi monte.
+
+## 27 déc. 2026 — le relevé commun (lot 13)
+
+- **Question** (à Sadik) : chaque professeur voyant désormais toutes les
+  copies du devoir, qui rectifie une copie question par question ?
+  **Réponse** : son correcteur seul ; les autres l'ouvrent en lecture.
+- **Question** (à Sadik) : la fourchette d'harmonisation est-elle un
+  réglage de l'écran, ou celle du devoir ?
+  **Réponse** : celle du devoir, enregistrée, commune à ses correcteurs —
+  l'export pourra la reprendre.

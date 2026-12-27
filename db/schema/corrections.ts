@@ -91,3 +91,20 @@ export const copiesDeposees = pgTable(
   },
   (table) => [uniqueIndex('copies_deposees_nom').on(table.publicationId, table.nom), index('copies_deposees_correcteur').on(table.correcteurId)]
 );
+
+/**
+ * **La fourchette d'un devoir** (lot 13, migration 0220) : la note minimale et
+ * la note maximale sur 20 où l'harmonisation amène ses copies, commune à ses
+ * correcteurs. Vide, ou sans l'une des bornes, la note est ramenée au barème.
+ */
+export const fourchettesDesCopies = pgTable('fourchettes_des_copies', {
+  publicationId: text('publication_id')
+    .primaryKey()
+    .references(() => lmsPublications.id, { onDelete: 'cascade' }),
+  noteMin20: numeric('note_min_20', { precision: 4, scale: 2 }),
+  noteMax20: numeric('note_max_20', { precision: 4, scale: 2 }),
+  modifieePar: text('modifiee_par').references(() => personnes.id),
+  modifieeLe: instant('modifiee_le')
+    .notNull()
+    .default(sql`now()`)
+});

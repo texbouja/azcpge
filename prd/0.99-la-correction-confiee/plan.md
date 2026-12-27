@@ -128,7 +128,8 @@ incorporées, et garde la copie d'avant quand il refuse.
 | 9 | les originaux gardés : le scan d'une copie acceptée rangé hors de vue, supprimé par intention depuis la console ; une copie se refait sur lui — **en ligne le 24 déc.** |
 | 10 | le scan remplacé, la copie retirée, les pages dans l'ordre du livret (migration 0219) — **en ligne le 26 déc.** |
 | 11 | le moteur dans le socle : guide, gabarit, contrôles, tâche et lanceur sous `scripts/correction/`, configurables par centre ; les reprises d'az restent à az — **fait le 26 déc.** |
-| 12 | deux livrets dans un scan : le dépôt des copies reçoit jusqu'à 150 Mo, sur sa seule route |
+| 12 | deux livrets dans un scan : le dépôt des copies reçoit jusqu'à 150 Mo, sur sa seule route — **en ligne le 26 déc.** |
+| 13 | le relevé commun : toutes les copies du devoir, en tableau trié et filtré, l'harmonisation et sa fourchette enregistrée (migration 0220) ; la carte d'une copie garde ses questions |
 
 Les lots 1 à 3 tiennent l'essai de cette semaine ; le lot 4 touche la base
 (la copie attachée à la note) : sa migration passe seule, avant le
@@ -324,6 +325,29 @@ déploiement qui s'en sert.
   requête) ; nginx l'ouvre sur la seule route des copies, le reste du
   site garde 50 Mo. Stalwart ne reçoit que le PDF allégé : sa borne ne
   bouge pas.
+
+### Le lot 13, tel que posé (27 déc.)
+
+- **Chaque correcteur voit toutes les copies du devoir** (Sadik, 27 déc.),
+  avec la colonne *Correcteur* : la publication vit en Espaces communs,
+  que seuls les professeurs du niveau lisent. Le PDF d'une copie s'ouvre
+  à tous ; **la rectifier, remplacer son scan ou la retirer reste à son
+  correcteur**. Les scans en attente restent ceux de qui les a déposés.
+- **Le tableau prend la forme de la saisie des notes du SIS** : tri par
+  élève ou par note, *Tri par classe*, filtres *Correcteur* et *Classe*,
+  la recherche par nom, tout dans l'adresse. Une ligne s'ouvre sur la
+  carte de la copie, ses questions une à une : la carte reste, c'est là
+  que le correcteur rectifie.
+- **L'harmonisation, comme à la saisie des notes** : la fourchette sur 20
+  (note minimale, note maximale) et le résumé en tête ; la note
+  harmonisée a sa colonne, calculée par la règle commune
+  (`notesSur20`) sur toutes les copies du devoir. Sans fourchette entière,
+  la note est ramenée au barème.
+- **La fourchette s'enregistre, une par devoir, commune à tous** (Sadik,
+  27 déc.) : table `fourchettes_des_copies` (migration 0220, additive,
+  avant la bascule). Tout professeur qui écrit la publication la règle.
+- **L'export xlsx ne change pas** dans ce lot : il garde le paquet du
+  correcteur. Il se reprendra ensuite.
 
 ## 6. À savoir
 

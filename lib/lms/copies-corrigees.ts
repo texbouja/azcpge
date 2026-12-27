@@ -20,8 +20,9 @@
  * have access to blobId », 6 nov. et 23 déc.).
  */
 import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { baseSis } from '@/db/client';
-import { classes, copiesCorrigees, copiesDeposees, inscriptions, personnes } from '@/db/schema';
+import { classes, copiesCorrigees, copiesDeposees, fourchettesDesCopies, inscriptions, personnes } from '@/db/schema';
 import { creer, dossierEnfant, lireNoeuds, nomLibre, nomPourLeDrive, sousArbre, supprimer } from '@/lib/lms/fichiers';
 import { downloadFileBlob, uploadFileBlob } from '@/lib/wopi/files';
 import { optimiserLePdf } from '@/lib/lms/optimiser-pdf';
@@ -32,7 +33,7 @@ import { copieDuReleve, pointsSaisis, type CopieDuReleve } from '@/lib/lms/relev
 type Base = ReturnType<typeof baseSis>;
 
 export class CopieRefusee extends Error {
-  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque' | 'trop_d_envois' | 'remplacement_en_attente') {
+  constructor(readonly code: 'copie_inconnue' | 'question_inconnue' | 'points_invalides' | 'copie_perdue' | 'nom_invalide' | 'deja_corrigee' | 'budget_epuise' | 'sans_dossier' | 'envoi_tronque' | 'trop_d_envois' | 'remplacement_en_attente' | 'fourchette_invalide' | 'fourchette_inversee') {
     super(code);
   }
 }
@@ -43,18 +44,29 @@ export async function personneDe(base: Base, adresse: string): Promise<{ id: str
   return p ?? null;
 }
 
-/** Le paquet d'un correcteur sur une publication, rangé par nom. */
+/** Une copie du relevé commun (lot 13) : son correcteur, et si c'est celui qui lit. */
+export interface CopieDuDevoir extends CopieDuReleve {
+  correcteur: string;
+  mienne: boolean;
+}
+
+const correcteurs = alias(personnes, 'correcteur');
+
 /**
- * Le paquet d'un correcteur sur une publication, rangé par nom. Avec `lire`
- * (sa session), chaque PDF se vérifie dans le Drive : un fichier supprimé —
- * par l'administrateur, ou à la main dans Files — se dit indisponible.
+ * **Les copies corrigées d'une publication**, rangées par nom, chacune avec
+ * son correcteur (lot 13 : tous correcteurs confondus). Avec `seulement`, le
+ * paquet de `moi` seul — ce que l'export livre encore. Avec `lire` (la
+ * session du lecteur), chaque PDF se vérifie dans le Drive : un fichier
+ * supprimé — par l'administrateur, ou à la main dans Files — se dit
+ * indisponible.
  */
-export async function sesCopies(base: Base, publicationId: string, correcteurId: string, lire?: StalwartCredentials): Promise<CopieDuReleve[]> {
+export async function lesCopies(base: Base, publicationId: string, moi: string, lire?: StalwartCredentials, seulement = false): Promise<CopieDuDevoir[]> {
   const lignes = await base
-    .select({ c: copiesCorrigees, identifiant: personnes.codeInscription, nom: personnes.nom, prenom: personnes.prenom })
+    .select({ c: copiesCorrigees, identifiant: personnes.codeInscription, nom: personnes.nom, prenom: personnes.prenom, cNom: correcteurs.nom, cPrenom: correcteurs.prenom })
     .from(copiesCorrigees)
     .innerJoin(personnes, eq(personnes.id, copiesCorrigees.personneId))
-    .where(and(eq(copiesCorrigees.publicationId, publicationId), eq(copiesCorrigees.correcteurId, correcteurId)))
+    .innerJoin(correcteurs, eq(correcteurs.id, copiesCorrigees.correcteurId))
+    .where(and(eq(copiesCorrigees.publicationId, publicationId), seulement ? eq(copiesCorrigees.correcteurId, moi) : undefined))
     .orderBy(asc(personnes.nom), asc(personnes.prenom));
   if (!lignes.length) return [];
   const lesClasses = await base
@@ -64,8 +76,8 @@ export async function sesCopies(base: Base, publicationId: string, correcteurId:
     .where(inArray(inscriptions.personneId, lignes.map((l) => l.c.personneId)));
   const classeDe = new Map(lesClasses.map((c) => [c.personneId, c.classe]));
   const presents = lire ? await noeudsPresents(lire, lignes.filter((l) => !l.c.supprimeLe).map((l) => ({ compte: l.c.compte, noeud: l.c.noeud }))) : null;
-  return lignes.map(({ c, identifiant, nom, prenom }) =>
-    copieDuReleve({
+  return lignes.map(({ c, identifiant, nom, prenom, cNom, cPrenom }) => ({
+    ...copieDuReleve({
       id: c.id,
       identifiant,
       nom,
@@ -75,8 +87,15 @@ export async function sesCopies(base: Base, publicationId: string, correcteurId:
       rectifications: c.rectifications,
       aVerifier: c.aVerifier,
       disponible: !c.supprimeLe && (presents?.has(c.noeud) ?? true)
-    })
-  );
+    }),
+    correcteur: [cNom, cPrenom].filter(Boolean).join(' '),
+    mienne: c.correcteurId === moi
+  }));
+}
+
+/** Le paquet d'un correcteur sur une publication : ce que son export livre. */
+export function sesCopies(base: Base, publicationId: string, correcteurId: string, lire?: StalwartCredentials): Promise<CopieDuDevoir[]> {
+  return lesCopies(base, publicationId, correcteurId, lire, true);
 }
 
 /** Les nœuds encore là, compte par compte ; une lecture qui échoue ne dit rien d'absent. */
@@ -91,11 +110,12 @@ async function noeudsPresents(creds: StalwartCredentials, liste: Array<{ compte:
   }
 }
 
-async function saCopie(base: Base, publicationId: string, correcteurId: string, id: string) {
+/** Une copie de la publication ; avec `correcteurId`, du paquet de ce correcteur seulement. */
+async function saCopie(base: Base, publicationId: string, correcteurId: string | null, id: string) {
   const [c] = await base
     .select()
     .from(copiesCorrigees)
-    .where(and(eq(copiesCorrigees.id, id), eq(copiesCorrigees.publicationId, publicationId), eq(copiesCorrigees.correcteurId, correcteurId)));
+    .where(and(eq(copiesCorrigees.id, id), eq(copiesCorrigees.publicationId, publicationId), correcteurId ? eq(copiesCorrigees.correcteurId, correcteurId) : undefined));
   if (!c) throw new CopieRefusee('copie_inconnue');
   return c;
 }
@@ -112,8 +132,11 @@ export async function rectifier(base: Base, publicationId: string, correcteurId:
   await base.update(copiesCorrigees).set({ rectifications }).where(eq(copiesCorrigees.id, id));
 }
 
-/** Le PDF corrigé d'une copie du paquet, lu dans les Files du correcteur, avec sa session. */
-export async function lireLaCopie(base: Base, publicationId: string, correcteurId: string, creds: StalwartCredentials, id: string): Promise<{ nom: string; octets: Uint8Array }> {
+/**
+ * Le PDF corrigé d'une copie, lu avec la session du lecteur : tout lecteur du
+ * relevé l'ouvre (lot 13) ; `correcteurId` le restreint à un paquet.
+ */
+export async function lireLaCopie(base: Base, publicationId: string, correcteurId: string | null, creds: StalwartCredentials, id: string): Promise<{ nom: string; octets: Uint8Array }> {
   const c = await saCopie(base, publicationId, correcteurId, id);
   if (c.supprimeLe) throw new CopieRefusee('copie_perdue');
   const [n] = await lireNoeuds(creds, c.compte, [c.noeud]);
@@ -121,6 +144,41 @@ export async function lireLaCopie(base: Base, publicationId: string, correcteurI
   const r = await downloadFileBlob(creds, c.compte, n.blobId, n.name, 'application/pdf');
   if (!r.ok) throw new CopieRefusee('copie_perdue');
   return { nom: n.name, octets: new Uint8Array(await r.arrayBuffer()) };
+}
+
+// ---------------------------------------------------------- la fourchette
+
+export interface Fourchette {
+  min: number | null;
+  max: number | null;
+}
+
+/** La fourchette d'un devoir ; sans ligne, aucune borne. */
+export async function laFourchette(base: Base, publicationId: string): Promise<Fourchette> {
+  const [f] = await base.select().from(fourchettesDesCopies).where(eq(fourchettesDesCopies.publicationId, publicationId)).limit(1);
+  return { min: f?.noteMin20 == null ? null : Number(f.noteMin20), max: f?.noteMax20 == null ? null : Number(f.noteMax20) };
+}
+
+/** Une borne saisie : vide → `null` ; sinon de 0 à 20, au centième. `undefined` : elle ne se lit pas. Pur. */
+export function borneSaisie(brute: unknown): number | null | undefined {
+  if (brute === null || brute === undefined || String(brute).trim() === '') return null;
+  const n = Number(String(brute).trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0 || n > 20 || Math.round(n * 100) !== n * 100) return undefined;
+  return n;
+}
+
+/** **Régler la fourchette** d'un devoir, commune à ses correcteurs. */
+export async function poserLaFourchette(base: Base, publicationId: string, personneId: string, brute: { min?: unknown; max?: unknown }): Promise<Fourchette> {
+  const min = borneSaisie(brute.min);
+  const max = borneSaisie(brute.max);
+  if (min === undefined || max === undefined) throw new CopieRefusee('fourchette_invalide');
+  if (min !== null && max !== null && min >= max) throw new CopieRefusee('fourchette_inversee');
+  const valeurs = { noteMin20: min === null ? null : String(min), noteMax20: max === null ? null : String(max), modifieePar: personneId, modifieeLe: new Date() };
+  await base
+    .insert(fourchettesDesCopies)
+    .values({ publicationId, ...valeurs })
+    .onConflictDoUpdate({ target: fourchettesDesCopies.publicationId, set: valeurs });
+  return { min, max };
 }
 
 // ---------------------------------------------------------------- le dépôt

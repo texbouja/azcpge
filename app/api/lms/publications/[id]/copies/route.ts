@@ -1,15 +1,16 @@
 /**
  * **Le relevé du correcteur** (chantier 0.99, lots 5 et 6).
  *
- * - GET — ses copies corrigées de la publication, ses scans qui attendent
- *   leur correction, et s'il peut en déposer.
+ * - GET — les copies corrigées de la publication, tous correcteurs
+ *   confondus (lot 13), la fourchette du devoir et s'il la règle ; ses
+ *   scans qui attendent leur correction, et s'il peut en déposer.
  * - POST — déposer un scan : le PDF en corps, son nom dans `X-Nom-Fichier`
  *   (encodé). Il est allégé, puis rangé dans le dossier `Copies` de la
  *   publication. Un fichier par requête. Avec `?remplace=<copie>`, le scan
  *   remplace celui d'une copie corrigée, que la tâche refait (lot 10).
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { deposer, sesCopies, sesDepots } from '@/lib/lms/copies-corrigees';
+import { deposer, laFourchette, lesCopies, sesDepots } from '@/lib/lms/copies-corrigees';
 import { ouvrirLeReleve } from '@/lib/lms/copies-route';
 import { PdfRefuse } from '@/lib/lms/optimiser-pdf';
 import { echec } from '@/lib/lms/reponses';
@@ -28,8 +29,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const r = await ouvrirLeReleve(request, id);
     if ('reponse' in r) return r.reponse;
-    const [copies, depots] = await Promise.all([sesCopies(r.acteur.base, id, r.correcteur.id, r.acteur.creds), sesDepots(r.acteur.base, id, r.correcteur.id, r.acteur.creds)]);
-    return NextResponse.json({ copies, depots, deposer: r.depot !== null });
+    const [copies, depots, fourchette] = await Promise.all([
+      lesCopies(r.acteur.base, id, r.correcteur.id, r.acteur.creds),
+      sesDepots(r.acteur.base, id, r.correcteur.id, r.acteur.creds),
+      laFourchette(r.acteur.base, id)
+    ]);
+    return NextResponse.json({ copies, depots, deposer: r.depot !== null, fourchette, reglerLaFourchette: r.ecrire });
   } catch (error) {
     return echec(error);
   }

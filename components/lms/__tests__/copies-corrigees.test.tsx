@@ -1,44 +1,100 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { copieDuReleve } from '@/lib/lms/releve-des-copies';
 
-/** **Le relevé du correcteur** (0.99, lots 5 et 10) : le filtre par nom, sans accents et dans n'importe quel ordre ; le scan remplacé, la copie retirée. */
+/**
+ * **Le relevé du devoir** (0.99, lots 5, 10 et 13) : toutes les copies, leur
+ * correcteur, la note harmonisée ; le filtre par nom, sans accents et dans
+ * n'importe quel ordre ; le tri ; le scan remplacé, la copie retirée, à son
+ * correcteur seul.
+ */
 vi.mock('next-intl', () => ({ useLocale: () => 'fr', useTranslations: () => Object.assign((k: string) => k, { has: () => false }) }));
 vi.mock('@/lib/auth/active-account-slot', () => ({ getActiveAccountSlotHeaders: () => ({}) }));
-const copie = (id: string, nom: string, prenom: string) =>
-  copieDuReleve({ id, identifiant: null, nom, prenom, classe: 'MP1', points: [{ question: 'P1', points: 1, bareme: 2 }], rectifications: {}, aVerifier: [] });
+// Les filtres vivent dans l'adresse ; ici, dans un état local.
+vi.mock('@/hooks/use-etat-de-l-ecran', () => ({
+  useEtatDeLEcran: (_cle: string, defaut = '') => useState(defaut),
+  useListeDeLEcran: () => useState<string[]>([])
+}));
+const copie = (id: string, nom: string, prenom: string, points: number, classe: string, correcteur: string, mienne: boolean) => ({
+  ...copieDuReleve({ id, identifiant: null, nom, prenom, classe, points: [{ question: 'P1', points, bareme: 10 }], rectifications: {}, aVerifier: [] }),
+  correcteur,
+  mienne
+});
 vi.mock('@/lib/browser-navigation', () => ({
-  apiFetch: vi.fn(async () => new Response(JSON.stringify({ copies: [copie('1', 'ÉLÈVE', 'Amine'), copie('2', 'AUTRE', 'Chahd'), copie('3', 'TROISIÈME', 'Ilyas')], depots: [{ id: 'd', nom: 'Scan 1.pdf', octetsRecus: 3000000, octets: 1000000, remplace: null }, { id: 'e', nom: 'Autre (2).pdf', octetsRecus: 3000000, octets: 1000000, remplace: '2' }], deposer: true })))
+  apiFetch: vi.fn(
+    async () =>
+      new Response(
+        JSON.stringify({
+          copies: [copie('1', 'ÉLÈVE', 'Amine', 4, 'MP1', 'MOI Prof', true), copie('2', 'AUTRE', 'Chahd', 8, 'MP1', 'MOI Prof', true), copie('3', 'TROISIÈME', 'Ilyas', 6, 'MP2', 'COLLÈGUE Prof', false)],
+          depots: [
+            { id: 'd', nom: 'Scan 1.pdf', octetsRecus: 3000000, octets: 1000000, remplace: null },
+            { id: 'e', nom: 'Autre (2).pdf', octetsRecus: 3000000, octets: 1000000, remplace: '2' }
+          ],
+          deposer: true,
+          fourchette: { min: null, max: null },
+          reglerLaFourchette: true
+        })
+      )
+  )
 }));
 
 import { CopiesCorrigees } from '../copies-corrigees';
 
-describe('le relevé du correcteur', () => {
+/** Les élèves des lignes, dans l'ordre du tableau. */
+const lignes = () =>
+  screen
+    .getAllByRole('row')
+    .map((r) => within(r).queryByRole('button', { expanded: false }) ?? within(r).queryByRole('button', { expanded: true }))
+    .filter((b): b is HTMLElement => !!b)
+    .map((b) => b.textContent?.replace(/MP\d.*$/, '').trim());
+
+describe('le relevé du devoir', () => {
   it('filtre les copies par nom ou prénom, sans accents, dans tout ordre', async () => {
     render(<CopiesCorrigees publicationId="p" />);
-    await screen.findByText('ÉLÈVE Amine');
+    await screen.findByText('ÉLÈVE');
     const champ = screen.getByLabelText('rechercher');
     fireEvent.change(champ, { target: { value: 'amine eleve' } });
-    expect(screen.queryByText('ÉLÈVE Amine')).not.toBeNull();
-    expect(screen.queryByText('AUTRE Chahd')).toBeNull();
+    expect(screen.queryByText('ÉLÈVE')).not.toBeNull();
+    expect(screen.queryByText('AUTRE')).toBeNull();
     expect(screen.getByText(/^1\/3/)).not.toBeNull();
     fireEvent.change(champ, { target: { value: 'troisieme' } });
-    expect(screen.queryByText('TROISIÈME Ilyas')).not.toBeNull();
-    expect(screen.queryByText('ÉLÈVE Amine')).toBeNull();
+    expect(screen.queryByText('TROISIÈME')).not.toBeNull();
+    expect(screen.queryByText('ÉLÈVE')).toBeNull();
     expect(screen.queryByText('Scan 1.pdf')).toBeNull();
     fireEvent.change(champ, { target: { value: '' } });
     expect(screen.getByText('Scan 1.pdf')).not.toBeNull();
     expect(screen.getByText('copies_importer')).not.toBeNull();
   });
 
+  it('montre toutes les copies avec leur correcteur, filtre par correcteur, trie par note', async () => {
+    render(<CopiesCorrigees publicationId="p" />);
+    await screen.findByText('ÉLÈVE');
+    expect(screen.getAllByText('COLLÈGUE Prof').length).toBeGreaterThan(0);
+    // Sans fourchette, la note est ramenée au barème : 8/10 → 16.
+    expect(screen.getByText('16')).not.toBeNull();
+    fireEvent.click(screen.getByLabelText('conseils_par_classe'));
+    fireEvent.click(screen.getByTitle('notes_trier_rang'));
+    expect(lignes()).toEqual(['AUTRE Chahd', 'TROISIÈME Ilyas', 'ÉLÈVE Amine']);
+    fireEvent.change(screen.getByLabelText('notes_correcteur'), { target: { value: 'COLLÈGUE Prof' } });
+    expect(lignes()).toEqual(['TROISIÈME Ilyas']);
+  });
+
+  it("ouvre la copie d'un collègue sans la laisser rectifier", async () => {
+    render(<CopiesCorrigees publicationId="p" />);
+    fireEvent.click(await screen.findByText('TROISIÈME'));
+    expect((screen.getByPlaceholderText('6') as HTMLInputElement).readOnly).toBe(true);
+    expect(screen.queryByText('copies_remplacer')).toBeNull();
+  });
+
   it('remplace le scan ou retire la copie, depuis la copie dépliée', async () => {
     render(<CopiesCorrigees publicationId="p" />);
-    await screen.findByText('AUTRE Chahd');
+    await screen.findByText('AUTRE');
     // Un nouveau scan attend pour AUTRE : l'horloge sur sa ligne, le remplacement fermé.
     expect(screen.getAllByTitle('copies_remplacement').length).toBe(1);
-    fireEvent.click(screen.getByText('AUTRE Chahd'));
+    fireEvent.click(screen.getByText('AUTRE'));
     expect((screen.getByText('copies_remplacer').closest('button') as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByText('ÉLÈVE Amine'));
+    fireEvent.click(screen.getByText('ÉLÈVE'));
     expect((screen.getByText('copies_remplacer').closest('button') as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByText('copies_retirer_copie')).not.toBeNull();
     fireEvent.click(screen.getByText('copies_remplacer'));
